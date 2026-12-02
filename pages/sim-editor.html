@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cấu hình Kịch bản Mô phỏng 3D — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <section class="page-header">
+    <div class="container page-header-row">
+      <div>
+        <span class="eyebrow">Studio Giảng viên • Three.js</span>
+        <h1 class="page-title">Trình Cấu hình Kịch bản Mô phỏng 3D</h1>
+        <p class="page-desc">Thiết lập bộ thông số mặc định, xem trước trực tiếp trên khung WebGL 3D và lưu thành kịch bản thí nghiệm cho sinh viên.</p>
+      </div>
+      <button class="btn btn-primary" id="btn-new-sim">+ Tạo kịch bản mới</button>
+    </div>
+  </section>
+
+  <main class="container" style="padding-bottom:48px;">
+    <div class="sim-workspace mb-4">
+      <!-- Khung xem trước 3D trực tiếp -->
+      <div class="sim-stage-card">
+        <div class="sim-canvas-wrap" style="height:440px;">
+          <div id="editor-3d-preview" style="width:100%; height:100%;"></div>
+          <div class="sim-hud-top">
+            <div class="sim-hud-badge" id="preview-badge">Xem trước 3D trực tiếp</div>
+            <div class="sim-hud-badge">Thay đổi tham số bên phải sẽ cập nhật ngay</div>
+          </div>
+        </div>
+        <div class="sim-toolbar">
+          <span class="text-sm text-secondary">Động cơ 3D: <strong id="active-engine-label">Ném xiên 3D</strong></span>
+          <button class="btn btn-secondary btn-sm" id="btn-preview-reset">↻ Chạy lại xem trước</button>
+        </div>
+      </div>
+
+      <!-- Form cấu hình kịch bản -->
+      <section class="card">
+        <h3 class="mb-3" id="sim-form-title">⚙️ Tạo kịch bản mô phỏng mới</h3>
+        <form id="sim-editor-form" novalidate>
+          <input type="hidden" name="id" id="sim-id" />
+
+          <div class="form-group">
+            <label class="form-label">Tên kịch bản thí nghiệm</label>
+            <input class="form-control" name="title" id="sim-title" placeholder="VD: Ném xiên trên Sao Hỏa (g = 3.71)" />
+            <div class="form-error"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Động cơ 3D</label>
+              <select class="form-select" name="type" id="sim-type">
+                <option value="projectile">🎯 Ném xiên 3D</option>
+                <option value="fbd">📐 Biểu đồ lực FBD 3D</option>
+                <option value="circuit">⚡ Mạch điện 3D</option>
+                <option value="optics">🌈 Quang học Lăng kính 3D</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Độ khó</label>
+              <select class="form-select" name="difficulty" id="sim-diff">
+                <option value="Cơ bản">Cơ bản</option>
+                <option value="Trung bình">Trung bình</option>
+                <option value="Nâng cao">Nâng cao</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Mô tả mục tiêu thí nghiệm</label>
+            <textarea class="form-textarea" name="description" id="sim-desc" rows="2" placeholder="Hướng dẫn sinh viên quan sát hiện tượng gì..."></textarea>
+            <div class="form-error"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Công thức hiển thị</label>
+            <input class="form-control mono" name="formulaText" id="sim-formula" placeholder="R = v₀²·sin(2θ)/g" />
+          </div>
+
+          <div class="card mb-4" style="background:var(--bg-surface-2); padding:14px;">
+            <div class="text-xs text-muted mb-3" style="font-weight:700; text-transform:uppercase;">Thông số mặc định cho kịch bản</div>
+            <div id="dynamic-params-fields" class="flex" style="flex-direction:column; gap:10px;"></div>
+          </div>
+
+          <div class="flex gap-2">
+            <button type="submit" class="btn btn-primary">💾 Lưu kịch bản 3D</button>
+            <button type="button" class="btn btn-secondary" id="btn-clear-sim-form">Làm mới</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- Danh sách kịch bản đã lưu -->
+    <section class="card">
+      <h3 class="mb-3">📚 Danh sách kịch bản mô phỏng 3D</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Kịch bản</th>
+              <th>Động cơ 3D</th>
+              <th>Thông số mặc định</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="sims-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, getCurrentUser, escapeHtml, showToast } from '../js/main.js';
+    import { api } from '../js/api.js';
+    import { validateForm, rules } from '../js/validation.js';
+    import { createProjectileSim } from '../js/modules/sim-projectile-3d.js';
+    import { createFbdSim } from '../js/modules/sim-fbd-3d.js';
+    import { createCircuitSim } from '../js/modules/sim-circuit-3d.js';
+    import { createOpticsSim } from '../js/modules/sim-optics-3d.js';
+
+    const ok = await initApp({ allowedRoles: ['teacher', 'admin'] });
+    if (ok) {
+      const user = getCurrentUser();
+      const previewHost = document.getElementById('editor-3d-preview');
+      const paramsHost = document.getElementById('dynamic-params-fields');
+      const typeSelect = document.getElementById('sim-type');
+      const form = document.getElementById('sim-editor-form');
+      const tbody = document.getElementById('sims-tbody');
+
+      const ENGINE_DEFAULTS = {
+        projectile: {
+          label: 'Ném xiên 3D', topicId: 't-mechanics',
+          fields: [
+            { key: 'v0', label: 'Vận tốc đầu v₀ (m/s)', min: 5, max: 40, step: 1, def: 22 },
+            { key: 'angle', label: 'Góc ném θ (°)', min: 10, max: 80, step: 1, def: 45 },
+            { key: 'h0', label: 'Độ cao h₀ (m)', min: 0, max: 15, step: 0.5, def: 2 },
+            { key: 'g', label: 'Trọng trường g (m/s²)', min: 1, max: 25, step: 0.01, def: 9.81 },
+            { key: 'drag', label: 'Lực cản k', min: 0, max: 0.06, step: 0.005, def: 0 }
+          ]
+        },
+        fbd: {
+          label: 'Biểu đồ lực FBD 3D', topicId: 't-mechanics',
+          fields: [
+            { key: 'angle', label: 'Góc nghiêng α (°)', min: 5, max: 60, step: 1, def: 30 },
+            { key: 'mass', label: 'Khối lượng m (kg)', min: 1, max: 20, step: 0.5, def: 5 },
+            { key: 'mu', label: 'Hệ số ma sát μ', min: 0, max: 0.9, step: 0.02, def: 0.25 }
+          ]
+        },
+        circuit: {
+          label: 'Mạch điện 3D', topicId: 't-electric',
+          fields: [
+            { key: 'voltage', label: 'Hiệu điện thế U (V)', min: 1, max: 24, step: 0.5, def: 12 },
+            { key: 'resistance', label: 'Biến trở R (Ω)', min: 1, max: 40, step: 1, def: 8 },
+            { key: 'bulbResistance', label: 'Điện trở đèn R_đèn (Ω)', min: 2, max: 20, step: 1, def: 6 }
+          ]
+        },
+        optics: {
+          label: 'Quang học Lăng kính 3D', topicId: 't-optics',
+          fields: [
+            { key: 'incidence', label: 'Góc tới i₁ (°)', min: 10, max: 75, step: 1, def: 42 },
+            { key: 'ior', label: 'Chiết suất n', min: 1.2, max: 2.42, step: 0.02, def: 1.52 },
+            { key: 'apexAngle', label: 'Góc chiết quang A (°)', min: 35, max: 75, step: 1, def: 60 },
+            { key: 'wavelength', label: 'Bước sóng λ (nm)', min: 400, max: 700, step: 5, def: 532 }
+          ]
+        }
+      };
+
+      let previewSim = null;
+      let currentParams = {};
+      let sims = [];
+
+      function mountPreview(type, customParams = null) {
+        if (previewSim) previewSim.dispose();
+        const cfg = ENGINE_DEFAULTS[type];
+        document.getElementById('active-engine-label').textContent = cfg.label;
+
+        currentParams = {};
+        cfg.fields.forEach(f => {
+          currentParams[f.key] = customParams && customParams[f.key] !== undefined ? customParams[f.key] : f.def;
+        });
+        if (type === 'fbd') currentParams.showComponents = true;
+        if (type === 'circuit') currentParams.switchClosed = true;
+
+        if (type === 'projectile') previewSim = createProjectileSim(previewHost, currentParams);
+        else if (type === 'fbd') previewSim = createFbdSim(previewHost, currentParams);
+        else if (type === 'circuit') previewSim = createCircuitSim(previewHost, currentParams);
+        else if (type === 'optics') previewSim = createOpticsSim(previewHost, currentParams);
+
+        paramsHost.innerHTML = cfg.fields.map(f => `
+          <div class="control-group">
+            <div class="control-label-row">
+              <label>${f.label}</label>
+              <span class="control-val" id="pv-${f.key}">${currentParams[f.key]}</span>
+            </div>
+            <input type="range" data-param-key="${f.key}" min="${f.min}" max="${f.max}" step="${f.step}" value="${currentParams[f.key]}" />
+          </div>
+        `).join('');
+
+        paramsHost.querySelectorAll('[data-param-key]').forEach(slider => {
+          slider.addEventListener('input', () => {
+            const k = slider.dataset.paramKey;
+            const v = Number(slider.value);
+            currentParams[k] = v;
+            document.getElementById(`pv-${k}`).textContent = v;
+            previewSim?.setParams({ [k]: v });
+          });
+        });
+      }
+
+      async function loadSims() {
+        sims = await api.getAll('simulations');
+        tbody.innerHTML = sims.map(s => `
+          <tr>
+            <td><strong>${escapeHtml(s.title)}</strong><div class="text-xs text-muted">${escapeHtml(s.difficulty || 'Cơ bản')}</div></td>
+            <td><span class="badge badge-blue">${ENGINE_DEFAULTS[s.type]?.label || s.type}</span></td>
+            <td class="mono text-xs">${escapeHtml(Object.entries(s.defaultParams || {}).map(([k, v]) => `${k}=${v}`).join(', '))}</td>
+            <td><span class="badge ${s.status === 'published' ? 'badge-green' : 'badge-gray'}">${s.status === 'published' ? 'Xuất bản' : 'Lưu trữ'}</span></td>
+            <td>
+              <div class="flex gap-2">
+                <button class="btn btn-secondary btn-sm" data-edit-sim="${s.id}">Sửa</button>
+                <a class="btn btn-ghost btn-sm" href="./simulation.html?sim=${encodeURIComponent(s.type)}&id=${encodeURIComponent(s.id)}">Chạy</a>
+                <button class="btn btn-danger btn-sm" data-archive-sim="${s.id}">${s.status === 'archived' ? 'Mở lại' : 'Lưu trữ'}</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+
+        tbody.querySelectorAll('[data-edit-sim]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = sims.find(x => x.id === btn.dataset.editSim);
+            if (!item) return;
+            document.getElementById('sim-form-title').textContent = `⚙️ Chỉnh sửa: ${item.title}`;
+            document.getElementById('sim-id').value = item.id;
+            document.getElementById('sim-title').value = item.title;
+            document.getElementById('sim-type').value = item.type;
+            document.getElementById('sim-diff').value = item.difficulty || 'Cơ bản';
+            document.getElementById('sim-desc').value = item.description || '';
+            document.getElementById('sim-formula').value = item.formulaText || '';
+            mountPreview(item.type, item.defaultParams || {});
+          });
+        });
+
+        tbody.querySelectorAll('[data-archive-sim]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const item = sims.find(x => x.id === btn.dataset.archiveSim);
+            if (!item) return;
+            const next = item.status === 'archived' ? 'published' : 'archived';
+            await api.update('simulations', item.id, { status: next });
+            showToast(next === 'archived' ? 'Đã lưu trữ kịch bản.' : 'Đã kích hoạt lại kịch bản.', 'info');
+            await loadSims();
+          });
+        });
+      }
+
+      function clearForm() {
+        form.reset();
+        document.getElementById('sim-id').value = '';
+        document.getElementById('sim-form-title').textContent = '⚙️ Tạo kịch bản mô phỏng mới';
+        mountPreview(typeSelect.value);
+      }
+
+      typeSelect.addEventListener('change', () => mountPreview(typeSelect.value));
+      document.getElementById('btn-preview-reset').addEventListener('click', () => previewSim?.reset());
+      document.getElementById('btn-new-sim').addEventListener('click', clearForm);
+      document.getElementById('btn-clear-sim-form').addEventListener('click', clearForm);
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { valid, data } = validateForm(form, {
+          title: [rules.required('Vui lòng nhập tên kịch bản.'), rules.minLength(4)],
+          description: [rules.required('Vui lòng nhập mô tả thí nghiệm.')]
+        });
+        if (!valid) return;
+
+        const payload = {
+          title: data.title,
+          type: data.type,
+          topicId: ENGINE_DEFAULTS[data.type]?.topicId || 't-mechanics',
+          difficulty: data.difficulty,
+          description: data.description,
+          formulaText: data.formulaText,
+          defaultParams: { ...currentParams },
+          authorId: user?.id || 'u-gv-1',
+          status: 'published'
+        };
+
+        if (data.id) {
+          await api.update('simulations', data.id, payload);
+          showToast('Đã cập nhật kịch bản 3D!', 'success');
+        } else {
+          await api.create('simulations', { ...payload, runsCount: 0 });
+          await api.logActivity(user?.name || 'Giảng viên', `Tạo kịch bản 3D "${data.title}"`, 'simulation');
+          showToast('Đã tạo kịch bản 3D mới thành công!', 'success');
+        }
+
+        clearForm();
+        await loadSims();
+      });
+
+      mountPreview('projectile');
+      await loadSims();
+    }
+  </script>
+</body>
+</html>

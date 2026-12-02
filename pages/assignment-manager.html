@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý Bài tập & Đề kiểm tra — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <section class="page-header">
+    <div class="container page-header-row">
+      <div>
+        <span class="eyebrow">Quản lý đánh giá</span>
+        <h1 class="page-title">Quản lý Bài tập & Đề kiểm tra</h1>
+        <p class="page-desc">Tạo đề kiểm tra từ ngân hàng câu hỏi, cài đặt thời lượng, hạn nộp và quản lý trạng thái đóng/mở.</p>
+      </div>
+      <button class="btn btn-primary" id="btn-open-new-asg">+ Tạo bài kiểm tra mới</button>
+    </div>
+  </section>
+
+  <main class="container" style="padding-bottom:48px;">
+    <div class="grid-2" style="grid-template-columns: 1.25fr 1fr; align-items:start;">
+      <!-- Danh sách đề kiểm tra -->
+      <section class="card">
+        <h3 class="mb-3">📋 Danh sách bài tập & đề kiểm tra</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tên bài kiểm tra</th>
+                <th>Chuyên đề</th>
+                <th>Số câu / Phút</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="asg-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Biểu mẫu tạo / sửa đề -->
+      <section class="card">
+        <h3 class="mb-3" id="asg-form-heading">📝 Tạo đề kiểm tra mới</h3>
+        <form id="asg-form" novalidate>
+          <input type="hidden" name="id" id="asg-id" />
+
+          <div class="form-group">
+            <label class="form-label">Tiêu đề bài kiểm tra</label>
+            <input class="form-control" name="title" id="asg-title" placeholder="VD: Kiểm tra giữa kỳ Cơ học 3D" />
+            <div class="form-error"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Chuyên đề</label>
+              <select class="form-select" name="topicId" id="asg-topic"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Trạng thái</label>
+              <select class="form-select" name="status" id="asg-status">
+                <option value="open">Đang mở</option>
+                <option value="closed">Đã đóng</option>
+                <option value="archived">Lưu trữ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Thời lượng (phút)</label>
+              <input class="form-control" type="number" name="durationMinutes" id="asg-duration" value="15" min="5" max="120" />
+              <div class="form-error"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Hạn nộp</label>
+              <input class="form-control" type="date" name="dueDate" id="asg-due" value="2026-12-30" />
+              <div class="form-error"></div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Mô tả / Hướng dẫn</label>
+            <textarea class="form-textarea" name="description" id="asg-desc" rows="2" placeholder="Yêu cầu đối với sinh viên..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Chọn câu hỏi từ ngân hàng (<span id="selected-q-count">0</span> câu đã chọn)</label>
+            <div id="question-picker" style="max-height:220px; overflow-y:auto; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:10px; display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <div class="flex gap-2">
+            <button type="submit" class="btn btn-primary">💾 Lưu bài kiểm tra</button>
+            <button type="button" class="btn btn-secondary" id="btn-reset-asg">Làm mới</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, getCurrentUser, escapeHtml, getTopicBadge, formatDate, showToast } from '../js/main.js';
+    import { api } from '../js/api.js';
+    import { validateForm, rules } from '../js/validation.js';
+
+    const ok = await initApp({ allowedRoles: ['teacher', 'admin'] });
+    if (ok) {
+      const user = getCurrentUser();
+      const [topics, questions] = await Promise.all([
+        api.getAll('topics'),
+        api.getAll('questions')
+      ]);
+
+      document.getElementById('asg-topic').innerHTML = topics.map(t => `<option value="${t.id}">${t.icon} ${escapeHtml(t.name)}</option>`).join('');
+
+      const pickerEl = document.getElementById('question-picker');
+      const countEl = document.getElementById('selected-q-count');
+      const tbody = document.getElementById('asg-tbody');
+      const form = document.getElementById('asg-form');
+      const heading = document.getElementById('asg-form-heading');
+
+      let assignments = [];
+
+      function renderQuestionPicker(selectedIds = []) {
+        const set = new Set(selectedIds);
+        pickerEl.innerHTML = questions.map(q => {
+          const badge = getTopicBadge(q.topicId);
+          return `
+            <label class="checkbox-row" style="align-items:flex-start; font-weight:500; font-size:0.84rem;">
+              <input type="checkbox" class="q-check" value="${q.id}" ${set.has(q.id) ? 'checked' : ''} style="margin-top:3px;" />
+              <span><span class="badge ${badge.cls}">${badge.label}</span> ${escapeHtml(q.question)}</span>
+            </label>
+          `;
+        }).join('');
+        updateSelectedCount();
+        pickerEl.querySelectorAll('.q-check').forEach(cb => cb.addEventListener('change', updateSelectedCount));
+      }
+
+      function updateSelectedCount() {
+        countEl.textContent = pickerEl.querySelectorAll('.q-check:checked').length;
+      }
+
+      async function loadAssignments() {
+        assignments = await api.getAll('assignments');
+        const stBadge = {
+          open: ['Đang mở', 'badge-green'],
+          closed: ['Đã đóng', 'badge-yellow'],
+          archived: ['Lưu trữ', 'badge-gray']
+        };
+
+        tbody.innerHTML = assignments.map(a => {
+          const badge = getTopicBadge(a.topicId);
+          const [stLabel, stCls] = stBadge[a.status] || ['Khác', 'badge-gray'];
+          return `
+            <tr>
+              <td>
+                <strong>${escapeHtml(a.title)}</strong>
+                <div class="text-xs text-muted">Hạn: ${formatDate(a.dueDate)}</div>
+              </td>
+              <td><span class="badge ${badge.cls}">${badge.label}</span></td>
+              <td class="mono">${(a.questionIds || []).length} câu • ${a.durationMinutes}p</td>
+              <td><span class="badge ${stCls}">${stLabel}</span></td>
+              <td>
+                <div class="flex gap-2">
+                  <button class="btn btn-secondary btn-sm" data-edit="${a.id}">Sửa</button>
+                  <button class="btn btn-danger btn-sm" data-toggle="${a.id}">${a.status === 'open' ? 'Đóng' : 'Mở lại'}</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('[data-edit]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = assignments.find(x => x.id === btn.dataset.edit);
+            if (!item) return;
+            heading.textContent = `📝 Sửa: ${item.title}`;
+            document.getElementById('asg-id').value = item.id;
+            document.getElementById('asg-title').value = item.title;
+            document.getElementById('asg-topic').value = item.topicId;
+            document.getElementById('asg-status').value = item.status;
+            document.getElementById('asg-duration').value = item.durationMinutes;
+            document.getElementById('asg-due').value = item.dueDate || '2026-12-30';
+            document.getElementById('asg-desc').value = item.description || '';
+            renderQuestionPicker(item.questionIds || []);
+          });
+        });
+
+        tbody.querySelectorAll('[data-toggle]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const item = assignments.find(x => x.id === btn.dataset.toggle);
+            if (!item) return;
+            const next = item.status === 'open' ? 'closed' : 'open';
+            await api.update('assignments', item.id, { status: next });
+            showToast(next === 'open' ? 'Đã mở lại bài kiểm tra.' : 'Đã đóng bài kiểm tra.', 'info');
+            await loadAssignments();
+          });
+        });
+      }
+
+      function resetForm() {
+        form.reset();
+        document.getElementById('asg-id').value = '';
+        heading.textContent = '📝 Tạo đề kiểm tra mới';
+        renderQuestionPicker(['q-1', 'q-2', 'q-3', 'q-4']);
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { valid, data } = validateForm(form, {
+          title: [rules.required('Vui lòng nhập tiêu đề bài kiểm tra.'), rules.minLength(4)],
+          durationMinutes: [rules.numberRange(5, 120)],
+          dueDate: [rules.required('Vui lòng chọn hạn nộp.')]
+        });
+        if (!valid) return;
+
+        const chosenQs = [...pickerEl.querySelectorAll('.q-check:checked')].map(cb => cb.value);
+        if (chosenQs.length === 0) {
+          showToast('Vui lòng chọn ít nhất 1 câu hỏi cho đề kiểm tra.', 'warning');
+          return;
+        }
+
+        const payload = {
+          title: data.title,
+          topicId: data.topicId,
+          status: data.status,
+          durationMinutes: Number(data.durationMinutes),
+          dueDate: data.dueDate,
+          description: data.description,
+          questionIds: chosenQs,
+          maxScore: 10,
+          teacherId: user?.id || 'u-gv-1'
+        };
+
+        if (data.id) {
+          await api.update('assignments', data.id, payload);
+          showToast('Đã cập nhật đề kiểm tra!', 'success');
+        } else {
+          await api.create('assignments', payload);
+          await api.logActivity(user?.name || 'Giảng viên', `Tạo đề kiểm tra "${data.title}"`, 'exam');
+          showToast('Đã tạo bài kiểm tra mới thành công!', 'success');
+        }
+
+        resetForm();
+        await loadAssignments();
+      });
+
+      document.getElementById('btn-open-new-asg').addEventListener('click', resetForm);
+      document.getElementById('btn-reset-asg').addEventListener('click', resetForm);
+
+      renderQuestionPicker(['q-1', 'q-2', 'q-3', 'q-4']);
+      await loadAssignments();
+    }
+  </script>
+</body>
+</html>

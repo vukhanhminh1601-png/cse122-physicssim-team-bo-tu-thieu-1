@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Danh mục Khóa học — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <section class="page-header">
+    <div class="container page-header-row">
+      <div>
+        <span class="eyebrow">Học liệu chuẩn đại học</span>
+        <h1 class="page-title">Danh mục Khóa học Vật lý Đại cương</h1>
+        <p class="page-desc">Lộ trình học tích hợp bài giảng lý thuyết, công thức tương tác và thí nghiệm 3D cho cả 4 lĩnh vực.</p>
+      </div>
+      <a class="btn btn-primary" href="./lesson-view.html">📖 Vào học bài giảng</a>
+    </div>
+  </section>
+
+  <main class="container" style="padding-bottom:48px;">
+    <div class="filter-bar">
+      <input type="search" id="course-search" class="form-control" placeholder="Tìm theo tên hoặc mã học phần (VD: PHYS101)..." style="flex:1; min-width:240px;" />
+      <select id="course-topic-filter" class="form-select">
+        <option value="all">Tất cả chuyên đề</option>
+      </select>
+      <select id="course-level-filter" class="form-select">
+        <option value="all">Mọi trình độ</option>
+        <option value="Cơ bản">Cơ bản</option>
+        <option value="Trung bình">Trung bình</option>
+        <option value="Nâng cao">Nâng cao</option>
+      </select>
+    </div>
+
+    <div class="grid-2" id="courses-grid"></div>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, escapeHtml, getTopicBadge, showToast } from '../js/main.js';
+    import { api } from '../js/api.js';
+
+    await initApp();
+
+    const [courses, topics, users, lessons] = await Promise.all([
+      api.getAll('courses', { status: 'published' }),
+      api.getAll('topics', { status: 'active' }),
+      api.getAll('users'),
+      api.getAll('lessons', { status: 'published' })
+    ]);
+
+    const userMap = Object.fromEntries(users.map(u => [u.id, u]));
+    const topicSelect = document.getElementById('course-topic-filter');
+    topics.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = `${t.icon} ${t.name}`;
+      topicSelect.appendChild(opt);
+    });
+
+    // Đọc query ?topic= nếu điều hướng từ Trang chủ
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('topic')) topicSelect.value = urlParams.get('topic');
+
+    const searchInput = document.getElementById('course-search');
+    const levelSelect = document.getElementById('course-level-filter');
+    const grid = document.getElementById('courses-grid');
+
+    function render() {
+      const q = searchInput.value.trim().toLowerCase();
+      const topicVal = topicSelect.value;
+      const levelVal = levelSelect.value;
+
+      const filtered = courses.filter(c => {
+        const matchQ = !q || c.title.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || c.description.toLowerCase().includes(q);
+        const matchT = topicVal === 'all' || c.topicId === topicVal;
+        const matchL = levelVal === 'all' || c.level === levelVal;
+        return matchQ && matchT && matchL;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Không tìm thấy khóa học phù hợp với bộ lọc hiện tại.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(c => {
+        const badge = getTopicBadge(c.topicId);
+        const gv = userMap[c.instructorId]?.name || 'Giảng viên Vật lý';
+        const courseLessons = lessons.filter(l => l.courseId === c.id);
+        const firstLessonId = courseLessons[0]?.id || '';
+
+        return `
+          <article class="card card-hover flex" style="flex-direction:column; justify-content:space-between; gap:16px;">
+            <div>
+              <div class="flex-between mb-3">
+                <div class="flex gap-2">
+                  <span class="badge ${badge.cls}">${badge.icon} ${badge.label}</span>
+                  <span class="badge badge-gray mono">${escapeHtml(c.code)}</span>
+                </div>
+                <span class="badge badge-green">${c.credits} tín chỉ • ${c.durationWeeks} tuần</span>
+              </div>
+              <h2 style="font-size:1.25rem; margin-bottom:8px;">${escapeHtml(c.title)}</h2>
+              <p class="text-secondary text-sm mb-3">${escapeHtml(c.description)}</p>
+              <div class="text-xs text-muted mb-3">👨‍🏫 Phụ trách: <strong>${escapeHtml(gv)}</strong> • 👥 ${c.enrolledCount} sinh viên • 📄 ${courseLessons.length} bài giảng</div>
+              <ul class="text-sm text-secondary" style="padding-left:18px; display:flex; flex-direction:column; gap:4px;">
+                ${(c.objectives || []).map(o => `<li>${escapeHtml(o)}</li>`).join('')}
+              </ul>
+            </div>
+
+            <div class="flex-between flex-wrap gap-2" style="padding-top:12px; border-top:1px solid var(--border-color);">
+              <button class="btn btn-secondary btn-sm" data-enroll="${c.id}">+ Ghi danh khóa học</button>
+              <a class="btn btn-primary btn-sm" href="./lesson-view.html${firstLessonId ? `?lesson=${encodeURIComponent(firstLessonId)}` : ''}">
+                Vào học ngay →
+              </a>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-enroll]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const course = courses.find(x => x.id === btn.dataset.enroll);
+          if (!course) return;
+          course.enrolledCount = (course.enrolledCount || 0) + 1;
+          await api.update('courses', course.id, { enrolledCount: course.enrolledCount });
+          showToast(`Đã ghi danh thành công vào học phần ${course.code}!`, 'success');
+          render();
+        });
+      });
+    }
+
+    searchInput.addEventListener('input', render);
+    topicSelect.addEventListener('change', render);
+    levelSelect.addEventListener('change', render);
+    render();
+  </script>
+</body>
+</html>

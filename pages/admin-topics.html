@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý Chủ đề Vật lý — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <section class="page-header">
+    <div class="container page-header-row">
+      <div>
+        <span class="eyebrow">Cấu trúc học liệu</span>
+        <h1 class="page-title">Quản lý Chủ đề Vật lý</h1>
+        <p class="page-desc">Tổ chức danh mục chuyên đề (Cơ – Nhiệt – Điện – Quang và chuyên đề mở rộng), màu sắc và trạng thái hiển thị.</p>
+      </div>
+      <button class="btn btn-primary" id="btn-new-topic">+ Thêm chủ đề mới</button>
+    </div>
+  </section>
+
+  <main class="container" style="padding-bottom:48px;">
+    <div class="grid-2" style="grid-template-columns: 1.3fr 1fr; align-items:start;">
+      <section class="card">
+        <h3 class="mb-3">🏷️ Danh mục chuyên đề</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Chủ đề</th>
+                <th>Màu đại diện</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="topics-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 class="mb-3" id="topic-form-title">➕ Thêm chủ đề mới</h3>
+        <form id="topic-form" novalidate>
+          <input type="hidden" name="id" id="t-id" />
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Tên chủ đề</label>
+              <input class="form-control" name="name" id="t-name" placeholder="VD: Vật lý Lượng tử" />
+              <div class="form-error"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Biểu tượng (Emoji)</label>
+              <input class="form-control" name="icon" id="t-icon" value="⚛️" />
+              <div class="form-error"></div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Màu nhận diện</label>
+              <input class="form-control" type="color" name="color" id="t-color" value="#06b6d4" style="height:44px; padding:4px;" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Trạng thái</label>
+              <select class="form-select" name="status" id="t-status">
+                <option value="active">Đang hiển thị</option>
+                <option value="archived">Lưu trữ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Mô tả phạm vi kiến thức</label>
+            <textarea class="form-textarea" name="description" id="t-desc" rows="3" placeholder="Các định luật và thí nghiệm thuộc chủ đề này..."></textarea>
+            <div class="form-error"></div>
+          </div>
+
+          <div class="flex gap-2">
+            <button type="submit" class="btn btn-primary">💾 Lưu chủ đề</button>
+            <button type="button" class="btn btn-secondary" id="btn-clear-topic">Làm mới</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, getCurrentUser, escapeHtml, showToast } from '../js/main.js';
+    import { api } from '../js/api.js';
+    import { validateForm, rules } from '../js/validation.js';
+
+    const ok = await initApp({ allowedRoles: ['admin'] });
+    if (ok) {
+      const adminUser = getCurrentUser();
+      const tbody = document.getElementById('topics-tbody');
+      const form = document.getElementById('topic-form');
+      const heading = document.getElementById('topic-form-title');
+      let topics = [];
+
+      async function loadTopics() {
+        topics = await api.getAll('topics');
+        tbody.innerHTML = topics.map(t => `
+          <tr>
+            <td>
+              <strong>${escapeHtml(t.icon)} ${escapeHtml(t.name)}</strong>
+              <div class="text-xs text-muted">${escapeHtml(t.description || '')}</div>
+            </td>
+            <td>
+              <span class="flex" style="align-items:center; gap:8px;">
+                <span style="width:16px; height:16px; border-radius:4px; background:${escapeHtml(t.color)}; display:inline-block;"></span>
+                <span class="mono text-xs">${escapeHtml(t.color)}</span>
+              </span>
+            </td>
+            <td><span class="badge ${t.status === 'active' ? 'badge-green' : 'badge-gray'}">${t.status === 'active' ? 'Hiển thị' : 'Lưu trữ'}</span></td>
+            <td>
+              <div class="flex gap-2">
+                <button class="btn btn-secondary btn-sm" data-edit="${t.id}">Sửa</button>
+                <button class="btn btn-danger btn-sm" data-archive="${t.id}">${t.status === 'active' ? 'Lưu trữ' : 'Kích hoạt'}</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+
+        tbody.querySelectorAll('[data-edit]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = topics.find(x => x.id === btn.dataset.edit);
+            if (!item) return;
+            heading.textContent = `✏️ Sửa chủ đề: ${item.name}`;
+            document.getElementById('t-id').value = item.id;
+            document.getElementById('t-name').value = item.name;
+            document.getElementById('t-icon').value = item.icon || '⚛️';
+            document.getElementById('t-color').value = item.color || '#3b82f6';
+            document.getElementById('t-status').value = item.status || 'active';
+            document.getElementById('t-desc').value = item.description || '';
+          });
+        });
+
+        tbody.querySelectorAll('[data-archive]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const item = topics.find(x => x.id === btn.dataset.archive);
+            if (!item) return;
+            const next = item.status === 'active' ? 'archived' : 'active';
+            await api.update('topics', item.id, { status: next });
+            showToast(next === 'archived' ? 'Đã lưu trữ chủ đề.' : 'Đã kích hoạt lại chủ đề.', 'info');
+            await loadTopics();
+          });
+        });
+      }
+
+      function clearForm() {
+        form.reset();
+        document.getElementById('t-id').value = '';
+        document.getElementById('t-color').value = '#06b6d4';
+        heading.textContent = '➕ Thêm chủ đề mới';
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { valid, data } = validateForm(form, {
+          name: [rules.required('Vui lòng nhập tên chủ đề.'), rules.minLength(2)],
+          icon: [rules.required('Nhập 1 biểu tượng emoji.')],
+          description: [rules.required('Vui lòng nhập mô tả ngắn.')]
+        });
+        if (!valid) return;
+
+        const payload = {
+          name: data.name,
+          shortName: data.name.split(' ')[0],
+          slug: data.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-'),
+          icon: data.icon,
+          color: data.color,
+          status: data.status,
+          description: data.description,
+          order: topics.length + 1
+        };
+
+        if (data.id) {
+          await api.update('topics', data.id, payload);
+          showToast('Đã cập nhật chủ đề Vật lý!', 'success');
+        } else {
+          await api.create('topics', payload);
+          await api.logActivity(adminUser?.name || 'Admin', `Thêm chủ đề mới "${data.name}"`, 'topic');
+          showToast('Đã tạo chủ đề mới thành công!', 'success');
+        }
+
+        clearForm();
+        await loadTopics();
+      });
+
+      document.getElementById('btn-new-topic').addEventListener('click', clearForm);
+      document.getElementById('btn-clear-topic').addEventListener('click', clearForm);
+
+      await loadTopics();
+    }
+  </script>
+</body>
+</html>

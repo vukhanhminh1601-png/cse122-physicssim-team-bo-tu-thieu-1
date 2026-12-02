@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soạn thảo Bài giảng — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <section class="page-header">
+    <div class="container page-header-row">
+      <div>
+        <span class="eyebrow">Không gian Giảng viên</span>
+        <h1 class="page-title">Trình Soạn thảo & Quản lý Bài giảng</h1>
+        <p class="page-desc">Tạo mới, chỉnh sửa nội dung lý thuyết, gắn công thức và liên kết bài giảng với thí nghiệm 3D.</p>
+      </div>
+      <button class="btn btn-primary" id="btn-new-lesson">+ Tạo bài giảng mới</button>
+    </div>
+  </section>
+
+  <main class="container" style="padding-bottom:48px;">
+    <div class="grid-2" style="grid-template-columns: 1.15fr 1fr; align-items:start;">
+      <!-- Danh sách bài giảng -->
+      <section class="card">
+        <div class="filter-bar">
+          <input type="search" id="lesson-search" class="form-control" placeholder="Tìm tên bài giảng..." style="flex:1; min-width:180px;" />
+          <select id="lesson-status-filter" class="form-select">
+            <option value="all">Tất cả trạng thái</option>
+            <option value="published">Đã xuất bản</option>
+            <option value="draft">Bản nháp</option>
+            <option value="archived">Đã lưu trữ</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Bài giảng</th>
+                <th>Chuyên đề</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="lessons-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Biểu mẫu tạo / sửa bài giảng -->
+      <section class="card">
+        <h3 class="mb-3" id="editor-heading">✏️ Tạo bài giảng mới</h3>
+        <form id="lesson-form" novalidate>
+          <input type="hidden" name="id" id="field-id" />
+
+          <div class="form-group">
+            <label class="form-label">Tiêu đề bài giảng</label>
+            <input class="form-control" name="title" id="field-title" placeholder="VD: Bài 7: Giao thoa ánh sáng khe Young" />
+            <div class="form-error"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Chuyên đề</label>
+              <select class="form-select" name="topicId" id="field-topic"></select>
+              <div class="form-error"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Khóa học</label>
+              <select class="form-select" name="courseId" id="field-course"></select>
+              <div class="form-error"></div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Gắn thí nghiệm 3D</label>
+              <select class="form-select" name="simId" id="field-sim"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Thời lượng (phút) & Trạng thái</label>
+              <div class="flex gap-2">
+                <input class="form-control" type="number" name="durationMin" id="field-duration" value="35" min="5" max="180" style="width:90px;" />
+                <select class="form-select" name="status" id="field-status">
+                  <option value="published">Xuất bản</option>
+                  <option value="draft">Bản nháp</option>
+                  <option value="archived">Lưu trữ</option>
+                </select>
+              </div>
+              <div class="form-error"></div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Tóm tắt ngắn</label>
+            <input class="form-control" name="summary" id="field-summary" placeholder="Mô tả mục tiêu kiến thức trọng tâm..." />
+            <div class="form-error"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Công thức chính (mỗi dòng: Tên | Biểu thức)</label>
+            <textarea class="form-textarea mono" name="formulasText" id="field-formulas" rows="2" placeholder="Định luật Ohm | I = U / R"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Nội dung bài giảng (hỗ trợ HTML cơ bản)</label>
+            <textarea class="form-textarea" name="content" id="field-content" rows="5" placeholder="<h3>1. Lý thuyết</h3><p>Nội dung chi tiết...</p>"></textarea>
+            <div class="form-error"></div>
+          </div>
+
+          <div class="flex gap-2">
+            <button type="submit" class="btn btn-primary">💾 Lưu bài giảng</button>
+            <button type="button" class="btn btn-secondary" id="btn-reset-form">Làm mới form</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, getCurrentUser, escapeHtml, getTopicBadge, showToast } from '../js/main.js';
+    import { api } from '../js/api.js';
+    import { validateForm, rules } from '../js/validation.js';
+
+    const ok = await initApp({ allowedRoles: ['teacher', 'admin'] });
+    if (ok) {
+      const user = getCurrentUser();
+      const [topics, courses, sims] = await Promise.all([
+        api.getAll('topics'),
+        api.getAll('courses'),
+        api.getAll('simulations')
+      ]);
+
+      document.getElementById('field-topic').innerHTML = topics.map(t => `<option value="${t.id}">${t.icon} ${escapeHtml(t.name)}</option>`).join('');
+      document.getElementById('field-course').innerHTML = courses.map(c => `<option value="${c.id}">${escapeHtml(c.code)} — ${escapeHtml(c.title)}</option>`).join('');
+      document.getElementById('field-sim').innerHTML = `<option value="">Không gắn</option>` + sims.map(s => `<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('');
+
+      const form = document.getElementById('lesson-form');
+      const heading = document.getElementById('editor-heading');
+      const tbody = document.getElementById('lessons-tbody');
+      const searchEl = document.getElementById('lesson-search');
+      const statusFilter = document.getElementById('lesson-status-filter');
+
+      let lessons = [];
+
+      async function loadLessons() {
+        lessons = await api.getAll('lessons');
+        renderTable();
+      }
+
+      function renderTable() {
+        const q = searchEl.value.trim().toLowerCase();
+        const st = statusFilter.value;
+        const filtered = lessons.filter(l => {
+          const mQ = !q || l.title.toLowerCase().includes(q) || (l.summary || '').toLowerCase().includes(q);
+          const mS = st === 'all' || l.status === st;
+          return mQ && mS;
+        });
+
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="4" class="text-muted" style="text-align:center;">Không có bài giảng phù hợp.</td></tr>`;
+          return;
+        }
+
+        const stMap = {
+          published: ['Đã xuất bản', 'badge-green'],
+          draft: ['Bản nháp', 'badge-yellow'],
+          archived: ['Lưu trữ', 'badge-gray']
+        };
+
+        tbody.innerHTML = filtered.map(l => {
+          const badge = getTopicBadge(l.topicId);
+          const [stText, stCls] = stMap[l.status] || ['Khác', 'badge-gray'];
+          return `
+            <tr>
+              <td>
+                <strong>${escapeHtml(l.title)}</strong>
+                <div class="text-xs text-muted">${l.durationMin || 30} phút</div>
+              </td>
+              <td><span class="badge ${badge.cls}">${badge.label}</span></td>
+              <td><span class="badge ${stCls}">${stText}</span></td>
+              <td>
+                <div class="flex gap-2">
+                  <button class="btn btn-secondary btn-sm" data-edit="${l.id}">Sửa</button>
+                  <button class="btn btn-danger btn-sm" data-archive="${l.id}">
+                    ${l.status === 'archived' ? 'Khôi phục' : 'Lưu trữ'}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('[data-edit]').forEach(btn => {
+          btn.addEventListener('click', () => fillForm(lessons.find(x => x.id === btn.dataset.edit)));
+        });
+
+        tbody.querySelectorAll('[data-archive]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const item = lessons.find(x => x.id === btn.dataset.archive);
+            if (!item) return;
+            const nextStatus = item.status === 'archived' ? 'published' : 'archived';
+            await api.update('lessons', item.id, { status: nextStatus });
+            showToast(nextStatus === 'archived' ? 'Đã lưu trữ bài giảng.' : 'Đã khôi phục bài giảng.', 'info');
+            await loadLessons();
+          });
+        });
+      }
+
+      function resetForm() {
+        form.reset();
+        document.getElementById('field-id').value = '';
+        heading.textContent = '✏️ Tạo bài giảng mới';
+      }
+
+      function fillForm(lesson) {
+        if (!lesson) return;
+        heading.textContent = `✏️ Chỉnh sửa: ${lesson.title}`;
+        document.getElementById('field-id').value = lesson.id;
+        document.getElementById('field-title').value = lesson.title || '';
+        document.getElementById('field-topic').value = lesson.topicId || topics[0]?.id || '';
+        document.getElementById('field-course').value = lesson.courseId || courses[0]?.id || '';
+        document.getElementById('field-sim').value = lesson.simId || '';
+        document.getElementById('field-duration').value = lesson.durationMin || 35;
+        document.getElementById('field-status').value = lesson.status || 'published';
+        document.getElementById('field-summary').value = lesson.summary || '';
+        document.getElementById('field-formulas').value = (lesson.formulas || []).map(f => `${f.name} | ${f.expression}`).join('\n');
+        document.getElementById('field-content').value = lesson.content || '';
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { valid, data } = validateForm(form, {
+          title: [rules.required('Vui lòng nhập tiêu đề bài giảng.'), rules.minLength(5)],
+          summary: [rules.required('Vui lòng nhập tóm tắt.')],
+          durationMin: [rules.numberRange(5, 180, 'Thời lượng từ 5 đến 180 phút.')],
+          content: [rules.required('Vui lòng nhập nội dung bài giảng.'), rules.minLength(10)]
+        });
+        if (!valid) return;
+
+        const formulas = (data.formulasText || '')
+          .split('\n')
+          .map(line => line.trim())
+          .filter(Boolean)
+          .map(line => {
+            const [name, expression] = line.split('|').map(s => s?.trim() || '');
+            return { name: name || 'Công thức', expression: expression || name, note: '' };
+          });
+
+        const payload = {
+          title: data.title,
+          topicId: data.topicId,
+          courseId: data.courseId,
+          simId: data.simId,
+          durationMin: Number(data.durationMin),
+          status: data.status,
+          summary: data.summary,
+          formulas,
+          content: data.content,
+          authorId: user?.id || 'u-gv-1'
+        };
+
+        if (data.id) {
+          await api.update('lessons', data.id, payload);
+          await api.logActivity(user?.name || 'Giảng viên', `Cập nhật bài giảng "${data.title}"`, 'lesson');
+          showToast('Đã cập nhật bài giảng thành công!', 'success');
+        } else {
+          await api.create('lessons', payload);
+          await api.logActivity(user?.name || 'Giảng viên', `Tạo bài giảng mới "${data.title}"`, 'lesson');
+          showToast('Đã tạo bài giảng mới thành công!', 'success');
+        }
+
+        resetForm();
+        await loadLessons();
+      });
+
+      document.getElementById('btn-new-lesson').addEventListener('click', resetForm);
+      document.getElementById('btn-reset-form').addEventListener('click', resetForm);
+      searchEl.addEventListener('input', renderTable);
+      statusFilter.addEventListener('change', renderTable);
+
+      await loadLessons();
+    }
+  </script>
+</body>
+</html>

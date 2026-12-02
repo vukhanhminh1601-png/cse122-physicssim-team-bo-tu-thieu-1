@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý Người dùng — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <section class="page-header">
+    <div class="container page-header-row">
+      <div>
+        <span class="eyebrow">Quản trị tài khoản</span>
+        <h1 class="page-title">Quản lý Người dùng & Phân quyền</h1>
+        <p class="page-desc">Thêm mới, chỉnh sửa vai trò (Sinh viên / Giảng viên / Quản trị) và khóa hoặc mở khóa tài khoản.</p>
+      </div>
+      <button class="btn btn-primary" id="btn-add-user">+ Thêm người dùng</button>
+    </div>
+  </section>
+
+  <main class="container" style="padding-bottom:48px;">
+    <section class="card">
+      <div class="filter-bar">
+        <input type="search" id="user-search" class="form-control" placeholder="Tìm theo họ tên, email, lớp..." style="flex:1; min-width:220px;" />
+        <select id="user-role-filter" class="form-select">
+          <option value="all">Tất cả vai trò</option>
+          <option value="student">Sinh viên</option>
+          <option value="teacher">Giảng viên</option>
+          <option value="admin">Quản trị viên</option>
+        </select>
+        <select id="user-status-filter" class="form-select">
+          <option value="all">Mọi trạng thái</option>
+          <option value="active">Hoạt động</option>
+          <option value="locked">Đã khóa</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Họ và tên</th>
+              <th>Email</th>
+              <th>Lớp / Bộ môn</th>
+              <th>Vai trò</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Thêm / Sửa Người dùng -->
+  <div class="modal-backdrop" id="user-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-user-title">Thêm người dùng mới</h3>
+        <button class="btn btn-ghost btn-sm" id="btn-close-modal">✕</button>
+      </div>
+      <form id="user-form" novalidate>
+        <div class="modal-body">
+          <input type="hidden" name="id" id="u-id" />
+          <div class="form-group">
+            <label class="form-label">Họ và tên</label>
+            <input class="form-control" name="name" id="u-name" placeholder="Nguyễn Văn B" />
+            <div class="form-error"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input class="form-control" type="email" name="email" id="u-email" placeholder="user@physicssim.edu.vn" />
+            <div class="form-error"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Vai trò</label>
+              <select class="form-select" name="role" id="u-role">
+                <option value="student">Sinh viên</option>
+                <option value="teacher">Giảng viên</option>
+                <option value="admin">Quản trị viên</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Trạng thái</label>
+              <select class="form-select" name="status" id="u-status">
+                <option value="active">Hoạt động</option>
+                <option value="locked">Tạm khóa</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Lớp / Bộ môn</label>
+            <input class="form-control" name="department" id="u-dept" placeholder="VD: K26-CNTT01" />
+            <div class="form-error"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-modal">Hủy</button>
+          <button type="submit" class="btn btn-primary">💾 Lưu người dùng</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, getCurrentUser, ROLE_LABELS, escapeHtml, showToast } from '../js/main.js';
+    import { api } from '../js/api.js';
+    import { validateForm, rules } from '../js/validation.js';
+
+    const ok = await initApp({ allowedRoles: ['admin'] });
+    if (ok) {
+      const adminUser = getCurrentUser();
+      const tbody = document.getElementById('users-tbody');
+      const searchEl = document.getElementById('user-search');
+      const roleFilter = document.getElementById('user-role-filter');
+      const statusFilter = document.getElementById('user-status-filter');
+      const modal = document.getElementById('user-modal');
+      const form = document.getElementById('user-form');
+
+      let users = [];
+
+      async function loadUsers() {
+        users = await api.getAll('users');
+        renderTable();
+      }
+
+      function renderTable() {
+        const q = searchEl.value.trim().toLowerCase();
+        const rf = roleFilter.value;
+        const sf = statusFilter.value;
+
+        const filtered = users.filter(u => {
+          const mQ = !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || (u.department || '').toLowerCase().includes(q);
+          const mR = rf === 'all' || u.role === rf;
+          const mS = sf === 'all' || u.status === sf;
+          return mQ && mR && mS;
+        });
+
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="text-muted" style="text-align:center;">Không tìm thấy người dùng phù hợp.</td></tr>`;
+          return;
+        }
+
+        const roleCls = { admin: 'badge-purple', teacher: 'badge-blue', student: 'badge-green' };
+
+        tbody.innerHTML = filtered.map(u => `
+          <tr>
+            <td><strong>${escapeHtml(u.name)}</strong></td>
+            <td class="mono text-xs">${escapeHtml(u.email)}</td>
+            <td>${escapeHtml(u.department || '—')}</td>
+            <td><span class="badge ${roleCls[u.role] || 'badge-gray'}">${ROLE_LABELS[u.role] || u.role}</span></td>
+            <td><span class="badge ${u.status === 'active' ? 'badge-green' : 'badge-red'}">${u.status === 'active' ? 'Hoạt động' : 'Đã khóa'}</span></td>
+            <td>
+              <div class="flex gap-2">
+                <button class="btn btn-secondary btn-sm" data-edit="${u.id}">Sửa</button>
+                <button class="btn btn-danger btn-sm" data-lock="${u.id}">${u.status === 'active' ? 'Khóa' : 'Mở khóa'}</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+
+        tbody.querySelectorAll('[data-edit]').forEach(btn => {
+          btn.addEventListener('click', () => openModal(users.find(x => x.id === btn.dataset.edit)));
+        });
+
+        tbody.querySelectorAll('[data-lock]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const target = users.find(x => x.id === btn.dataset.lock);
+            if (!target) return;
+            const next = target.status === 'active' ? 'locked' : 'active';
+            await api.update('users', target.id, { status: next });
+            await api.logActivity(adminUser?.name || 'Admin', `${next === 'locked' ? 'Khóa' : 'Mở khóa'} tài khoản ${target.email}`, 'user');
+            showToast(next === 'locked' ? `Đã khóa tài khoản ${target.email}` : `Đã mở khóa ${target.email}`, 'info');
+            await loadUsers();
+          });
+        });
+      }
+
+      function openModal(user = null) {
+        form.reset();
+        document.getElementById('modal-user-title').textContent = user ? `Chỉnh sửa: ${user.name}` : 'Thêm người dùng mới';
+        document.getElementById('u-id').value = user?.id || '';
+        document.getElementById('u-name').value = user?.name || '';
+        document.getElementById('u-email').value = user?.email || '';
+        document.getElementById('u-role').value = user?.role || 'student';
+        document.getElementById('u-status').value = user?.status || 'active';
+        document.getElementById('u-dept').value = user?.department || '';
+        modal.classList.add('open');
+      }
+
+      function closeModal() {
+        modal.classList.remove('open');
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { valid, data } = validateForm(form, {
+          name: [rules.required(), rules.minLength(3)],
+          email: [rules.required(), rules.email()],
+          department: [rules.required()]
+        });
+        if (!valid) return;
+
+        if (data.id) {
+          await api.update('users', data.id, {
+            name: data.name,
+            email: data.email,
+            role: data.role,
+            status: data.status,
+            department: data.department
+          });
+          showToast('Đã cập nhật thông tin người dùng!', 'success');
+        } else {
+          await api.create('users', {
+            name: data.name,
+            email: data.email,
+            password: '123456',
+            role: data.role,
+            status: data.status,
+            department: data.department,
+            bio: 'Tài khoản do Quản trị viên khởi tạo.'
+          });
+          await api.logActivity(adminUser?.name || 'Admin', `Thêm người dùng mới ${data.email}`, 'user');
+          showToast('Đã thêm người dùng mới (mật khẩu mặc định: 123456)!', 'success');
+        }
+
+        closeModal();
+        await loadUsers();
+      });
+
+      document.getElementById('btn-add-user').addEventListener('click', () => openModal(null));
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+      searchEl.addEventListener('input', renderTable);
+      roleFilter.addEventListener('change', renderTable);
+      statusFilter.addEventListener('change', renderTable);
+
+      await loadUsers();
+    }
+  </script>
+</body>
+</html>

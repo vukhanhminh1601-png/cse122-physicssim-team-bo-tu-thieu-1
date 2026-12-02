@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thống kê Lớp học — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <section class="page-header">
+    <div class="container page-header-row">
+      <div>
+        <span class="eyebrow">Phân tích học tập</span>
+        <h1 class="page-title">Thống kê Kết quả Lớp học</h1>
+        <p class="page-desc">Theo dõi phổ điểm, mức độ hoàn thành bài giảng và chi tiết kết quả từng sinh viên.</p>
+      </div>
+      <button class="btn btn-outline" id="btn-export-csv">📥 Xuất bảng điểm CSV</button>
+    </div>
+  </section>
+
+  <main class="container" style="padding-bottom:48px;">
+    <div class="grid-4 mb-4" id="class-kpis"></div>
+
+    <div class="grid-2 mb-4">
+      <section class="card">
+        <h3 class="mb-4">📊 Phổ điểm lớp học</h3>
+        <div class="bar-chart" id="score-dist-chart"></div>
+      </section>
+      <section class="card">
+        <h3 class="mb-4">🎯 Điểm trung bình theo bài kiểm tra</h3>
+        <div class="bar-chart" id="asg-avg-chart"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="flex-between flex-wrap mb-3">
+        <h3>👥 Bảng tổng hợp điểm từng sinh viên</h3>
+        <select id="filter-asg" class="form-select" style="width:auto; min-width:220px;">
+          <option value="all">Tất cả bài kiểm tra</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Sinh viên</th>
+              <th>Lớp</th>
+              <th>Bài kiểm tra</th>
+              <th>Đúng / Tổng</th>
+              <th>Điểm</th>
+              <th>Ngày nộp</th>
+            </tr>
+          </thead>
+          <tbody id="stats-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, escapeHtml, formatDate, showToast } from '../js/main.js';
+    import { api } from '../js/api.js';
+
+    const ok = await initApp({ allowedRoles: ['teacher', 'admin'] });
+    if (ok) {
+      const [users, assignments, submissions, progress] = await Promise.all([
+        api.getAll('users'),
+        api.getAll('assignments'),
+        api.getAll('submissions'),
+        api.getAll('progress')
+      ]);
+
+      const students = users.filter(u => u.role === 'student');
+      const userMap = Object.fromEntries(users.map(u => [u.id, u]));
+      const asgMap = Object.fromEntries(assignments.map(a => [a.id, a]));
+
+      const avg = submissions.length
+        ? (submissions.reduce((s, x) => s + Number(x.score), 0) / submissions.length).toFixed(2)
+        : '0.00';
+      const passRate = submissions.length
+        ? Math.round((submissions.filter(s => s.score >= 5).length / submissions.length) * 100)
+        : 0;
+
+      document.getElementById('class-kpis').innerHTML = `
+        <div class="card kpi-card"><span class="kpi-label">Tổng số sinh viên</span><span class="kpi-value">${students.length}</span><span class="text-xs text-muted">Đang theo học</span></div>
+        <div class="card kpi-card"><span class="kpi-label">Lượt nộp bài kiểm tra</span><span class="kpi-value" style="color:var(--primary);">${submissions.length}</span><span class="text-xs text-muted">Trên ${assignments.length} đề</span></div>
+        <div class="card kpi-card"><span class="kpi-label">Điểm trung bình lớp</span><span class="kpi-value" style="color:var(--success);">${avg}</span><span class="text-xs text-muted">Thang 10 điểm</span></div>
+        <div class="card kpi-card"><span class="kpi-label">Tỷ lệ đạt (≥ 5.0)</span><span class="kpi-value">${passRate}%</span><span class="text-xs text-muted">${progress.filter(p => p.completed).length} lượt hoàn thành bài giảng</span></div>
+      `;
+
+      // Phổ điểm
+      const buckets = [
+        { label: 'Xuất sắc (9-10)', count: submissions.filter(s => s.score >= 9).length, color: '#10b981' },
+        { label: 'Khá / Giỏi (7-8.9)', count: submissions.filter(s => s.score >= 7 && s.score < 9).length, color: '#3b82f6' },
+        { label: 'Trung bình (5-6.9)', count: submissions.filter(s => s.score >= 5 && s.score < 7).length, color: '#f59e0b' },
+        { label: 'Cần cải thiện (<5)', count: submissions.filter(s => s.score < 5).length, color: '#ef4444' }
+      ];
+      const totalSub = Math.max(1, submissions.length);
+      document.getElementById('score-dist-chart').innerHTML = buckets.map(b => {
+        const pct = Math.round((b.count / totalSub) * 100);
+        return `
+          <div class="bar-row">
+            <span>${b.label}</span>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${b.color};"></div></div>
+            <span class="mono" style="text-align:right;">${b.count} (${pct}%)</span>
+          </div>
+        `;
+      }).join('');
+
+      // Điểm TB theo bài kiểm tra
+      document.getElementById('asg-avg-chart').innerHTML = assignments.map(a => {
+        const list = submissions.filter(s => s.assignmentId === a.id);
+        const aAvg = list.length ? (list.reduce((sum, x) => sum + x.score, 0) / list.length) : 0;
+        const pct = Math.round((aAvg / 10) * 100);
+        return `
+          <div class="bar-row">
+            <span class="text-xs" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(a.title)}">${escapeHtml(a.title)}</span>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+            <span class="mono" style="text-align:right; font-weight:700;">${aAvg.toFixed(1)}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Bộ lọc & bảng kết quả
+      const filterEl = document.getElementById('filter-asg');
+      assignments.forEach(a => {
+        const opt = document.createElement('option');
+        opt.value = a.id;
+        opt.textContent = a.title;
+        filterEl.appendChild(opt);
+      });
+
+      const tbody = document.getElementById('stats-tbody');
+      function renderRows() {
+        const val = filterEl.value;
+        const list = val === 'all' ? submissions : submissions.filter(s => s.assignmentId === val);
+        if (!list.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="text-muted" style="text-align:center;">Chưa có dữ liệu bài nộp.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = list.map(s => {
+          const sv = userMap[s.userId];
+          const asg = asgMap[s.assignmentId];
+          return `
+            <tr>
+              <td><strong>${escapeHtml(sv?.name || s.userId)}</strong></td>
+              <td>${escapeHtml(sv?.department || '—')}</td>
+              <td>${escapeHtml(asg?.title || s.assignmentId)}</td>
+              <td class="mono">${s.correctCount}/${s.totalQuestions}</td>
+              <td><span class="badge ${s.score >= 8 ? 'badge-green' : s.score >= 5 ? 'badge-yellow' : 'badge-red'} mono">${s.score}</span></td>
+              <td>${formatDate(s.submittedAt)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      filterEl.addEventListener('change', renderRows);
+      renderRows();
+
+      // Xuất CSV
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        const rows = [['Sinh vien', 'Lop', 'Bai kiem tra', 'So cau dung', 'Diem', 'Ngay nop']];
+        submissions.forEach(s => {
+          rows.push([
+            userMap[s.userId]?.name || s.userId,
+            userMap[s.userId]?.department || '',
+            asgMap[s.assignmentId]?.title || s.assignmentId,
+            `${s.correctCount}/${s.totalQuestions}`,
+            s.score,
+            formatDate(s.submittedAt)
+          ]);
+        });
+        const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'physicssim-bang-diem-lop.csv';
+        a.click();
+        showToast('Đã xuất tệp bảng điểm CSV!', 'success');
+      });
+    }
+  </script>
+</body>
+</html>

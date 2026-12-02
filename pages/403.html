@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>403 Không có quyền truy cập — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <main class="container">
+    <section class="error-state">
+      <div class="error-code gradient-text">403</div>
+      <h1>Truy cập bị từ chối</h1>
+      <p class="text-secondary mt-3 mb-4" id="deny-msg">
+        Vai trò hiện tại của bạn không đủ quyền mở trang này. Hãy đăng nhập bằng tài khoản phù hợp hoặc dùng bộ chuyển vai trò demo.
+      </p>
+      <div class="flex flex-wrap gap-3" style="justify-content:center;">
+        <a class="btn btn-primary" href="./login.html">🔑 Đăng nhập tài khoản khác</a>
+        <button class="btn btn-secondary" id="btn-switch-needed">⚡ Chuyển nhanh vai trò phù hợp</button>
+        <a class="btn btn-ghost" href="../index.html">← Về Trang chủ</a>
+      </div>
+    </section>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, getCurrentRole, ROLE_LABELS, switchDemoRole } from '../js/main.js';
+
+    await initApp();
+
+    const params = new URLSearchParams(window.location.search);
+    const needRoles = (params.get('need') || 'admin').split(',').filter(Boolean);
+    const fromPage = params.get('from') || '';
+    const currentRole = getCurrentRole();
+
+    document.getElementById('deny-msg').textContent =
+      `Vai trò hiện tại là "${ROLE_LABELS[currentRole] || currentRole}". Trang ${fromPage || 'bạn yêu cầu'} yêu cầu quyền: ${needRoles.map(r => ROLE_LABELS[r] || r).join(' hoặc ')}.`;
+
+    const switchBtn = document.getElementById('btn-switch-needed');
+    const primaryNeeded = needRoles[0] || 'teacher';
+    switchBtn.textContent = `⚡ Chuyển sang vai trò ${ROLE_LABELS[primaryNeeded] || primaryNeeded}`;
+    switchBtn.addEventListener('click', async () => {
+      await switchDemoRole(primaryNeeded);
+    });
+  </script>
+</body>
+</html>

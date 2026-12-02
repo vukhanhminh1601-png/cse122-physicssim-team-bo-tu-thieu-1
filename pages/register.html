@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng ký tài khoản — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <main class="auth-wrapper">
+    <div class="card auth-card" style="max-width:520px;">
+      <div class="mb-4">
+        <span class="eyebrow">Tạo tài khoản mới</span>
+        <h1 style="font-size:1.6rem;">Tham gia PhysicsSim</h1>
+        <p class="text-secondary text-sm mt-2">Đăng ký để học bài giảng, thực hành thí nghiệm 3D và làm bài kiểm tra.</p>
+      </div>
+
+      <form id="register-form" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="name">Họ và tên</label>
+          <input class="form-control" type="text" id="name" name="name" placeholder="Nguyễn Văn A" />
+          <div class="form-error"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="email">Email</label>
+          <input class="form-control" type="email" id="email" name="email" placeholder="sinhvien@physicssim.edu.vn" />
+          <div class="form-error"></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="role">Vai trò</label>
+            <select class="form-select" id="role" name="role">
+              <option value="student">Sinh viên</option>
+              <option value="teacher">Giảng viên</option>
+            </select>
+            <div class="form-error"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="department">Lớp / Bộ môn</label>
+            <input class="form-control" type="text" id="department" name="department" placeholder="VD: K26-CNTT01" />
+            <div class="form-error"></div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="password">Mật khẩu</label>
+            <input class="form-control" type="password" id="password" name="password" placeholder="Tối thiểu 6 ký tự" />
+            <div class="form-error"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="confirmPassword">Nhập lại mật khẩu</label>
+            <input class="form-control" type="password" id="confirmPassword" name="confirmPassword" placeholder="Nhập lại mật khẩu" />
+            <div class="form-error"></div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;">Tạo tài khoản</button>
+      </form>
+
+      <p class="text-sm text-secondary mt-4" style="text-align:center;">
+        Đã có tài khoản? <a href="./login.html" style="color:var(--primary); font-weight:700;">Đăng nhập</a>
+      </p>
+    </div>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, setCurrentUser, showToast } from '../js/main.js';
+    import { api } from '../js/api.js';
+    import { validateForm, rules } from '../js/validation.js';
+
+    await initApp();
+
+    const form = document.getElementById('register-form');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { valid, data } = validateForm(form, {
+        name: [rules.required('Vui lòng nhập họ tên.'), rules.minLength(3)],
+        email: [rules.required('Vui lòng nhập email.'), rules.email()],
+        department: [rules.required('Vui lòng nhập lớp hoặc bộ môn.')],
+        password: [rules.required('Vui lòng nhập mật khẩu.'), rules.minLength(6)],
+        confirmPassword: [rules.required('Vui lòng xác nhận mật khẩu.'), rules.matchField('password', 'Mật khẩu xác nhận không khớp.')]
+      });
+      if (!valid) return;
+
+      const users = await api.getAll('users');
+      if (users.some(u => u.email.toLowerCase() === data.email.toLowerCase())) {
+        showToast('Email này đã được sử dụng trong hệ thống.', 'error');
+        return;
+      }
+
+      const created = await api.create('users', {
+        name: data.name,
+        email: data.email,
+        password: data.password,
+        role: data.role,
+        department: data.department,
+        status: 'active',
+        bio: 'Thành viên mới của cộng đồng PhysicsSim.'
+      });
+      await api.logActivity(created.name, `Đăng ký tài khoản mới (${created.role})`, 'user');
+      setCurrentUser(created);
+      showToast('Đăng ký thành công! Đang chuyển hướng...', 'success');
+      setTimeout(() => {
+        window.location.href = created.role === 'teacher' ? './lesson-editor.html' : './my-progress.html';
+      }, 600);
+    });
+  </script>
+</body>
+</html>

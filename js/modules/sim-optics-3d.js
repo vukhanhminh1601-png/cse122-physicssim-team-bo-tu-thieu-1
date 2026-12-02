@@ -1,0 +1,433 @@
+/**
+ * js/modules/sim-optics-3d.js
+ * Thí nghiệm Quang học 3D: Khúc xạ tia Laser & Tán sắc ánh sáng qua Lăng kính.
+ * - Dựng bàn quang học, nguồn phát laser xoay theo góc tới i1, lăng kính thủy tinh
+ *   (ExtrudeGeometry thay đổi theo góc chiết quang A), đường pháp tuyến và các tia sáng 3D.
+ * - Công thức vật lý:
+ *     Định luật Snell tại mặt 1: n1 * sin(i1) = n2 * sin(r1)  (n1 = 1 không khí)
+ *     Hệ thức lăng kính: r2 = A - r1
+ *     Kiểm tra phản xạ toàn phần tại mặt 2: nếu n2 * sin(r2) > 1 => phản xạ toàn phần
+ *     Ngược lại: sin(i2) = n2 * sin(r2) ; Góc lệch D = i1 + i2 - A
+ *     Tán sắc ánh sáng trắng: n(λ) theo công thức Cauchy n(λ) = n0 + B * (1/λ² - 1/λ0²)
+ */
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/**
+ * Chuyển bước sóng ánh sáng khả kiến λ (400–700 nm) thành mã màu RGB hex.
+ */
+function wavelengthToHex(nm) {
+  let r = 0, g = 0, b = 0;
+  if (nm >= 380 && nm < 440) { r = -(nm - 440) / 60; g = 0; b = 1; }
+  else if (nm < 490) { r = 0; g = (nm - 440) / 50; b = 1; }
+  else if (nm < 510) { r = 0; g = 1; b = -(nm - 510) / 20; }
+  else if (nm < 580) { r = (nm - 510) / 70; g = 1; b = 0; }
+  else if (nm < 645) { r = 1; g = -(nm - 645) / 65; b = 0; }
+  else { r = 1; g = 0; b = 0; }
+
+  const to255 = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
+  return (to255(r) << 16) | (to255(g) << 8) | to255(b);
+}
+
+/**
+ * Tìm giao điểm của tia (origin + t*dir) với đoạn thẳng [p1, p2] trong mặt phẳng XZ.
+ */
+function intersectRaySegment2D(ox, oz, dx, dz, p1x, p1z, p2x, p2z) {
+  const sx = p2x - p1x;
+  const sz = p2z - p1z;
+  const denom = dx * sz - dz * sx;
+  if (Math.abs(denom) < 1e-7) return null;
+
+  const qpx = p1x - ox;
+  const qpz = p1z - oz;
+  const t = (qpx * sz - qpz * sx) / denom;
+  const u = (qpx * dz - qpz * dx) / denom;
+
+  if (t > 1e-4 && u >= 0 && u <= 1) {
+    return { t, x: ox + t * dx, z: oz + t * dz };
+  }
+  return null;
+}
+
+export function createOpticsSim(container, initialParams = {}, onTelemetry = null) {
+  const params = {
+    incidence: 42,      // Góc tới i1 tại mặt bên thứ nhất (độ)
+    ior: 1.52,          // Chiết suất lăng kính n (Thủy tinh Crown ~ 1.52)
+    apexAngle: 60,      // Góc chiết quang ở đỉnh lăng kính A (độ)
+    wavelength: 532,    // Bước sóng laser đơn sắc (nm)
+    whiteLight: false,  // Bật chế độ tán sắc ánh sáng trắng 7 màu
+    ...initialParams
+  };
+
+  // 1. Khởi tạo Scene, Camera, Renderer
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x060b16);
+
+  const w = container.clientWidth || 720;
+  const h = container.clientHeight || 500;
+  const camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 150);
+  camera.position.set(0, 9.2, 9.5);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(w, h);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.innerHTML = '';
+  container.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.target.set(0.5, 0.8, 0);
+  controls.update();
+
+  // 2. Ánh sáng & Bàn quang học
+  scene.add(new THREE.AmbientLight(0xdbeafe, 0.55));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+  keyLight.position.set(6, 15, 10);
+  scene.add(keyLight);
+
+  const table = new THREE.Mesh(
+    new THREE.BoxGeometry(18, 0.4, 11),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.2 })
+  );
+  table.position.y = -0.2;
+  scene.add(table);
+
+  const grid = new THREE.GridHelper(18, 36, 0x334155, 0x1e293b);
+  grid.position.y = 0.01;
+  scene.add(grid);
+
+  // Màn hứng quang phổ đặt bên phải bàn quang học
+  const screenBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 2.8, 7.6),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+  );
+  screenBoard.position.set(6.8, 1.4, 0.6);
+  scene.add(screenBoard);
+
+  // 3. Nguồn phát Laser 3D (xoay quanh điểm tới trên mặt bên trái lăng kính)
+  const laserGroup = new THREE.Group();
+  const laserBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.28, 1.8, 20),
+    new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75, roughness: 0.25 })
+  );
+  laserBody.rotation.z = Math.PI / 2;
+  laserGroup.add(laserBody);
+
+  const laserNozzle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.12, 0.16, 0.35, 16),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 })
+  );
+  laserNozzle.rotation.z = Math.PI / 2;
+  laserNozzle.position.x = 1.0;
+  laserGroup.add(laserNozzle);
+  scene.add(laserGroup);
+
+  // Nhóm chứa lăng kính & tia sáng (được dựng lại sạch sẽ khi thông số thay đổi)
+  let prismMesh = null;
+  const rayGroup = new THREE.Group();
+  scene.add(rayGroup);
+
+  const BEAM_Y = 1.15; // Độ cao mặt phẳng truyền tia laser so với bàn quang học
+  let lastTelemetry = {};
+
+  /**
+   * Vẽ 1 đoạn tia sáng phát sáng (Tube/Cylinder mảnh) từ A đến B.
+   */
+  function addBeamSegment(pA, pB, colorHex, radius = 0.045, opacity = 0.95) {
+    const dir = new THREE.Vector3().subVectors(pB, pA);
+    const len = dir.length();
+    if (len < 0.01) return;
+
+    const geo = new THREE.CylinderGeometry(radius, radius, len, 10);
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: opacity < 1,
+      opacity
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(pA).addScaledVector(dir, 0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    rayGroup.add(mesh);
+  }
+
+  /**
+   * Vẽ đường pháp tuyến nét đứt tại điểm khúc xạ.
+   */
+  function addNormalLine(origin, normal2D) {
+    const p1 = new THREE.Vector3(origin.x - normal2D.x * 1.4, BEAM_Y, origin.z - normal2D.z * 1.4);
+    const p2 = new THREE.Vector3(origin.x + normal2D.x * 1.4, BEAM_Y, origin.z + normal2D.z * 1.4);
+    const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+    const mat = new THREE.LineDashedMaterial({
+      color: 0x94a3b8, dashSize: 0.14, gapSize: 0.1, transparent: true, opacity: 0.7
+    });
+    const line = new THREE.Line(geo, mat);
+    line.computeLineDistances();
+    rayGroup.add(line);
+  }
+
+  /**
+   * Dựng lại hình học lăng kính theo góc chiết quang A và tính đường đi toàn bộ tia sáng.
+   */
+  function rebuildOptics() {
+    // Dọn dẹp tia cũ
+    while (rayGroup.children.length > 0) {
+      const child = rayGroup.children.pop();
+      child.geometry?.dispose();
+      child.material?.dispose();
+    }
+    if (prismMesh) {
+      scene.remove(prismMesh);
+      prismMesh.geometry.dispose();
+    }
+
+    // Tam giác cân đại diện tiết diện lăng kính trong mặt phẳng XZ:
+    // Đỉnh trên: V0 = (0, -H/2), đáy trái V1 = (-B, +H/2), đáy phải V2 = (+B, +H/2)
+    const halfA = ((params.apexAngle / 2) * Math.PI) / 180;
+    const prismHeight = 3.6;
+    const halfBase = prismHeight * Math.tan(halfA);
+    const zTop = -prismHeight / 2;
+    const zBot = prismHeight / 2;
+
+    const V0 = { x: 0, z: zTop };
+    const V1 = { x: -halfBase, z: zBot };
+    const V2 = { x: halfBase, z: zBot };
+
+    // Tạo khối lăng kính 3D bằng ExtrudeGeometry xoay nằm trên mặt bàn
+    const shape = new THREE.Shape();
+    shape.moveTo(V0.x, -V0.z);
+    shape.lineTo(V1.x, -V1.z);
+    shape.lineTo(V2.x, -V2.z);
+    shape.closePath();
+
+    const extrudeGeo = new THREE.ExtrudeGeometry(shape, { depth: 2.3, bevelEnabled: false });
+    extrudeGeo.rotateX(-Math.PI / 2);
+
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xbae6fd,
+      transparent: true,
+      opacity: 0.34,
+      roughness: 0.08,
+      metalness: 0.05,
+      side: THREE.DoubleSide
+    });
+    prismMesh = new THREE.Mesh(extrudeGeo, glassMat);
+    scene.add(prismMesh);
+
+    // Viền cạnh lăng kính giúp quan sát khối 3D cực rõ
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(extrudeGeo),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7 })
+    );
+    rayGroup.add(edges);
+
+    // Điểm tới I1 nằm giữa cạnh bên trái V0-V1
+    const I1 = { x: (V0.x + V1.x) * 0.5, z: (V0.z + V1.z) * 0.5 };
+
+    // Pháp tuyến hướng ra ngoài của mặt bên trái (V0 -> V1)
+    const edge1 = { x: V1.x - V0.x, z: V1.z - V0.z };
+    const len1 = Math.hypot(edge1.x, edge1.z);
+    // Pháp tuyến hướng sang trái (-x, -z)
+    const n1Out = { x: -edge1.z / len1, z: edge1.x / len1 };
+    if (n1Out.x > 0) { n1Out.x *= -1; n1Out.z *= -1; }
+    const n1In = { x: -n1Out.x, z: -n1Out.z };
+
+    addNormalLine(I1, n1Out);
+
+    // Tính vector hướng tia tới theo góc tới i1 (so với pháp tuyến n1In đi vào lăng kính)
+    const i1Rad = (params.incidence * Math.PI) / 180;
+    const baseAngle = Math.atan2(n1In.z, n1In.x);
+    // Tia đi từ phía dưới-trái hướng lên mặt bên trái (lệch góc +i1 về phía đáy)
+    const incAngle = baseAngle - i1Rad;
+    const incDir = { x: Math.cos(incAngle), z: Math.sin(incAngle) };
+
+    // Đặt nguồn laser cách điểm I1 một đoạn 4.2 đơn vị ngược chiều tia tới
+    const laserOrigin = new THREE.Vector3(
+      I1.x - incDir.x * 4.2,
+      BEAM_Y,
+      I1.z - incDir.z * 4.2
+    );
+    laserGroup.position.copy(laserOrigin);
+    laserGroup.rotation.y = -Math.atan2(incDir.z, incDir.x);
+
+    const pI1 = new THREE.Vector3(I1.x, BEAM_Y, I1.z);
+    const incidentColor = params.whiteLight ? 0xf8fafc : wavelengthToHex(params.wavelength);
+    addBeamSegment(laserOrigin, pI1, incidentColor, params.whiteLight ? 0.06 : 0.048);
+
+    // Danh sách bước sóng cần truy vết (1 tia đơn sắc hoặc 7 tia quang phổ ánh sáng trắng)
+    const raysToTrace = params.whiteLight
+      ? [
+          { nm: 660, color: 0xef4444 }, // Đỏ
+          { nm: 610, color: 0xf97316 }, // Cam
+          { nm: 580, color: 0xeab308 }, // Vàng
+          { nm: 530, color: 0x22c55e }, // Lục
+          { nm: 480, color: 0x06b6d4 }, // Lam
+          { nm: 445, color: 0x3b82f6 }, // Chàm
+          { nm: 410, color: 0xa855f7 }  // Tím
+        ]
+      : [{ nm: params.wavelength, color: wavelengthToHex(params.wavelength) }];
+
+    // Pháp tuyến hướng ra ngoài của mặt bên phải (V0 -> V2)
+    const edge2 = { x: V2.x - V0.x, z: V2.z - V0.z };
+    const len2 = Math.hypot(edge2.x, edge2.z);
+    const n2Out = { x: edge2.z / len2, z: -edge2.x / len2 };
+    if (n2Out.x < 0) { n2Out.x *= -1; n2Out.z *= -1; }
+
+    let primaryMetrics = { r1: 0, r2: 0, i2: 0, deviation: 0, tir: false };
+
+    raysToTrace.forEach((ray, idx) => {
+      // Công thức tán sắc Cauchy: bước sóng ngắn (tím) có chiết suất lớn hơn bước sóng dài (đỏ)
+      const lambdaUm = ray.nm / 1000;
+      const dispersionShift = 0.018 * (1 / (lambdaUm * lambdaUm) - 1 / (0.55 * 0.55));
+      const nGlass = Math.max(1.05, params.ior + (params.whiteLight ? dispersionShift * 2.4 : dispersionShift));
+
+      // 1. Định luật Snell tại mặt bên thứ nhất: sin(r1) = sin(i1) / nGlass
+      const sinR1 = Math.sin(i1Rad) / nGlass;
+      const r1Rad = Math.asin(Math.max(-1, Math.min(1, sinR1)));
+
+      // Hướng tia khúc xạ bên trong lăng kính (bẻ gần về pháp tuyến n1In)
+      const ref1Angle = baseAngle - r1Rad;
+      const ref1Dir = { x: Math.cos(ref1Angle), z: Math.sin(ref1Angle) };
+
+      // Tìm giao điểm I2 với mặt bên phải (V0-V2) hoặc mặt đáy (V1-V2)
+      let hit = intersectRaySegment2D(I1.x, I1.z, ref1Dir.x, ref1Dir.z, V0.x, V0.z, V2.x, V2.z);
+      let hitRightFace = true;
+      if (!hit) {
+        hit = intersectRaySegment2D(I1.x, I1.z, ref1Dir.x, ref1Dir.z, V1.x, V1.z, V2.x, V2.z);
+        hitRightFace = false;
+      }
+      if (!hit) return;
+
+      const pI2 = new THREE.Vector3(hit.x, BEAM_Y, hit.z);
+      addBeamSegment(pI1, pI2, ray.color, params.whiteLight ? 0.032 : 0.044, params.whiteLight ? 0.8 : 0.95);
+
+      if (idx === Math.floor(raysToTrace.length / 2)) {
+        addNormalLine(hit, hitRightFace ? n2Out : { x: 0, z: 1 });
+      }
+
+      // 2. Tính góc tới tại mặt 2: r2 = A - r1 (nếu chạm mặt bên phải)
+      const A_rad = (params.apexAngle * Math.PI) / 180;
+      const r2Rad = A_rad - r1Rad;
+      const sinI2 = nGlass * Math.sin(r2Rad);
+
+      let isTIR = false;
+      let i2Rad = 0;
+      let outDir = { x: 1, z: 0 };
+
+      const faceNormalOut = hitRightFace ? n2Out : { x: 0, z: 1 };
+      const dot = ref1Dir.x * faceNormalOut.x + ref1Dir.z * faceNormalOut.z;
+
+      if (!hitRightFace || Math.abs(sinI2) > 1) {
+        // PHẢN XẠ TOÀN PHẦN bên trong lăng kính (sin(r2) > 1/n)
+        isTIR = true;
+        outDir = {
+          x: ref1Dir.x - 2 * dot * faceNormalOut.x,
+          z: ref1Dir.z - 2 * dot * faceNormalOut.z
+        };
+      } else {
+        // Khúc xạ ló ra không khí theo Snell: sin(i2) = nGlass * sin(r2)
+        i2Rad = Math.asin(sinI2);
+        const outBaseAngle = Math.atan2(n2Out.z, n2Out.x);
+        const exitAngle = outBaseAngle + i2Rad;
+        outDir = { x: Math.cos(exitAngle), z: Math.sin(exitAngle) };
+      }
+
+      // Tính điểm kết thúc tia ló (cắt màn hứng tại x = 6.7 nếu hướng sang phải)
+      let rayLen = 6.5;
+      if (outDir.x > 0.05) {
+        rayLen = Math.min(8, (6.7 - hit.x) / outDir.x);
+      }
+      const pEnd = new THREE.Vector3(hit.x + outDir.x * rayLen, BEAM_Y, hit.z + outDir.z * rayLen);
+      addBeamSegment(pI2, pEnd, ray.color, params.whiteLight ? 0.034 : 0.046);
+
+      // Điểm sáng trên màn hứng
+      if (outDir.x > 0.05 && Math.abs(pEnd.x - 6.7) < 0.2) {
+        const spot = new THREE.Mesh(
+          new THREE.SphereGeometry(params.whiteLight ? 0.09 : 0.13, 12, 12),
+          new THREE.MeshBasicMaterial({ color: ray.color })
+        );
+        spot.position.copy(pEnd);
+        rayGroup.add(spot);
+      }
+
+      if (idx === Math.floor(raysToTrace.length / 2)) {
+        const toDeg = (rad) => (rad * 180) / Math.PI;
+        primaryMetrics = {
+          r1: toDeg(r1Rad),
+          r2: toDeg(r2Rad),
+          i2: isTIR ? 0 : toDeg(i2Rad),
+          deviation: isTIR ? 0 : params.incidence + toDeg(i2Rad) - params.apexAngle,
+          tir: isTIR,
+          criticalAngle: toDeg(Math.asin(Math.min(1, 1 / nGlass)))
+        };
+      }
+    });
+
+    lastTelemetry = {
+      i1: params.incidence.toFixed(1),
+      r1: primaryMetrics.r1.toFixed(1),
+      r2: primaryMetrics.r2.toFixed(1),
+      i2: primaryMetrics.tir ? 'Phản xạ toàn phần' : `${primaryMetrics.i2.toFixed(1)}°`,
+      deviation: primaryMetrics.tir ? '—' : `${primaryMetrics.deviation.toFixed(1)}°`,
+      criticalAngle: primaryMetrics.criticalAngle.toFixed(1),
+      status: params.whiteLight
+        ? 'Tán sắc ánh sáng trắng (7 màu)'
+        : primaryMetrics.tir
+          ? 'Xảy ra Phản xạ toàn phần!'
+          : `Khúc xạ đơn sắc (λ = ${params.wavelength} nm)`
+    };
+
+    if (onTelemetry) onTelemetry(lastTelemetry);
+  }
+
+  rebuildOptics();
+
+  let animId = null;
+  function animate() {
+    animId = requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  const resizeObserver = new ResizeObserver(() => {
+    const cw = container.clientWidth;
+    const ch = container.clientHeight;
+    if (!cw || !ch) return;
+    camera.aspect = cw / ch;
+    camera.updateProjectionMatrix();
+    renderer.setSize(cw, ch);
+  });
+  resizeObserver.observe(container);
+
+  return {
+    setParams(next) {
+      Object.assign(params, next);
+      rebuildOptics();
+    },
+    getParams: () => ({ ...params }),
+    getTelemetry: () => ({ ...lastTelemetry }),
+    play: () => {},
+    pause: () => {},
+    togglePlay: () => true,
+    reset: () => {
+      params.incidence = 42;
+      params.ior = 1.52;
+      params.apexAngle = 60;
+      params.wavelength = 532;
+      params.whiteLight = false;
+      rebuildOptics();
+    },
+    resetCamera: () => {
+      camera.position.set(0, 9.2, 9.5);
+      controls.target.set(0.5, 0.8, 0);
+      controls.update();
+    },
+    dispose: () => {
+      cancelAnimationFrame(animId);
+      resizeObserver.disconnect();
+      controls.dispose();
+      renderer.dispose();
+    }
+  };
+}

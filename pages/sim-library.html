@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thư viện Mô phỏng 3D — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <section class="page-header">
+    <div class="container page-header-row">
+      <div>
+        <span class="eyebrow">WebGL 3D Interactive Lab</span>
+        <h1 class="page-title">Thư viện Thí nghiệm Mô phỏng 3D</h1>
+        <p class="page-desc">Chọn kịch bản mô phỏng sẵn hoặc khởi chạy trực tiếp trong phòng thí nghiệm 3D tương tác.</p>
+      </div>
+      <a class="btn btn-primary" href="./simulation.html">🔬 Mở Phòng Lab tổng hợp</a>
+    </div>
+  </section>
+
+  <main class="container" style="padding-bottom:48px;">
+    <div class="filter-bar">
+      <input type="search" id="sim-search" class="form-control" placeholder="Tìm thí nghiệm (ném xiên, lăng kính, mạch điện...)" style="flex:1; min-width:240px;" />
+      <select id="sim-topic" class="form-select">
+        <option value="all">Tất cả lĩnh vực</option>
+      </select>
+      <select id="sim-type" class="form-select">
+        <option value="all">Mọi động cơ 3D</option>
+        <option value="projectile">Ném xiên 3D</option>
+        <option value="fbd">Biểu đồ lực FBD 3D</option>
+        <option value="circuit">Mạch điện 3D</option>
+        <option value="optics">Quang học Lăng kính 3D</option>
+      </select>
+    </div>
+
+    <div class="grid-3" id="sim-library-grid"></div>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, escapeHtml, getTopicBadge } from '../js/main.js';
+    import { api } from '../js/api.js';
+
+    await initApp();
+
+    const [sims, topics] = await Promise.all([
+      api.getAll('simulations', { status: 'published' }),
+      api.getAll('topics', { status: 'active' })
+    ]);
+
+    const topicSel = document.getElementById('sim-topic');
+    topics.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = `${t.icon} ${t.name}`;
+      topicSel.appendChild(opt);
+    });
+
+    const searchEl = document.getElementById('sim-search');
+    const typeSel = document.getElementById('sim-type');
+    const grid = document.getElementById('sim-library-grid');
+
+    const typeIcons = { projectile: '🎯', fbd: '📐', circuit: '💡', optics: '🔺' };
+
+    function render() {
+      const q = searchEl.value.trim().toLowerCase();
+      const tVal = topicSel.value;
+      const typeVal = typeSel.value;
+
+      const list = sims.filter(s => {
+        const mQ = !q || s.title.toLowerCase().includes(q) || s.description.toLowerCase().includes(q);
+        const mT = tVal === 'all' || s.topicId === tVal;
+        const mType = typeVal === 'all' || s.type === typeVal;
+        return mQ && mT && mType;
+      });
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Không có mô phỏng nào khớp điều kiện lọc.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(s => {
+        const badge = getTopicBadge(s.topicId);
+        const paramSummary = Object.entries(s.defaultParams || {})
+          .slice(0, 4)
+          .map(([k, v]) => `<span class="badge badge-gray mono">${escapeHtml(k)}=${escapeHtml(String(v))}</span>`)
+          .join('');
+
+        return `
+          <article class="card card-hover flex" style="flex-direction:column; justify-content:space-between; gap:14px;">
+            <div>
+              <div class="flex-between mb-3">
+                <span class="badge ${badge.cls}">${badge.icon} ${badge.label}</span>
+                <span class="text-xs text-muted">${escapeHtml(s.difficulty || 'Cơ bản')}</span>
+              </div>
+              <h3 style="margin-bottom:8px;">${typeIcons[s.type] || '⚛️'} ${escapeHtml(s.title)}</h3>
+              <p class="text-secondary text-sm mb-3">${escapeHtml(s.description)}</p>
+              <div class="formula-box mb-3">${escapeHtml(s.formulaText || '')}</div>
+              <div class="flex flex-wrap gap-2">${paramSummary}</div>
+            </div>
+            <div class="flex-between" style="padding-top:12px; border-top:1px solid var(--border-color);">
+              <span class="text-xs text-muted">▶ ${s.runsCount || 0} lượt thí nghiệm</span>
+              <a class="btn btn-primary btn-sm" href="./simulation.html?sim=${encodeURIComponent(s.type)}&id=${encodeURIComponent(s.id)}">
+                Chạy mô phỏng 3D →
+              </a>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    searchEl.addEventListener('input', render);
+    topicSel.addEventListener('change', render);
+    typeSel.addEventListener('change', render);
+    render();
+  </script>
+</body>
+</html>

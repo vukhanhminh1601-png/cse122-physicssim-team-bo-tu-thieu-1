@@ -1,0 +1,405 @@
+/**
+ * js/main.js
+ * Module dùng chung cho toàn bộ trang PhysicsSim:
+ * - Navbar động theo vai trò (Khách / Sinh viên / Giảng viên / Quản trị)
+ * - Bộ chuyển vai trò demo nhanh (Role Switcher) & kiểm soát quyền truy cập (Route Guard)
+ * - Chuyển đổi giao diện Sáng / Tối (Light / Dark Mode)
+ * - Hệ thống Toast notification và tiện ích định dạng
+ */
+
+import { api } from './api.js';
+
+const AUTH_KEY = 'physicssim_current_user';
+const THEME_KEY = 'physicssim_theme';
+
+// Các tài khoản demo tương ứng với db.json để chuyển nhanh trên thanh điều hướng
+const DEMO_ROLE_EMAILS = {
+  student: 'sv.nam@physicssim.edu.vn',
+  teacher: 'gv.an@physicssim.edu.vn',
+  admin: 'admin@physicssim.edu.vn'
+};
+
+export const ROLE_LABELS = {
+  guest: 'Khách',
+  student: 'Sinh viên',
+  teacher: 'Giảng viên',
+  admin: 'Quản trị viên'
+};
+
+/**
+ * Xác định đang đứng trong thư mục /pages/ hay ở thư mục gốc.
+ */
+export function isInPagesDir() {
+  return window.location.pathname.replace(/\\/g, '/').includes('/pages/');
+}
+
+/**
+ * Tạo đường dẫn tương đối chính xác từ trang hiện tại.
+ */
+export function resolvePath(pathFromRoot) {
+  const clean = pathFromRoot.replace(/^\/+/, '');
+  return isInPagesDir() ? `../${clean}` : `./${clean}`;
+}
+
+/**
+ * Chống XSS khi render chuỗi do người dùng nhập vào HTML.
+ */
+export function escapeHtml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Định dạng ngày theo chuẩn Việt Nam.
+ */
+export function formatDate(isoStr) {
+  if (!isoStr) return '—';
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return isoStr;
+  return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+/**
+ * Lấy chữ cái đầu làm avatar.
+ */
+export function getInitials(name = 'PS') {
+  const parts = String(name).trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+/**
+ * Ánh xạ thông tin hiển thị cho 4 chuyên đề Vật lý.
+ */
+export function getTopicBadge(topicId) {
+  const map = {
+    't-mechanics': { label: 'Cơ học', cls: 'badge-blue', icon: '⚙️' },
+    't-thermo': { label: 'Nhiệt học', cls: 'badge-orange', icon: '🔥' },
+    't-electric': { label: 'Điện học', cls: 'badge-yellow', icon: '⚡' },
+    't-optics': { label: 'Quang học', cls: 'badge-purple', icon: '🌈' }
+  };
+  return map[topicId] || { label: 'Vật lý', cls: 'badge-gray', icon: '⚛️' };
+}
+
+/* ==========================================================================
+   Quản lý Giao diện Sáng / Tối (Dark / Light Mode)
+   ========================================================================== */
+export function getTheme() {
+  const saved = localStorage.getItem(THEME_KEY);
+  if (saved === 'dark' || saved === 'light') return saved;
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+export function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem(THEME_KEY, theme);
+  const btn = document.getElementById('theme-toggle-btn');
+  if (btn) {
+    btn.innerHTML = theme === 'dark' ? '☀️' : '🌙';
+    btn.title = theme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối';
+  }
+  window.dispatchEvent(new CustomEvent('physicssim:theme', { detail: theme }));
+}
+
+export function toggleTheme() {
+  const next = getTheme() === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+}
+
+/* ==========================================================================
+   Quản lý Phiên Đăng nhập & Vai trò
+   ========================================================================== */
+export function getCurrentUser() {
+  try {
+    const raw = localStorage.getItem(AUTH_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getCurrentRole() {
+  const user = getCurrentUser();
+  return user?.role || 'guest';
+}
+
+export function setCurrentUser(user) {
+  if (!user) {
+    localStorage.removeItem(AUTH_KEY);
+  } else {
+    localStorage.setItem(AUTH_KEY, JSON.stringify(user));
+  }
+}
+
+export function logoutUser() {
+  setCurrentUser(null);
+  showToast('Đã đăng xuất khỏi hệ thống.', 'info');
+  setTimeout(() => {
+    window.location.href = resolvePath('index.html');
+  }, 350);
+}
+
+/**
+ * Chuyển nhanh vai trò demo (dành cho giảng viên/người đánh giá kiểm thử mọi màn hình).
+ */
+export async function switchDemoRole(role) {
+  if (role === 'guest') {
+    setCurrentUser(null);
+    showToast('Đã chuyển sang chế độ Khách.', 'info');
+    window.location.reload();
+    return;
+  }
+
+  const users = await api.getAll('users');
+  const targetEmail = DEMO_ROLE_EMAILS[role];
+  const found = users.find(u => u.email === targetEmail) || users.find(u => u.role === role);
+
+  if (found) {
+    setCurrentUser(found);
+    showToast(`Đang xem với vai trò ${ROLE_LABELS[role]} (${found.name})`, 'success');
+    setTimeout(() => window.location.reload(), 250);
+  } else {
+    showToast('Không tìm thấy tài khoản demo cho vai trò này.', 'error');
+  }
+}
+
+/**
+ * Bảo vệ trang theo vai trò cho phép. Nếu không đủ quyền sẽ chuyển về pages/403.html.
+ */
+export function requireRole(allowedRoles = []) {
+  const currentRole = getCurrentRole();
+  if (!allowedRoles.includes(currentRole)) {
+    const from = encodeURIComponent(window.location.pathname.split('/').pop() || '');
+    const need = encodeURIComponent(allowedRoles.join(','));
+    window.location.replace(resolvePath(`pages/403.html?from=${from}&need=${need}`));
+    return false;
+  }
+  return true;
+}
+
+/* ==========================================================================
+   Toast Notifications
+   ========================================================================== */
+export function showToast(message, type = 'info', duration = 3200) {
+  let container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+
+  const icons = { success: '✅', error: '⛔', warning: '⚠️', info: 'ℹ️' };
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span>${escapeHtml(message)}</span>`;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(8px)';
+    toast.style.transition = 'all 0.25s ease';
+    setTimeout(() => toast.remove(), 260);
+  }, duration);
+}
+
+/* ==========================================================================
+   Render Navbar & Footer dùng chung
+   ========================================================================== */
+function getNavItemsByRole(role) {
+  if (role === 'student') {
+    return [
+      { label: 'Khóa học', href: 'pages/courses.html' },
+      { label: 'Bài giảng', href: 'pages/lesson-view.html' },
+      { label: 'Thí nghiệm 3D', href: 'pages/simulation.html' },
+      { label: 'Luyện tập', href: 'pages/practice.html' },
+      { label: 'Kiểm tra', href: 'pages/exam-taking.html' },
+      { label: 'Tiến độ', href: 'pages/my-progress.html' }
+    ];
+  }
+  if (role === 'teacher') {
+    return [
+      { label: 'Thư viện 3D', href: 'pages/sim-library.html' },
+      { label: 'Soạn bài giảng', href: 'pages/lesson-editor.html' },
+      { label: 'Cấu hình 3D', href: 'pages/sim-editor.html' },
+      { label: 'Bài tập & Đề thi', href: 'pages/assignment-manager.html' },
+      { label: 'Thống kê lớp', href: 'pages/class-stats.html' }
+    ];
+  }
+  if (role === 'admin') {
+    return [
+      { label: 'Tổng quan', href: 'pages/admin-dashboard.html' },
+      { label: 'Người dùng', href: 'pages/admin-users.html' },
+      { label: 'Chủ đề Vật lý', href: 'pages/admin-topics.html' },
+      { label: 'Soạn bài', href: 'pages/lesson-editor.html' },
+      { label: 'Thí nghiệm 3D', href: 'pages/simulation.html' }
+    ];
+  }
+  // Mặc định: Khách (guest)
+  return [
+    { label: 'Trang chủ', href: 'index.html' },
+    { label: 'Khóa học', href: 'pages/courses.html' },
+    { label: 'Thư viện 3D', href: 'pages/sim-library.html' },
+    { label: 'Phòng lab 3D', href: 'pages/simulation.html' },
+    { label: 'Luyện tập', href: 'pages/practice.html' }
+  ];
+}
+
+function renderNavbar() {
+  const header = document.getElementById('app-navbar');
+  if (!header) return;
+
+  const user = getCurrentUser();
+  const role = getCurrentRole();
+  const navItems = getNavItemsByRole(role);
+  const currentFile = window.location.pathname.split('/').pop() || 'index.html';
+
+  const linksHtml = navItems.map(item => {
+    const file = item.href.split('/').pop();
+    const isActive = file === currentFile ? 'active' : '';
+    return `<li><a class="nav-link ${isActive}" href="${resolvePath(item.href)}">${item.label}</a></li>`;
+  }).join('');
+
+  const authHtml = user
+    ? `
+      <a class="user-chip" href="${resolvePath('pages/profile.html')}" title="Hồ sơ cá nhân">
+        <span class="avatar-circle">${getInitials(user.name)}</span>
+        <span class="user-name-text">${escapeHtml(user.name)}</span>
+      </a>
+      <button class="btn btn-ghost btn-sm" id="btn-logout" title="Đăng xuất">Thoát</button>
+    `
+    : `
+      <a class="btn btn-ghost btn-sm" href="${resolvePath('pages/login.html')}">Đăng nhập</a>
+      <a class="btn btn-primary btn-sm" href="${resolvePath('pages/register.html')}">Đăng ký</a>
+    `;
+
+  header.className = 'navbar';
+  header.innerHTML = `
+    <div class="container navbar-inner">
+      <a class="nav-brand" href="${resolvePath('index.html')}">
+        <span class="brand-mark">Φ</span>
+        <span>Physics<span style="color:var(--primary)">Sim</span></span>
+      </a>
+
+      <ul class="nav-links" id="nav-links-list">
+        ${linksHtml}
+      </ul>
+
+      <div class="nav-actions">
+        <label class="role-switcher" title="Chuyển nhanh vai trò để trải nghiệm hệ thống">
+          <span class="text-muted">Vai trò:</span>
+          <select id="demo-role-select" aria-label="Chuyển vai trò demo">
+            <option value="guest" ${role === 'guest' ? 'selected' : ''}>Khách</option>
+            <option value="student" ${role === 'student' ? 'selected' : ''}>Sinh viên</option>
+            <option value="teacher" ${role === 'teacher' ? 'selected' : ''}>Giảng viên</option>
+            <option value="admin" ${role === 'admin' ? 'selected' : ''}>Quản trị</option>
+          </select>
+        </label>
+
+        <button class="theme-toggle" id="theme-toggle-btn" aria-label="Đổi giao diện Sáng/Tối">🌙</button>
+
+        ${authHtml}
+
+        <button class="hamburger" id="nav-hamburger" aria-label="Mở menu">☰</button>
+      </div>
+    </div>
+  `;
+
+  // Gắn sự kiện tương tác Navbar
+  document.getElementById('theme-toggle-btn')?.addEventListener('click', toggleTheme);
+  document.getElementById('btn-logout')?.addEventListener('click', logoutUser);
+
+  document.getElementById('demo-role-select')?.addEventListener('change', (e) => {
+    switchDemoRole(e.target.value);
+  });
+
+  const hamburger = document.getElementById('nav-hamburger');
+  const navList = document.getElementById('nav-links-list');
+  hamburger?.addEventListener('click', () => {
+    navList?.classList.toggle('open');
+  });
+}
+
+function renderFooter() {
+  const footer = document.getElementById('app-footer');
+  if (!footer) return;
+
+  const mode = api.getMode();
+  const modeLabel = mode === 'json-server' ? 'Kết nối JSON Server (Live)' : 'Chế độ Offline (LocalStorage)';
+
+  footer.className = 'footer';
+  footer.innerHTML = `
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a class="nav-brand" href="${resolvePath('index.html')}">
+            <span class="brand-mark">Φ</span>
+            <span>Physics<span style="color:var(--primary)">Sim</span></span>
+          </a>
+          <p class="text-secondary text-sm mt-3" style="max-width:340px;">
+            Hệ thống hỗ trợ giảng dạy và học tập Vật lý đại cương (Cơ – Nhiệt – Điện – Quang) tích hợp phòng thí nghiệm WebGL 3D tương tác thời gian thực.
+          </p>
+        </div>
+
+        <div>
+          <h4>Học tập</h4>
+          <ul>
+            <li><a href="${resolvePath('pages/courses.html')}">Danh mục khóa học</a></li>
+            <li><a href="${resolvePath('pages/sim-library.html')}">Thư viện mô phỏng 3D</a></li>
+            <li><a href="${resolvePath('pages/lesson-view.html')}">Bài giảng tương tác</a></li>
+            <li><a href="${resolvePath('pages/practice.html')}">Flashcards & Trắc nghiệm</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Giảng dạy</h4>
+          <ul>
+            <li><a href="${resolvePath('pages/lesson-editor.html')}">Soạn thảo bài giảng</a></li>
+            <li><a href="${resolvePath('pages/sim-editor.html')}">Cấu hình kịch bản 3D</a></li>
+            <li><a href="${resolvePath('pages/assignment-manager.html')}">Quản lý bài tập & Đề thi</a></li>
+            <li><a href="${resolvePath('pages/class-stats.html')}">Thống kê lớp học</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Hệ thống</h4>
+          <ul>
+            <li><a href="${resolvePath('pages/admin-dashboard.html')}">Bảng điều khiển Admin</a></li>
+            <li><a href="${resolvePath('pages/admin-users.html')}">Quản lý người dùng</a></li>
+            <li><a href="${resolvePath('pages/admin-topics.html')}">Quản lý chủ đề</a></li>
+            <li><a href="${resolvePath('pages/profile.html')}">Hồ sơ cá nhân</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 PhysicsSim EdTech — Xây dựng bằng HTML5, CSS3, ES6+ & Three.js WebGL.</span>
+        <span class="api-status-pill" id="footer-api-status">
+          <span class="status-dot"></span>
+          <span>${modeLabel}</span>
+        </span>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Hàm khởi tạo chuẩn được gọi ở đầu mọi trang HTML.
+ */
+export async function initApp({ allowedRoles = null } = {}) {
+  applyTheme(getTheme());
+  await api.init();
+
+  if (Array.isArray(allowedRoles) && allowedRoles.length > 0) {
+    if (!requireRole(allowedRoles)) return false;
+  }
+
+  renderNavbar();
+  renderFooter();
+  applyTheme(getTheme());
+  return true;
+}

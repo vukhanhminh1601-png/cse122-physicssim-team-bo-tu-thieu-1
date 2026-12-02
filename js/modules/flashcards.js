@@ -1,0 +1,349 @@
+/**
+ * js/modules/flashcards.js
+ * Module Thẻ ghi nhớ 3D CSS (Flashcards) và Trắc nghiệm nhanh (Quick Quiz)
+ * Sử dụng hiệu ứng lật 3D CSS (perspective + transform-style: preserve-3d).
+ */
+
+import { escapeHtml, getTopicBadge, showToast } from '../main.js';
+
+const MASTERED_KEY = 'physicssim_mastered_cards';
+
+function getMasteredSet() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(MASTERED_KEY) || '[]'));
+  } catch {
+    return new Set();
+  }
+}
+
+function saveMasteredSet(set) {
+  localStorage.setItem(MASTERED_KEY, JSON.stringify([...set]));
+}
+
+/**
+ * Khởi tạo bộ Flashcards 3D tương tác trong container.
+ */
+export function initFlashcardsWidget(container, allCards = []) {
+  let activeTopic = 'all';
+  let cards = [...allCards];
+  let currentIndex = 0;
+  let isFlipped = false;
+  const mastered = getMasteredSet();
+
+  function getFiltered() {
+    if (activeTopic === 'all') return cards;
+    return cards.filter(c => c.topicId === activeTopic);
+  }
+
+  function render() {
+    const list = getFiltered();
+    if (currentIndex >= list.length) currentIndex = 0;
+
+    const card = list[currentIndex];
+    const masteredCount = list.filter(c => mastered.has(c.id)).length;
+    const pct = list.length ? Math.round((masteredCount / list.length) * 100) : 0;
+
+    const topicTabs = [
+      { id: 'all', label: 'Tất cả' },
+      { id: 't-mechanics', label: '⚙️ Cơ học' },
+      { id: 't-thermo', label: '🔥 Nhiệt học' },
+      { id: 't-electric', label: '⚡ Điện học' },
+      { id: 't-optics', label: '🌈 Quang học' }
+    ];
+
+    container.innerHTML = `
+      <div class="flex-between flex-wrap mb-4">
+        <div class="flex flex-wrap gap-2">
+          ${topicTabs.map(t => `
+            <button class="btn btn-sm ${activeTopic === t.id ? 'btn-primary' : 'btn-secondary'}" data-fc-topic="${t.id}">
+              ${t.label}
+            </button>
+          `).join('')}
+        </div>
+        <div class="text-sm text-secondary">
+          Đã thuộc: <strong>${masteredCount}/${list.length}</strong> thẻ (${pct}%)
+        </div>
+      </div>
+
+      <div class="progress-track mb-4">
+        <div class="progress-fill" style="width:${pct}%"></div>
+      </div>
+
+      ${!card ? `<div class="empty-state">Chưa có thẻ ghi nhớ cho chuyên đề này.</div>` : (() => {
+        const badge = getTopicBadge(card.topicId);
+        const isDone = mastered.has(card.id);
+        return `
+          <div class="flashcard-scene" id="fc-scene" title="Nhấn để lật thẻ (hoặc phím Space)">
+            <div class="flashcard ${isFlipped ? 'is-flipped' : ''}" id="fc-card">
+              <div class="flashcard-face flashcard-front">
+                <div class="flex-between">
+                  <span class="badge ${badge.cls}">${badge.icon} ${badge.label}</span>
+                  <span class="badge ${isDone ? 'badge-green' : 'badge-gray'}">
+                    ${isDone ? '✓ Đã thuộc' : `Thẻ ${currentIndex + 1} / ${list.length}`}
+                  </span>
+                </div>
+                <div style="text-align:center; padding: 12px 0;">
+                  <div class="text-xs text-muted mb-2" style="text-transform:uppercase;letter-spacing:.08em;">Câu hỏi / Khái niệm</div>
+                  <h3 style="font-size:1.25rem; line-height:1.45;">${escapeHtml(card.front)}</h3>
+                </div>
+                <div class="flex-between text-xs text-muted">
+                  <span>💡 Gợi ý: ${escapeHtml(card.hint || 'Suy luận từ định luật cơ bản')}</span>
+                  <span>Nhấn để lật mặt sau ↻</span>
+                </div>
+              </div>
+
+              <div class="flashcard-face flashcard-back">
+                <div class="flex-between">
+                  <span class="badge ${badge.cls}">Đáp án & Công thức</span>
+                  <span class="text-xs text-muted">Thẻ ${currentIndex + 1} / ${list.length}</span>
+                </div>
+                <div style="text-align:center; padding: 8px 0;">
+                  <p style="font-size:1.05rem; margin-bottom:14px;">${escapeHtml(card.back)}</p>
+                  <div class="formula-box" style="display:inline-block; text-align:center;">
+                    ${escapeHtml(card.formula || '')}
+                  </div>
+                </div>
+                <div class="flex-between text-xs text-muted">
+                  <span>Nhấn lại để xem câu hỏi</span>
+                  <span>Phím ← / → để chuyển thẻ</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex-between flex-wrap gap-3" style="max-width:680px; margin:0 auto;">
+            <div class="flex gap-2">
+              <button class="btn btn-secondary" id="fc-prev">← Thẻ trước</button>
+              <button class="btn btn-secondary" id="fc-flip">↻ Lật thẻ</button>
+              <button class="btn btn-secondary" id="fc-next">Thẻ sau →</button>
+            </div>
+            <div class="flex gap-2">
+              <button class="btn ${isDone ? 'btn-success' : 'btn-outline'}" id="fc-toggle-master">
+                ${isDone ? '✓ Đã nhớ thẻ này' : 'Đánh dấu đã nhớ'}
+              </button>
+              <button class="btn btn-ghost" id="fc-shuffle">🔀 Xáo trộn</button>
+            </div>
+          </div>
+        `;
+      })()}
+    `;
+
+    // Gắn sự kiện tương tác
+    container.querySelectorAll('[data-fc-topic]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTopic = btn.dataset.fcTopic;
+        currentIndex = 0;
+        isFlipped = false;
+        render();
+      });
+    });
+
+    const toggleFlip = () => {
+      isFlipped = !isFlipped;
+      container.querySelector('#fc-card')?.classList.toggle('is-flipped', isFlipped);
+    };
+
+    container.querySelector('#fc-scene')?.addEventListener('click', toggleFlip);
+    container.querySelector('#fc-flip')?.addEventListener('click', toggleFlip);
+
+    container.querySelector('#fc-prev')?.addEventListener('click', () => {
+      if (!list.length) return;
+      currentIndex = (currentIndex - 1 + list.length) % list.length;
+      isFlipped = false;
+      render();
+    });
+
+    container.querySelector('#fc-next')?.addEventListener('click', () => {
+      if (!list.length) return;
+      currentIndex = (currentIndex + 1) % list.length;
+      isFlipped = false;
+      render();
+    });
+
+    container.querySelector('#fc-toggle-master')?.addEventListener('click', () => {
+      if (!card) return;
+      if (mastered.has(card.id)) {
+        mastered.delete(card.id);
+      } else {
+        mastered.add(card.id);
+        showToast('Đã đánh dấu thuộc thẻ ghi nhớ!', 'success');
+      }
+      saveMasteredSet(mastered);
+      render();
+    });
+
+    container.querySelector('#fc-shuffle')?.addEventListener('click', () => {
+      cards.sort(() => Math.random() - 0.5);
+      currentIndex = 0;
+      isFlipped = false;
+      showToast('Đã xáo trộn bộ thẻ ghi nhớ.', 'info');
+      render();
+    });
+  }
+
+  // Hỗ trợ phím tắt Space / Mũi tên khi đang xem Flashcards
+  const keyHandler = (e) => {
+    if (!document.body.contains(container) || container.offsetParent === null) return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    const list = getFiltered();
+    if (!list.length) return;
+
+    if (e.code === 'Space') {
+      e.preventDefault();
+      isFlipped = !isFlipped;
+      container.querySelector('#fc-card')?.classList.toggle('is-flipped', isFlipped);
+    } else if (e.code === 'ArrowRight') {
+      currentIndex = (currentIndex + 1) % list.length;
+      isFlipped = false;
+      render();
+    } else if (e.code === 'ArrowLeft') {
+      currentIndex = (currentIndex - 1 + list.length) % list.length;
+      isFlipped = false;
+      render();
+    }
+  };
+  window.addEventListener('keydown', keyHandler);
+
+  render();
+  return { destroy: () => window.removeEventListener('keydown', keyHandler) };
+}
+
+/**
+ * Khởi tạo chế độ Trắc nghiệm nhanh (Quick Quiz) theo chủ đề.
+ */
+export function initQuickQuizWidget(container, allQuestions = []) {
+  let topic = 'all';
+  let quizSet = [];
+  let qIndex = 0;
+  let selectedOption = null;
+  let score = 0;
+  let finished = false;
+
+  function startQuiz(selectedTopic = topic) {
+    topic = selectedTopic;
+    const pool = topic === 'all' ? [...allQuestions] : allQuestions.filter(q => q.topicId === topic);
+    quizSet = pool.sort(() => Math.random() - 0.5).slice(0, 6);
+    qIndex = 0;
+    selectedOption = null;
+    score = 0;
+    finished = false;
+    render();
+  }
+
+  function render() {
+    const topicTabs = [
+      { id: 'all', label: 'Tổng hợp (6 câu)' },
+      { id: 't-mechanics', label: '⚙️ Cơ học' },
+      { id: 't-thermo', label: '🔥 Nhiệt học' },
+      { id: 't-electric', label: '⚡ Điện học' },
+      { id: 't-optics', label: '🌈 Quang học' }
+    ];
+
+    const headerHtml = `
+      <div class="flex-between flex-wrap mb-4">
+        <div class="flex flex-wrap gap-2">
+          ${topicTabs.map(t => `
+            <button class="btn btn-sm ${topic === t.id ? 'btn-primary' : 'btn-secondary'}" data-qz-topic="${t.id}">
+              ${t.label}
+            </button>
+          `).join('')}
+        </div>
+        <button class="btn btn-ghost btn-sm" id="qz-restart">↻ Làm bộ mới</button>
+      </div>
+    `;
+
+    if (!quizSet.length) {
+      container.innerHTML = `${headerHtml}<div class="empty-state">Chưa có câu hỏi cho chủ đề này.</div>`;
+      bindCommon();
+      return;
+    }
+
+    if (finished) {
+      const pct = Math.round((score / quizSet.length) * 100);
+      container.innerHTML = `
+        ${headerHtml}
+        <div class="card" style="max-width:620px; margin:0 auto; text-align:center;">
+          <div style="font-size:3rem;">${pct >= 80 ? '🏆' : pct >= 50 ? '👏' : '📘'}</div>
+          <h3 class="mt-2">Hoàn thành Luyện tập nhanh!</h3>
+          <p class="text-secondary mt-2">Bạn trả lời đúng <strong>${score} / ${quizSet.length}</strong> câu hỏi (${pct}%).</p>
+          <div class="progress-track mt-4 mb-4"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <button class="btn btn-primary" id="qz-play-again">Luyện tập tiếp</button>
+        </div>
+      `;
+      bindCommon();
+      container.querySelector('#qz-play-again')?.addEventListener('click', () => startQuiz(topic));
+      return;
+    }
+
+    const q = quizSet[qIndex];
+    const badge = getTopicBadge(q.topicId);
+
+    container.innerHTML = `
+      ${headerHtml}
+      <div class="card" style="max-width:720px; margin:0 auto;">
+        <div class="flex-between mb-3">
+          <span class="badge ${badge.cls}">${badge.icon} ${badge.label}</span>
+          <span class="text-sm text-muted">Câu ${qIndex + 1} / ${quizSet.length} • Đúng: ${score}</span>
+        </div>
+        <h3 style="font-size:1.12rem; margin-bottom:18px;">${escapeHtml(q.question)}</h3>
+
+        <div>
+          ${q.options.map((opt, idx) => {
+            let cls = '';
+            if (selectedOption !== null) {
+              if (idx === q.correctIndex) cls = 'correct';
+              else if (idx === selectedOption) cls = 'wrong';
+            }
+            return `
+              <button type="button" class="option-item ${cls}" data-opt="${idx}" style="width:100%; text-align:left;" ${selectedOption !== null ? 'disabled' : ''}>
+                <span class="badge badge-gray">${String.fromCharCode(65 + idx)}</span>
+                <span>${escapeHtml(opt)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        ${selectedOption !== null ? `
+          <div class="formula-box mt-4">
+            <strong>${selectedOption === q.correctIndex ? '✅ Chính xác!' : '❌ Chưa chính xác.'}</strong>
+            ${escapeHtml(q.explanation)}
+          </div>
+          <div class="flex-between mt-4">
+            <span></span>
+            <button class="btn btn-primary" id="qz-next">
+              ${qIndex + 1 < quizSet.length ? 'Câu tiếp theo →' : 'Xem kết quả'}
+            </button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+
+    bindCommon();
+    container.querySelectorAll('[data-opt]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedOption = Number(btn.dataset.opt);
+        if (selectedOption === q.correctIndex) score++;
+        render();
+      });
+    });
+
+    container.querySelector('#qz-next')?.addEventListener('click', () => {
+      if (qIndex + 1 < quizSet.length) {
+        qIndex++;
+        selectedOption = null;
+      } else {
+        finished = true;
+      }
+      render();
+    });
+  }
+
+  function bindCommon() {
+    container.querySelectorAll('[data-qz-topic]').forEach(btn => {
+      btn.addEventListener('click', () => startQuiz(btn.dataset.qzTopic));
+    });
+    container.querySelector('#qz-restart')?.addEventListener('click', () => startQuiz(topic));
+  }
+
+  startQuiz('all');
+}

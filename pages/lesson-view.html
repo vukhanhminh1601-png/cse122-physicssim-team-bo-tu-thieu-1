@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bài giảng Vật lý tương tác — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <section class="page-header">
+    <div class="container page-header-row">
+      <div>
+        <span class="eyebrow">Học tập chủ động</span>
+        <h1 class="page-title">Bài giảng Vật lý Đại cương</h1>
+        <p class="page-desc">Đọc lý thuyết trọng tâm, nắm vững công thức và chuyển thẳng sang thí nghiệm 3D tương ứng.</p>
+      </div>
+      <a class="btn btn-primary" href="./simulation.html">🔬 Phòng thí nghiệm 3D</a>
+    </div>
+  </section>
+
+  <main class="container" style="padding-bottom:48px;">
+    <div class="grid-2" style="grid-template-columns: 310px 1fr; align-items:start;">
+      <!-- Mục lục bài giảng -->
+      <aside class="card" style="padding:18px;">
+        <h3 class="mb-3">📑 Danh sách bài giảng</h3>
+        <div id="lesson-sidebar" class="flex" style="flex-direction:column; gap:8px;"></div>
+      </aside>
+
+      <!-- Nội dung bài giảng chi tiết -->
+      <article class="card" id="lesson-detail-area"></article>
+    </div>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, getCurrentUser, escapeHtml, getTopicBadge, formatDate, showToast } from '../js/main.js';
+    import { api } from '../js/api.js';
+
+    await initApp();
+
+    const [lessons, sims, allProgress] = await Promise.all([
+      api.getAll('lessons', { status: 'published' }),
+      api.getAll('simulations'),
+      api.getAll('progress')
+    ]);
+
+    const user = getCurrentUser();
+    const userId = user?.id || 'guest-local';
+    let progressList = allProgress.filter(p => p.userId === userId);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    let activeLessonId = urlParams.get('lesson') || lessons[0]?.id;
+
+    const sidebarEl = document.getElementById('lesson-sidebar');
+    const detailEl = document.getElementById('lesson-detail-area');
+
+    function isCompleted(lessonId) {
+      return progressList.some(p => p.lessonId === lessonId && p.completed);
+    }
+
+    function renderSidebar() {
+      sidebarEl.innerHTML = lessons.map(l => {
+        const badge = getTopicBadge(l.topicId);
+        const done = isCompleted(l.id);
+        const active = l.id === activeLessonId;
+        return `
+          <button type="button" class="btn ${active ? 'btn-primary' : 'btn-secondary'}" data-select-lesson="${l.id}"
+            style="justify-content:space-between; text-align:left; white-space:normal; padding:10px 12px;">
+            <span style="font-size:0.84rem;">${badge.icon} ${escapeHtml(l.title)}</span>
+            <span>${done ? '✅' : ''}</span>
+          </button>
+        `;
+      }).join('');
+
+      sidebarEl.querySelectorAll('[data-select-lesson]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeLessonId = btn.dataset.selectLesson;
+          renderSidebar();
+          renderDetail();
+        });
+      });
+    }
+
+    function renderDetail() {
+      const lesson = lessons.find(l => l.id === activeLessonId) || lessons[0];
+      if (!lesson) {
+        detailEl.innerHTML = `<div class="empty-state">Chưa có bài giảng nào được xuất bản.</div>`;
+        return;
+      }
+
+      const badge = getTopicBadge(lesson.topicId);
+      const linkedSim = sims.find(s => s.id === lesson.simId);
+      const existingProg = progressList.find(p => p.lessonId === lesson.id);
+      const done = Boolean(existingProg?.completed);
+
+      detailEl.innerHTML = `
+        <div class="flex-between flex-wrap mb-3">
+          <div class="flex gap-2">
+            <span class="badge ${badge.cls}">${badge.icon} ${badge.label}</span>
+            <span class="badge badge-gray">⏱ ${lesson.durationMin || 30} phút</span>
+            ${done ? `<span class="badge badge-green">✓ Đã hoàn thành</span>` : ''}
+          </div>
+          <span class="text-xs text-muted">Cập nhật: ${formatDate(lesson.updatedAt)}</span>
+        </div>
+
+        <h2 style="font-size:1.6rem; margin-bottom:10px;">${escapeHtml(lesson.title)}</h2>
+        <p class="text-secondary mb-4">${escapeHtml(lesson.summary)}</p>
+
+        ${(lesson.formulas && lesson.formulas.length) ? `
+          <div class="mb-4">
+            <h3 class="mb-2">📐 Công thức trọng tâm</h3>
+            <div class="flex" style="flex-direction:column; gap:10px;">
+              ${lesson.formulas.map(f => `
+                <div class="formula-box">
+                  <div class="text-xs text-muted">${escapeHtml(f.name)}</div>
+                  <div style="font-weight:700; margin:2px 0;">${escapeHtml(f.expression)}</div>
+                  ${f.note ? `<div class="text-xs text-secondary">${escapeHtml(f.note)}</div>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="lesson-prose" style="display:flex; flex-direction:column; gap:12px; margin-bottom:24px;">
+          ${lesson.content}
+        </div>
+
+        ${linkedSim ? `
+          <div class="card mb-4" style="background:var(--primary-soft); border-color:var(--primary);">
+            <div class="flex-between flex-wrap gap-3">
+              <div>
+                <div class="text-xs" style="font-weight:700; color:var(--primary);">THÍ NGHIỆM 3D MINH HỌA ĐI KÈM</div>
+                <h4 class="mt-2">${escapeHtml(linkedSim.title)}</h4>
+                <p class="text-sm text-secondary">${escapeHtml(linkedSim.description)}</p>
+              </div>
+              <a class="btn btn-primary" href="./simulation.html?sim=${encodeURIComponent(linkedSim.type)}&id=${encodeURIComponent(linkedSim.id)}">
+                🚀 Mở mô phỏng 3D
+              </a>
+            </div>
+          </div>
+        ` : ''}
+
+        <div style="border-top:1px solid var(--border-color); padding-top:18px;">
+          <div class="form-group">
+            <label class="form-label" for="lesson-notes">📝 Ghi chú học tập cá nhân</label>
+            <textarea class="form-textarea" id="lesson-notes" rows="2" placeholder="Ghi lại điều bạn rút ra sau khi chạy mô phỏng 3D...">${escapeHtml(existingProg?.notes || '')}</textarea>
+          </div>
+          <div class="flex-between flex-wrap gap-2">
+            <button class="btn ${done ? 'btn-success' : 'btn-primary'}" id="btn-complete-lesson">
+              ${done ? '✓ Đã hoàn thành bài giảng' : 'Đánh dấu hoàn thành bài giảng'}
+            </button>
+            <a class="btn btn-outline" href="./practice.html">Ôn tập Flashcards & Trắc nghiệm →</a>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-complete-lesson')?.addEventListener('click', async () => {
+        const notes = document.getElementById('lesson-notes').value.trim();
+        if (existingProg) {
+          const updated = await api.update('progress', existingProg.id, {
+            completed: true,
+            notes,
+            completedAt: new Date().toISOString()
+          });
+          progressList = progressList.map(p => p.id === existingProg.id ? updated : p);
+        } else {
+          const created = await api.create('progress', {
+            userId,
+            lessonId: lesson.id,
+            completed: true,
+            notes,
+            completedAt: new Date().toISOString()
+          });
+          progressList.push(created);
+        }
+        showToast('Đã lưu tiến độ và ghi chú bài giảng!', 'success');
+        renderSidebar();
+        renderDetail();
+      });
+    }
+
+    renderSidebar();
+    renderDetail();
+  </script>
+</body>
+</html>

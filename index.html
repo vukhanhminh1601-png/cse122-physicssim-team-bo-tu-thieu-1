@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhysicsSim — Phòng thí nghiệm Vật lý 3D tương tác</title>
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/responsive.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <main>
+    <!-- Hero Section + Mô hình 3D tương tác -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">⚛️ EdTech WebGL 3D • Cơ – Nhiệt – Điện – Quang</span>
+          <h1 class="hero-title">
+            Học Vật lý đại cương qua <span class="gradient-text">mô phỏng 3D trực quan</span>
+          </h1>
+          <p class="hero-desc">
+            PhysicsSim biến các công thức trừu tượng thành thí nghiệm 3D sống động ngay trên trình duyệt. Xoay góc nhìn, tinh chỉnh tham số vật lý theo thời gian thực và kiểm chứng định luật khoa học chỉ trong một cú kéo thanh trượt.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="./pages/simulation.html">🚀 Vào Phòng thí nghiệm 3D</a>
+            <a class="btn btn-secondary btn-lg" href="./pages/courses.html">📚 Khám phá Khóa học</a>
+          </div>
+          <div class="hero-stats">
+            <div>
+              <div class="hero-stat-num" id="stat-sims">6+</div>
+              <div class="hero-stat-lbl">Kịch bản mô phỏng 3D</div>
+            </div>
+            <div>
+              <div class="hero-stat-num" id="stat-lessons">6+</div>
+              <div class="hero-stat-lbl">Bài giảng tương tác</div>
+            </div>
+            <div>
+              <div class="hero-stat-num" id="stat-cards">16+</div>
+              <div class="hero-stat-lbl">Thẻ 3D & Câu hỏi ôn tập</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-3d-card">
+          <div class="hero-3d-canvas" id="hero-3d-container" aria-label="Mô hình Vật lý 3D tương tác"></div>
+          <div class="hero-3d-controls">
+            <div class="hero-mode-btns">
+              <button class="pill-toggle active" data-hero-mode="atom">⚛️ Nguyên tử Bohr 3D</button>
+              <button class="pill-toggle" data-hero-mode="cradle">⚪ Con lắc Newton 3D</button>
+            </div>
+            <span class="text-xs" style="color:#94a3b8;">Kéo chuột để xoay • Cuộn để zoom</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Lĩnh vực Vật lý đại cương -->
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Chương trình chuẩn đại học</span>
+            <h2 class="section-title">4 Trụ cột Vật lý Đại cương</h2>
+            <p class="section-subtitle">Liên kết chặt chẽ giữa lý thuyết nền tảng, thí nghiệm 3D WebGL và đánh giá năng lực.</p>
+          </div>
+          <a class="btn btn-outline" href="./pages/courses.html">Xem tất cả khóa học →</a>
+        </div>
+        <div class="grid-4" id="home-topics-grid"></div>
+      </div>
+    </section>
+
+    <!-- Thí nghiệm 3D nổi bật -->
+    <section class="section" style="background: var(--bg-surface); border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Three.js Procedural 3D</span>
+            <h2 class="section-title">Phòng thí nghiệm 3D nổi bật</h2>
+            <p class="section-subtitle">Mỗi mô hình được lập trình trực tiếp từ phương trình vật lý, không phụ thuộc tệp mô hình tĩnh.</p>
+          </div>
+          <a class="btn btn-outline" href="./pages/sim-library.html">Mở thư viện 3D →</a>
+        </div>
+        <div class="grid-2" id="home-sims-grid"></div>
+      </div>
+    </section>
+
+    <!-- Chuyển nhanh vai trò trải nghiệm -->
+    <section class="section">
+      <div class="container">
+        <div class="card" style="background: linear-gradient(135deg, rgba(37,99,235,0.12), rgba(6,182,212,0.12)); border-color: var(--primary);">
+          <div class="flex-between flex-wrap gap-4">
+            <div style="max-width:640px;">
+              <span class="eyebrow">Hệ sinh thái 3 vai trò</span>
+              <h2 class="section-title">Trải nghiệm ngay với Sinh viên, Giảng viên hoặc Quản trị viên</h2>
+              <p class="text-secondary mt-2">
+                Bạn có thể dùng bộ chuyển vai trò nhanh trên thanh điều hướng phía trên hoặc đăng nhập bằng tài khoản demo để kiểm thử đầy đủ quy trình học tập, soạn bài 3D và quản trị hệ thống.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button class="btn btn-primary" data-quick-role="student">🎓 Thử vai Sinh viên</button>
+              <button class="btn btn-secondary" data-quick-role="teacher">👨‍🏫 Thử vai Giảng viên</button>
+              <button class="btn btn-secondary" data-quick-role="admin">🛡️ Thử vai Quản trị</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, escapeHtml, getTopicBadge, switchDemoRole } from './js/main.js';
+    import { api } from './js/api.js';
+    import { createHeroSim } from './js/modules/sim-hero-3d.js';
+
+    await initApp();
+
+    // Khởi chạy mô hình 3D trang chủ (Nguyên tử / Con lắc Newton)
+    const heroContainer = document.getElementById('hero-3d-container');
+    const heroSim = createHeroSim(heroContainer, 'atom');
+
+    document.querySelectorAll('[data-hero-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-hero-mode]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        heroSim.setMode(btn.dataset.heroMode);
+      });
+    });
+
+    // Tải dữ liệu động cho Trang chủ từ db.json / localStorage
+    const [topics, sims, lessons, flashcards] = await Promise.all([
+      api.getAll('topics', { status: 'active' }),
+      api.getAll('simulations', { status: 'published' }),
+      api.getAll('lessons', { status: 'published' }),
+      api.getAll('flashcards')
+    ]);
+
+    document.getElementById('stat-sims').textContent = `${sims.length}+`;
+    document.getElementById('stat-lessons').textContent = `${lessons.length}+`;
+    document.getElementById('stat-cards').textContent = `${flashcards.length}+`;
+
+    const topicsGrid = document.getElementById('home-topics-grid');
+    topicsGrid.innerHTML = topics.map(t => `
+      <article class="card card-hover">
+        <div style="font-size:2rem; margin-bottom:10px;">${escapeHtml(t.icon)}</div>
+        <h3 style="margin-bottom:8px;">${escapeHtml(t.name)}</h3>
+        <p class="text-secondary text-sm mb-4">${escapeHtml(t.description)}</p>
+        <a class="btn btn-ghost btn-sm" href="./pages/courses.html?topic=${encodeURIComponent(t.id)}" style="padding-left:0; color:var(--primary);">
+          Xem học phần →
+        </a>
+      </article>
+    `).join('');
+
+    const featuredSims = sims.slice(0, 4);
+    const simsGrid = document.getElementById('home-sims-grid');
+    simsGrid.innerHTML = featuredSims.map(s => {
+      const badge = getTopicBadge(s.topicId);
+      return `
+        <article class="card card-hover flex" style="flex-direction:column; justify-content:space-between; gap:14px;">
+          <div>
+            <div class="flex-between mb-3">
+              <span class="badge ${badge.cls}">${badge.icon} ${badge.label}</span>
+              <span class="text-xs text-muted">▶ ${s.runsCount || 0} lượt chạy</span>
+            </div>
+            <h3 style="margin-bottom:8px;">${escapeHtml(s.title)}</h3>
+            <p class="text-secondary text-sm mb-3">${escapeHtml(s.description)}</p>
+            <div class="formula-box">${escapeHtml(s.formulaText || '')}</div>
+          </div>
+          <div class="flex-between">
+            <span class="badge badge-gray">Độ khó: ${escapeHtml(s.difficulty || 'Cơ bản')}</span>
+            <a class="btn btn-primary btn-sm" href="./pages/simulation.html?sim=${encodeURIComponent(s.type)}&id=${encodeURIComponent(s.id)}">
+              Mở thí nghiệm 3D →
+            </a>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    document.querySelectorAll('[data-quick-role]').forEach(btn => {
+      btn.addEventListener('click', () => switchDemoRole(btn.dataset.quickRole));
+    });
+  </script>
+</body>
+</html>

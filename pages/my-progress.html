@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tiến độ học tập của tôi — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <section class="page-header">
+    <div class="container page-header-row">
+      <div>
+        <span class="eyebrow">Hồ sơ học tập cá nhân</span>
+        <h1 class="page-title">Tiến độ & Kết quả Học tập</h1>
+        <p class="page-desc" id="progress-user-banner">Theo dõi bài giảng đã hoàn thành, điểm bài kiểm tra và mức độ thông thạo 4 lĩnh vực Vật lý.</p>
+      </div>
+      <div class="flex gap-2">
+        <a class="btn btn-secondary" href="./practice.html">🃏 Ôn Flashcards</a>
+        <a class="btn btn-primary" href="./exam-taking.html">📝 Làm bài kiểm tra</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="container" style="padding-bottom:48px;">
+    <!-- 4 Thẻ KPI -->
+    <div class="grid-4 mb-4" id="progress-kpis"></div>
+
+    <div class="grid-2 mb-4" style="align-items:start;">
+      <!-- Tiến độ theo 4 chuyên đề -->
+      <section class="card">
+        <h3 class="mb-4">📊 Mức độ hoàn thành theo chuyên đề</h3>
+        <div class="bar-chart" id="topic-progress-bars"></div>
+      </section>
+
+      <!-- Danh sách bài giảng & trạng thái -->
+      <section class="card">
+        <h3 class="mb-4">📖 Trạng thái bài giảng</h3>
+        <div id="lesson-progress-list" class="flex" style="flex-direction:column; gap:10px;"></div>
+      </section>
+    </div>
+
+    <!-- Lịch sử bài kiểm tra -->
+    <section class="card">
+      <h3 class="mb-3">🏆 Lịch sử nộp bài kiểm tra</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Bài kiểm tra</th>
+              <th>Chuyên đề</th>
+              <th>Số câu đúng</th>
+              <th>Điểm số</th>
+              <th>Thời gian</th>
+              <th>Ngày nộp</th>
+            </tr>
+          </thead>
+          <tbody id="submissions-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, getCurrentUser, escapeHtml, getTopicBadge, formatDate } from '../js/main.js';
+    import { api } from '../js/api.js';
+
+    await initApp();
+
+    const user = getCurrentUser();
+    // Nếu đang ở chế độ Khách thì hiển thị dữ liệu mẫu của sinh viên u-sv-1 để dễ xem trước
+    const targetUserId = user?.id || 'u-sv-1';
+    if (!user) {
+      document.getElementById('progress-user-banner').textContent =
+        'Đang xem trước tiến độ của sinh viên mẫu (Phạm Hoàng Nam). Hãy đăng nhập hoặc chuyển vai trò để xem dữ liệu riêng.';
+    }
+
+    const [topics, lessons, assignments, progress, submissions] = await Promise.all([
+      api.getAll('topics', { status: 'active' }),
+      api.getAll('lessons', { status: 'published' }),
+      api.getAll('assignments'),
+      api.getAll('progress', { userId: targetUserId }),
+      api.getAll('submissions', { userId: targetUserId })
+    ]);
+
+    const completedIds = new Set(progress.filter(p => p.completed).map(p => p.lessonId));
+    const avgScore = submissions.length
+      ? (submissions.reduce((sum, s) => sum + Number(s.score || 0), 0) / submissions.length).toFixed(1)
+      : '—';
+
+    let masteredCards = 0;
+    try { masteredCards = JSON.parse(localStorage.getItem('physicssim_mastered_cards') || '[]').length; } catch {}
+
+    const completionPct = lessons.length ? Math.round((completedIds.size / lessons.length) * 100) : 0;
+
+    document.getElementById('progress-kpis').innerHTML = `
+      <div class="card kpi-card">
+        <span class="kpi-label">Bài giảng đã hoàn thành</span>
+        <span class="kpi-value" style="color:var(--primary);">${completedIds.size} / ${lessons.length}</span>
+        <span class="text-xs text-muted">${completionPct}% chương trình</span>
+      </div>
+      <div class="card kpi-card">
+        <span class="kpi-label">Điểm trung bình kiểm tra</span>
+        <span class="kpi-value" style="color:var(--success);">${avgScore}</span>
+        <span class="text-xs text-muted">Thang điểm 10</span>
+      </div>
+      <div class="card kpi-card">
+        <span class="kpi-label">Bài kiểm tra đã nộp</span>
+        <span class="kpi-value">${submissions.length}</span>
+        <span class="text-xs text-muted">Tổng số lượt đánh giá</span>
+      </div>
+      <div class="card kpi-card">
+        <span class="kpi-label">Thẻ Flashcards đã thuộc</span>
+        <span class="kpi-value" style="color:var(--color-optics);">${masteredCards}</span>
+        <span class="text-xs text-muted">Bộ ôn tập 3D</span>
+      </div>
+    `;
+
+    // Biểu đồ thanh tiến độ theo 4 lĩnh vực
+    document.getElementById('topic-progress-bars').innerHTML = topics.map(t => {
+      const topicLessons = lessons.filter(l => l.topicId === t.id);
+      const done = topicLessons.filter(l => completedIds.has(l.id)).length;
+      const pct = topicLessons.length ? Math.round((done / topicLessons.length) * 100) : 0;
+      return `
+        <div class="bar-row">
+          <span>${t.icon} <strong>${escapeHtml(t.name)}</strong></span>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${pct}%; background:${t.color};"></div>
+          </div>
+          <span class="mono" style="text-align:right; font-weight:700;">${pct}%</span>
+        </div>
+      `;
+    }).join('');
+
+    // Danh sách bài giảng
+    document.getElementById('lesson-progress-list').innerHTML = lessons.map(l => {
+      const done = completedIds.has(l.id);
+      const badge = getTopicBadge(l.topicId);
+      return `
+        <div class="flex-between" style="padding:10px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm);">
+          <div>
+            <div style="font-weight:600; font-size:0.9rem;">${escapeHtml(l.title)}</div>
+            <span class="badge ${badge.cls} mt-2">${badge.label}</span>
+          </div>
+          <div class="flex gap-2" style="align-items:center;">
+            <span class="badge ${done ? 'badge-green' : 'badge-gray'}">${done ? '✓ Xong' : 'Chưa học'}</span>
+            <a class="btn btn-ghost btn-sm" href="./lesson-view.html?lesson=${encodeURIComponent(l.id)}">Học →</a>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Bảng lịch sử điểm
+    const asgMap = Object.fromEntries(assignments.map(a => [a.id, a]));
+    const tbody = document.getElementById('submissions-tbody');
+    if (!submissions.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="text-muted" style="text-align:center;">Bạn chưa nộp bài kiểm tra nào.</td></tr>`;
+    } else {
+      tbody.innerHTML = [...submissions].reverse().map(s => {
+        const asg = asgMap[s.assignmentId];
+        const badge = getTopicBadge(asg?.topicId);
+        const mins = Math.floor((s.timeSpentSec || 0) / 60);
+        const secs = (s.timeSpentSec || 0) % 60;
+        return `
+          <tr>
+            <td><strong>${escapeHtml(asg?.title || s.assignmentId)}</strong></td>
+            <td><span class="badge ${badge.cls}">${badge.label}</span></td>
+            <td class="mono">${s.correctCount}/${s.totalQuestions}</td>
+            <td><span class="badge ${s.score >= 8 ? 'badge-green' : s.score >= 5 ? 'badge-yellow' : 'badge-red'} mono">${s.score}/10</span></td>
+            <td class="mono">${mins}p ${secs}s</td>
+            <td>${formatDate(s.submittedAt)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+  </script>
+</body>
+</html>
