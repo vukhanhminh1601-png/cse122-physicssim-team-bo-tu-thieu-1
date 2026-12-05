@@ -1,7 +1,7 @@
 # Link Thiết kế Figma / Canva của Nhóm (Mục 19)
-# Hãy thay các đường dẫn mẫu bên dưới bằng link thật từ Figma/Canva của nhóm bạn trước khi nộp bài.
 
-Figma Desktop & Mobile Mockups: https://www.figma.com/file/physicssim-cse122-placeholder
+Figma Design (23 Screens — 1 Page): https://www.figma.com/design/teBHt54kGjxHNUHiaULeYI?node-id=28-2
+Figma Interactive Prototype (591 Connections): https://www.figma.com/proto/teBHt54kGjxHNUHiaULeYI?node-id=29-2&starting-point-node-id=29-2
 Canva Presentation / Wireframes: https://www.canva.com/design/physicssim-placeholder/view
 
 # Danh sách màn hình đã thiết kế mockup (xem chi tiết tại docs/screen-list.md):
