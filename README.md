@@ -1,6 +1,6 @@
 # PhysicsSim — Hệ thống Hỗ trợ Giảng dạy & Học tập Vật lý Đại cương 3D (BTL-04 CSE122)
 
-**PhysicsSim** là sản phẩm Web Frontend phục vụ giảng dạy và học tập môn **Vật lý đại cương** đủ **5 chương (Cơ – Nhiệt – Điện – Từ – Quang)**, xây dựng hoàn toàn bằng **HTML5 ngữ nghĩa, CSS3 hiện đại, JavaScript ES6+ Modules thuần** và **Three.js qua CDN** (100% Procedural Geometry — không dùng React/Vue/bundler hay file `.glb/.gltf` ngoài).
+**PhysicsSim** là sản phẩm Web Frontend phục vụ giảng dạy và học tập môn **Vật lý đại cương** đủ **6 chương (Cơ – Nhiệt – Điện – Từ – Quang – Sóng)**, xây dựng hoàn toàn bằng **HTML5 ngữ nghĩa, CSS3 hiện đại, JavaScript ES6+ Modules thuần** và **Three.js qua CDN** (100% Procedural Geometry — không dùng React/Vue/bundler hay file `.glb/.gltf` ngoài).
 
 ---
 
@@ -33,6 +33,7 @@ PhysicsSim/
 │       ├── sim-circuit-3d.js     # Mạch điện 3D (Electron, công tắc K, độ sáng đèn theo công suất P)
 │       ├── sim-magnetism-3d.js   # Từ học 3D (Nam châm & 12 la bàn, Solenoid, Lực Lorentz)
 │       ├── sim-optics-3d.js      # Quang học 3D (Lăng kính, định luật Snell, phản xạ toàn phần, tán sắc)
+│       ├── sim-waves-3d.js       # Sóng 3D (Sóng ngang, Sóng dọc âm học, Sóng dừng, Giao thoa mặt nước)
 │       ├── fbd-interactive.js    # Bài tập kéo-vẽ Biểu đồ lực FBD tương tác & chấm điểm tự động
 │       ├── step-visualizer.js    # Minh họa từng bước Tiến/Lùi nhúng trong bài giảng
 │       └── flashcards.js         # Thẻ ghi nhớ lật 3D CSS & Trắc nghiệm nhanh

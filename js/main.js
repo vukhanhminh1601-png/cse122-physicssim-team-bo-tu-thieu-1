@@ -81,7 +81,8 @@ export function getTopicBadge(topicId) {
     't-thermo': { label: 'Nhiệt học', cls: 'badge-orange', icon: '🔥' },
     't-electric': { label: 'Điện học', cls: 'badge-yellow', icon: '⚡' },
     't-magnetism': { label: 'Từ học', cls: 'badge-teal', icon: '🧲' },
-    't-optics': { label: 'Quang học', cls: 'badge-purple', icon: '🌈' }
+    't-optics': { label: 'Quang học', cls: 'badge-purple', icon: '🌈' },
+    't-waves': { label: 'Sóng', cls: 'badge-cyan', icon: '🌊' }
   };
   return map[topicId] || { label: 'Vật lý', cls: 'badge-gray', icon: '⚛️' };
 }
@@ -343,7 +344,7 @@ function renderFooter() {
             <span>Physics<span style="color:var(--primary)">Sim</span></span>
           </a>
           <p class="text-secondary text-sm mt-3" style="max-width:340px;">
-            Hệ thống hỗ trợ giảng dạy và học tập Vật lý đại cương (Cơ – Nhiệt – Điện – Từ – Quang) tích hợp phòng thí nghiệm WebGL 3D tương tác thời gian thực.
+            Hệ thống hỗ trợ giảng dạy và học tập Vật lý đại cương (Cơ – Nhiệt – Điện – Từ – Quang – Sóng) tích hợp phòng thí nghiệm WebGL 3D tương tác thời gian thực.
           </p>
         </div>
 

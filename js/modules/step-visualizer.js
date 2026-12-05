@@ -61,6 +61,17 @@ const STEP_SCENARIOS = {
       { title: 'Bước 3: Lực Lorentz F⃗_L = q(v⃗ × B⃗) xuất hiện', text: 'Lực từ luôn vuông góc với v⃗ nên chỉ làm uốn cong quỹ đạo mà không làm thay đổi độ lớn vận tốc.' },
       { title: 'Bước 4: Hình thành quỹ đạo tròn bán kính R', text: 'Lực Lorentz đóng vai trò lực hướng tâm giữ hạt chuyển động tròn với bán kính R = mv / (|q|B).' }
     ]
+  },
+  't-waves': {
+    title: 'Minh họa từng bước: Giao thoa sóng cơ từ 2 nguồn kết hợp',
+    paramLabel: 'Bước sóng λ',
+    min: 18, max: 46, step: 2, def: 28, unit: ' px',
+    steps: [
+      { title: 'Bước 1: Hai nguồn sóng S₁, S₂ dao động kết hợp', text: 'Hai nguồn đặt cách nhau đoạn d cùng tần số và hiệu số pha không đổi theo thời gian.' },
+      { title: 'Bước 2: Lan truyền các gợn sóng tròn đồng tâm', text: 'Mỗi nguồn phát ra các đỉnh sóng (nét liền) và hõm sóng (nét đứt) cách đều nhau từng bước sóng λ.' },
+      { title: 'Bước 3: Chồng chất tạo vân Cực đại (d₂ − d₁ = kλ)', text: 'Tại nơi hai đỉnh sóng gặp nhau, biên độ tổng hợp tăng gấp đôi tạo thành các dãy vân hypebol cực đại.' },
+      { title: 'Bước 4: Vân Cực tiểu đứng yên (d₂ − d₁ = (k + ½)λ)', text: 'Tại nơi đỉnh sóng gặp hõm sóng, hai dao động ngược pha triệt tiêu lẫn nhau thành vân cực tiểu.' }
+    ]
   }
 };
 
@@ -285,6 +296,47 @@ export function mountStepVisualizer(container, lesson) {
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '12px monospace';
       ctx.fillText(`U = ${paramVal} V  |  I = ${(paramVal / 14).toFixed(2)} A`, 24, 28);
+    } else if (topic === 't-waves') {
+      // Giao thoa 2 nguồn S1, S2 từng bước
+      const s1 = { x: 205, y: 135 }, s2 = { x: 335, y: 135 };
+      const lam = paramVal;
+
+      if (stepIdx >= 1) {
+        const shift = (tPhase * 8) % lam;
+        for (let r = shift; r < 240; r += lam) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(s1.x, s1.y, r, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
+          ctx.beginPath(); ctx.arc(s2.x, s2.y, r, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+      if (stepIdx >= 2) {
+        // Đường cực đại trung tâm & bậc 1
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(270, 20); ctx.lineTo(270, 235); ctx.stroke();
+      }
+      if (stepIdx >= 3) {
+        // Đường cực tiểu xen kẽ nét đứt
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(270, 135); ctx.lineTo(225, 22); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(270, 135); ctx.lineTo(315, 22); ctx.stroke();
+        ctx.restore();
+      }
+      [s1, s2].forEach((s, idx) => {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(s.x, s.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText(`S${idx + 1}`, s.x - 8, s.y + 20);
+      });
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '12px monospace';
+      ctx.fillText(`λ = ${paramVal} px  |  Vàng: Cực đại  |  Đỏ đứt: Cực tiểu`, 20, 26);
     } else {
       // Từ học: Vòng quỹ đạo tròn Lorentz
       for (let gx = 120; gx <= 420; gx += 60) {

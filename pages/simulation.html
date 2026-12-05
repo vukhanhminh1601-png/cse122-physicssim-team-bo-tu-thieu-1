@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phòng thí nghiệm 3D (5 Chương • 25 Ví dụ) — PhysicsSim</title>
+  <title>Phòng thí nghiệm 3D (6 Chương • 30 Ví dụ) — PhysicsSim</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
   <script type="importmap">
@@ -21,13 +21,13 @@
   <section class="page-header">
     <div class="container page-header-row">
       <div>
-        <span class="eyebrow">Three.js WebGL • 5 Chương • 25 Ví dụ 3D</span>
+        <span class="eyebrow">Three.js WebGL • 6 Chương • 30 Ví dụ 3D</span>
         <h1 class="page-title" id="sim-page-title">Phòng thí nghiệm Mô phỏng 3D</h1>
         <p class="page-desc" id="sim-page-desc">Chọn chương học và nhấn vào từng ví dụ trực quan để thay đổi mô hình 3D, xoay góc nhìn và đo số liệu thời gian thực.</p>
       </div>
       <div class="flex gap-2 flex-wrap">
-        <select id="preset-select" class="form-select" style="width:auto; min-width:250px;" aria-label="Chọn nhanh trong 25 ví dụ 3D">
-          <option value="">-- Chọn nhanh trong 25 ví dụ --</option>
+        <select id="preset-select" class="form-select" style="width:auto; min-width:250px;" aria-label="Chọn nhanh trong 30 ví dụ 3D">
+          <option value="">-- Chọn nhanh trong 30 ví dụ --</option>
         </select>
         <a class="btn btn-secondary" href="./sim-library.html">📚 Thư viện 3D</a>
       </div>
@@ -114,6 +114,7 @@
     import { createCircuitSim } from '../js/modules/sim-circuit-3d.js';
     import { createMagnetismSim } from '../js/modules/sim-magnetism-3d.js';
     import { createOpticsSim } from '../js/modules/sim-optics-3d.js';
+    import { createWavesSim } from '../js/modules/sim-waves-3d.js';
 
     await initApp();
 
@@ -186,6 +187,12 @@
         title: 'Quang học 3D — Lăng kính, Khúc xạ & Tán sắc Laser',
         desc: 'Kiểm chứng định luật Snell, phản xạ toàn phần và tán sắc ánh sáng trắng 7 màu qua lăng kính thủy tinh.',
         formula: 'n₁·sin(i₁) = n₂·sin(r₁)  |  r₁ + r₂ = A  |  D = i₁ + i₂ − A'
+      },
+      waves: {
+        topicId: 't-waves',
+        title: 'Sóng 3D — Sóng ngang, Sóng dọc, Sóng dừng & Giao thoa',
+        desc: 'Quan sát sóng ngang trên dây, sóng dọc âm học (miền nén/dãn), sóng dừng nút–bụng và giao thoa sóng mặt nước 3D.',
+        formula: 'v = λ · f  |  Sóng dừng: L = n·(λ/2)  |  Giao thoa: d₂ − d₁ = k·λ'
       }
     };
 
@@ -194,7 +201,8 @@
       't-thermo': 'thermo',
       't-electric': 'circuit',
       't-magnetism': 'magnetism',
-      't-optics': 'optics'
+      't-optics': 'optics',
+      't-waves': 'waves'
     };
 
     let activeTopicId = 't-mechanics';
@@ -302,6 +310,15 @@
           <div class="telemetry-item"><div class="telemetry-label">Góc ló i₂</div><div class="telemetry-value">${data.i2}</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Góc lệch D</div><div class="telemetry-value">${data.deviation}</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Góc giới hạn i_gh</div><div class="telemetry-value">${data.criticalAngle}°</div></div>
+        `;
+      } else if (type === 'waves') {
+        hudStatus.textContent = data.status;
+        telemetryGrid.innerHTML = `
+          <div class="telemetry-item"><div class="telemetry-label">Tốc độ truyền sóng v</div><div class="telemetry-value">${data.v} m/s</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Bước sóng λ</div><div class="telemetry-value">${data.lambda} m</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Chu kỳ T</div><div class="telemetry-value">${data.T} s</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Tần số góc ω</div><div class="telemetry-value">${data.omega} rad/s</div></div>
+          <div class="telemetry-item" style="grid-column:1/-1;"><div class="telemetry-label">Đặc trưng chế độ</div><div class="telemetry-value" style="font-size:0.9rem;">${data.detail}</div></div>
         `;
       }
     }
@@ -552,6 +569,55 @@
         document.getElementById('ctrl-white').addEventListener('change', (e) => {
           activeSim?.setParams({ whiteLight: e.target.checked });
         });
+      } else if (type === 'waves') {
+        controlsBody.innerHTML = `
+          <div class="control-group">
+            <div class="control-label-row"><label>Chế độ Sóng 3D</label></div>
+            <select class="form-select" id="ctrl-waveMode">
+              <option value="transverse" ${initP.mode === 'transverse' ? 'selected' : ''}>〰️ Sóng ngang trên dây 3D</option>
+              <option value="longitudinal" ${initP.mode === 'longitudinal' ? 'selected' : ''}>🔊 Sóng dọc (Sóng âm ống khí)</option>
+              <option value="standing" ${initP.mode === 'standing' ? 'selected' : ''}>🔴 Sóng dừng (Nút & Bụng sóng)</option>
+              <option value="interference" ${initP.mode === 'interference' ? 'selected' : ''}>🌊 Giao thoa sóng mặt nước 3D</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Biên độ sóng (A)</label><span class="control-val" id="val-amplitude">${initP.amplitude}</span></div>
+            <input type="range" id="ctrl-amplitude" min="0.3" max="2.2" step="0.1" value="${initP.amplitude}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Tần số (f)</label><span class="control-val" id="val-frequency">${initP.frequency} Hz</span></div>
+            <input type="range" id="ctrl-frequency" min="0.4" max="3.0" step="0.1" value="${initP.frequency}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Bước sóng (λ)</label><span class="control-val" id="val-wavelength">${initP.wavelength} m</span></div>
+            <input type="range" id="ctrl-wavelength" min="1.2" max="7.0" step="0.2" value="${initP.wavelength}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Số bụng sóng dừng (n)</label><span class="control-val" id="val-harmonic">${initP.harmonic} bụng</span></div>
+            <input type="range" id="ctrl-harmonic" min="1" max="5" step="1" value="${initP.harmonic}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Khoảng cách 2 nguồn S₁S₂ (Giao thoa)</label><span class="control-val" id="val-sourceDist">${initP.sourceDist} m</span></div>
+            <input type="range" id="ctrl-sourceDist" min="2.0" max="8.0" step="0.5" value="${initP.sourceDist}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Độ lệch pha 2 nguồn (Δφ)</label><span class="control-val" id="val-phaseDiff">${initP.phaseDiff}°</span></div>
+            <select class="form-select" id="ctrl-phaseDiff">
+              <option value="0" ${initP.phaseDiff === 0 ? 'selected' : ''}>0° (Hai nguồn cùng pha)</option>
+              <option value="90" ${initP.phaseDiff === 90 ? 'selected' : ''}>90° (Vuông pha)</option>
+              <option value="180" ${initP.phaseDiff === 180 ? 'selected' : ''}>180° (Hai nguồn ngược pha)</option>
+            </select>
+          </div>
+        `;
+        document.getElementById('ctrl-waveMode').addEventListener('change', (e) => {
+          activeSim?.setParams({ mode: e.target.value });
+        });
+        bindRange('amplitude', 'amplitude', '');
+        bindRange('frequency', 'frequency', ' Hz');
+        bindRange('wavelength', 'wavelength', ' m');
+        bindRange('harmonic', 'harmonic', ' bụng');
+        bindRange('sourceDist', 'sourceDist', ' m');
+        bindRange('phaseDiff', 'phaseDiff', '°');
       }
     }
 
@@ -575,6 +641,7 @@
       else if (type === 'circuit') activeSim = createCircuitSim(canvasHost, overrideParams, onUpdate);
       else if (type === 'magnetism') activeSim = createMagnetismSim(canvasHost, overrideParams, onUpdate);
       else if (type === 'optics') activeSim = createOpticsSim(canvasHost, overrideParams, onUpdate);
+      else if (type === 'waves') activeSim = createWavesSim(canvasHost, overrideParams, onUpdate);
 
       buildControls(type, activeSim.getParams());
     }

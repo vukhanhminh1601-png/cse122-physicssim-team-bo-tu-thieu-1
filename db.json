@@ -133,6 +133,17 @@
       "icon": "🌈",
       "status": "active",
       "order": 5
+    },
+    {
+      "id": "t-waves",
+      "slug": "song-hoc",
+      "name": "Sóng",
+      "shortName": "Sóng",
+      "description": "Sóng ngang, sóng dọc (sóng âm), sóng dừng hai đầu cố định và hiện tượng giao thoa sóng mặt nước 3D.",
+      "color": "#06b6d4",
+      "icon": "🌊",
+      "status": "active",
+      "order": 6
     }
   ],
   "courses": [
@@ -260,6 +271,31 @@
         "Tuần 7-8: Giao thoa sóng ánh sáng khe Young & Nhiễu xạ",
         "Tuần 9-10: Lượng tử ánh sáng & Thực hành Quang học 3D"
       ]
+    },
+    {
+      "id": "c-phys106",
+      "code": "PHYS106",
+      "title": "Vật lý Đại cương 6: Dao động & Sóng cơ – Giao thoa",
+      "topicId": "t-waves",
+      "instructorId": "u-gv-1",
+      "credits": 2,
+      "level": "Trung bình",
+      "durationWeeks": 10,
+      "semester": "HK2",
+      "enrolledCount": 118,
+      "description": "Khảo sát bản chất truyền sóng cơ học (sóng ngang, sóng dọc), điều kiện hình thành sóng dừng trên dây và giao thoa hai nguồn kết hợp trên mặt nước 3D.",
+      "objectives": [
+        "Phân biệt sóng ngang và sóng dọc qua hướng dao động phần tử và phương truyền sóng",
+        "Thiết lập điều kiện sóng dừng hai đầu cố định và xác định vị trí nút sóng – bụng sóng",
+        "Xác định cực đại, cực tiểu giao thoa khi hai nguồn cùng pha hoặc ngược pha"
+      ],
+      "syllabus": [
+        "Tuần 1-3: Đại cương về sóng cơ, bước sóng λ và phương trình truyền sóng",
+        "Tuần 4-5: Sóng âm, sóng dọc trong môi trường khí & cường độ âm",
+        "Tuần 6-8: Phản xạ sóng & Sóng dừng trên dây hai đầu cố định",
+        "Tuần 9-10: Giao thoa hai nguồn kết hợp & Thực hành mô phỏng Sóng 3D"
+      ],
+      "status": "published"
     }
   ],
   "lessons": [
@@ -502,6 +538,66 @@
       "authorId": "u-gv-2",
       "status": "published",
       "updatedAt": "2026-11-28T16:10:00Z"
+    },
+    {
+      "id": "l-wave-1",
+      "courseId": "c-phys106",
+      "topicId": "t-waves",
+      "title": "Bài 9: Sóng ngang, Sóng dọc & Phương trình truyền sóng",
+      "summary": "Mối liên hệ giữa bước sóng, tần số, tốc độ truyền sóng và phương dao động của phần tử môi trường.",
+      "durationMin": 35,
+      "simId": "sim-wave-1",
+      "formulas": [
+        {
+          "name": "Tốc độ truyền sóng",
+          "expression": "v = λ · f = λ / T",
+          "note": "λ: bước sóng (m), f: tần số (Hz)"
+        },
+        {
+          "name": "Phương trình sóng tại điểm M",
+          "expression": "u_M(t) = A · cos(ωt − 2πx / λ)",
+          "note": "Trễ pha 2πx/λ so với nguồn O"
+        },
+        {
+          "name": "Vận tốc dao động phần tử",
+          "expression": "v_y = ∂u/∂t = −ω·A·sin(ωt − kx)",
+          "note": "Khác với tốc độ truyền sóng v"
+        }
+      ],
+      "content": "<h3>1. Sóng ngang và Sóng dọc</h3><p><strong>Sóng ngang</strong> có các phần tử môi trường dao động vuông góc với phương truyền sóng (truyền trên dây hoặc mặt nước). <strong>Sóng dọc</strong> có các phần tử dao động dọc theo phương truyền sóng, tạo ra các miền nén và miền dãn xen kẽ (như sóng âm trong không khí).</p><h3>2. Quan sát trên mô hình 3D</h3><p>Trong mô phỏng 3D, bạn có thể theo dõi hạt màu cam dao động thẳng đứng lên-xuống tại chỗ trong khi đỉnh sóng lan truyền sang phải với tốc độ <code>v = λ·f</code>.</p>",
+      "authorId": "u-gv-1",
+      "status": "published",
+      "updatedAt": "2026-12-05T09:30:00Z"
+    },
+    {
+      "id": "l-wave-2",
+      "courseId": "c-phys106",
+      "topicId": "t-waves",
+      "title": "Bài 10: Sóng dừng & Hiện tượng Giao thoa hai nguồn kết hợp",
+      "summary": "Điều kiện tạo bụng sóng, nút sóng trên dây và các dãy hypebol cực đại, cực tiểu giao thoa.",
+      "durationMin": 40,
+      "simId": "sim-wave-4",
+      "formulas": [
+        {
+          "name": "Điều kiện sóng dừng 2 đầu cố định",
+          "expression": "L = n · (λ / 2)",
+          "note": "n số bụng sóng, n + 1 nút sóng"
+        },
+        {
+          "name": "Cực đại giao thoa (2 nguồn cùng pha)",
+          "expression": "d₂ − d₁ = k · λ  (k ∈ ℤ)",
+          "note": "Độ lệch pha Δφ = 2kπ"
+        },
+        {
+          "name": "Cực tiểu giao thoa (2 nguồn cùng pha)",
+          "expression": "d₂ − d₁ = (k + ½) · λ",
+          "note": "Triệt tiêu biên độ hoàn toàn"
+        }
+      ],
+      "content": "<h3>1. Sóng dừng trên dây</h3><p>Sự giao thoa giữa sóng tới và sóng phản xạ trên cùng một sợi dây tạo ra các <strong>nút sóng</strong> đứng yên hoàn toàn và các <strong>bụng sóng</strong> dao động với biên độ cực đại.</p><h3>2. Giao thoa sóng mặt nước 3D</h3><p>Hai nguồn kết hợp S₁, S₂ phát ra các gợn sóng tròn chồng chất lên nhau. Khi hai nguồn cùng pha, đường trung trực là cực đại giao thoa; khi hai nguồn ngược pha (Δφ = π), đường trung trực trở thành cực tiểu đứng yên.</p>",
+      "authorId": "u-gv-1",
+      "status": "published",
+      "updatedAt": "2026-12-05T09:35:00Z"
     }
   ],
   "simulations": [
@@ -989,6 +1085,111 @@
       "authorId": "u-gv-2",
       "runsCount": 172,
       "status": "published"
+    },
+    {
+      "id": "sim-wave-1",
+      "type": "waves",
+      "topicId": "t-waves",
+      "title": "VD 1: Sóng ngang cơ học truyền trên dây 3D",
+      "description": "Quan sát 45 phần tử dây dao động vuông góc với phương truyền sóng và vector vận tốc tức thời của hạt tham chiếu.",
+      "difficulty": "Cơ bản",
+      "formulaText": "y(x,t) = A·sin(kx − ωt)  |  v = λ · f",
+      "defaultParams": {
+        "mode": "transverse",
+        "amplitude": 1.2,
+        "frequency": 1.2,
+        "wavelength": 4.0,
+        "harmonic": 3,
+        "sourceDist": 4.5,
+        "phaseDiff": 0
+      },
+      "authorId": "u-gv-1",
+      "runsCount": 210,
+      "status": "published"
+    },
+    {
+      "id": "sim-wave-2",
+      "type": "waves",
+      "topicId": "t-waves",
+      "title": "VD 2: Sóng dọc (Sóng âm) — Miền nén & Miền dãn",
+      "description": "Các lớp phân tử khí trong ống âm học dao động dọc theo phương truyền, tô màu miền nén (vàng cam) và miền dãn (xanh dương).",
+      "difficulty": "Cơ bản",
+      "formulaText": "u(x,t) = A·sin(kx − ωt)  (Phần tử ∥ Phương truyền)",
+      "defaultParams": {
+        "mode": "longitudinal",
+        "amplitude": 1.0,
+        "frequency": 1.0,
+        "wavelength": 4.5,
+        "harmonic": 3,
+        "sourceDist": 4.5,
+        "phaseDiff": 0
+      },
+      "authorId": "u-gv-1",
+      "runsCount": 185,
+      "status": "published"
+    },
+    {
+      "id": "sim-wave-3",
+      "type": "waves",
+      "topicId": "t-waves",
+      "title": "VD 3: Sóng dừng bậc 3 trên dây hai đầu cố định",
+      "description": "Hình thành 3 bụng sóng dao động mạnh và 4 nút sóng màu đỏ đứng yên tuyệt đối khi chiều dài dây L = 3·(λ/2).",
+      "difficulty": "Trung bình",
+      "formulaText": "L = n·(λ/2)  ⇒  n = 3 bụng, n+1 = 4 nút",
+      "defaultParams": {
+        "mode": "standing",
+        "amplitude": 1.1,
+        "frequency": 1.4,
+        "wavelength": 4.0,
+        "harmonic": 3,
+        "sourceDist": 4.5,
+        "phaseDiff": 0
+      },
+      "authorId": "u-gv-1",
+      "runsCount": 240,
+      "status": "published"
+    },
+    {
+      "id": "sim-wave-4",
+      "type": "waves",
+      "topicId": "t-waves",
+      "title": "VD 4: Giao thoa sóng mặt nước 3D (2 nguồn cùng pha)",
+      "description": "Chồng chất sóng từ hai nguồn kết hợp S₁, S₂ cùng pha tạo các dãy vân cực đại (sáng rực) và cực tiểu hypebol đối xứng.",
+      "difficulty": "Trung bình",
+      "formulaText": "d₂ − d₁ = k·λ (Cực đại)  |  Δφ = 0°",
+      "defaultParams": {
+        "mode": "interference",
+        "amplitude": 1.0,
+        "frequency": 1.4,
+        "wavelength": 2.0,
+        "harmonic": 3,
+        "sourceDist": 4.5,
+        "phaseDiff": 0
+      },
+      "authorId": "u-gv-1",
+      "runsCount": 295,
+      "status": "published"
+    },
+    {
+      "id": "sim-wave-5",
+      "type": "waves",
+      "topicId": "t-waves",
+      "title": "VD 5: Giao thoa hai nguồn ngược pha (Δφ = 180°)",
+      "description": "Đảo pha nguồn S₂ sang ngược pha 180° làm toàn bộ đường trung trực giữa hai nguồn trở thành vân cực tiểu triệt tiêu.",
+      "difficulty": "Nâng cao",
+      "formulaText": "Δφ = π (180°) ⇒ Đường trung trực là Cực tiểu",
+      "defaultParams": {
+        "mode": "interference",
+        "amplitude": 1.0,
+        "frequency": 1.4,
+        "wavelength": 2.0,
+        "harmonic": 3,
+        "sourceDist": 4.5,
+        "phaseDiff": 180
+      },
+      "authorId": "u-gv-1",
+      "runsCount": 176,
+      "status": "published"
     }
   ],
   "flashcards": [
@@ -1151,6 +1352,38 @@
       "back": "Bán kính R tỷ lệ nghịch với độ lớn cảm ứng từ B và điện tích |q|, tỷ lệ thuận với động lượng m·v.",
       "formula": "R = (m · v) / (|q| · B)",
       "hint": "Tăng từ trường B thì vòng quay thu nhỏ lại"
+    },
+    {
+      "id": "fc-21",
+      "topicId": "t-waves",
+      "front": "Phân biệt sự khác nhau cơ bản giữa sóng ngang và sóng dọc?",
+      "back": "Sóng ngang có phần tử dao động vuông góc phương truyền sóng; sóng dọc có phần tử dao động trùng phương truyền sóng.",
+      "formula": "Sóng ngang: u⃗ ⊥ v⃗  |  Sóng dọc: u⃗ ∥ v⃗",
+      "hint": "Sóng âm là sóng dọc"
+    },
+    {
+      "id": "fc-22",
+      "topicId": "t-waves",
+      "front": "Công thức liên hệ giữa tốc độ truyền sóng v, bước sóng λ và tần số f?",
+      "back": "Bước sóng là quãng đường sóng truyền được trong một chu kỳ T, nên v = λ/T = λ·f.",
+      "formula": "v = λ · f = λ / T",
+      "hint": "Đơn vị v là m/s"
+    },
+    {
+      "id": "fc-23",
+      "topicId": "t-waves",
+      "front": "Điều kiện để có sóng dừng trên dây chiều dài L có hai đầu cố định?",
+      "back": "Chiều dài dây bằng một số nguyên lần nửa bước sóng; khi đó xuất hiện n bụng sóng và n + 1 nút sóng.",
+      "formula": "L = n · (λ / 2)  (n = 1, 2, 3...)",
+      "hint": "Khoảng cách 2 nút liên tiếp là λ/2"
+    },
+    {
+      "id": "fc-24",
+      "topicId": "t-waves",
+      "front": "Trong giao thoa hai nguồn cùng pha, điều kiện hiệu đường đi d₂ − d₁ để tại M là cực đại giao thoa?",
+      "back": "Hiệu đường đi từ hai nguồn tới M phải bằng một số nguyên lần bước sóng λ.",
+      "formula": "d₂ − d₁ = k · λ  (k ∈ ℤ)",
+      "hint": "Nếu ngược pha thì đổi thành (k + 1/2)λ"
     }
   ],
   "questions": [
@@ -1433,6 +1666,62 @@
       "correctIndex": 1,
       "explanation": "Trong hệ đo lường quốc tế SI, cảm ứng từ B có đơn vị là Tesla (T), còn Weber là đơn vị từ thông.",
       "difficulty": "Cơ bản"
+    },
+    {
+      "id": "q-21",
+      "topicId": "t-waves",
+      "question": "Một sóng cơ có tần số f = 5 Hz truyền trên dây với bước sóng λ = 0.8 m. Tốc độ truyền sóng trên dây là:",
+      "options": [
+        "0.16 m/s",
+        "4.0 m/s",
+        "6.25 m/s",
+        "40 m/s"
+      ],
+      "correctIndex": 1,
+      "explanation": "Áp dụng v = λ · f = 0.8 · 5 = 4.0 m/s.",
+      "difficulty": "Cơ bản"
+    },
+    {
+      "id": "q-22",
+      "topicId": "t-waves",
+      "question": "Sóng âm truyền trong không khí thuộc loại sóng nào?",
+      "options": [
+        "Sóng ngang",
+        "Sóng dọc (tạo miền nén và miền dãn)",
+        "Sóng điện từ",
+        "Sóng dừng"
+      ],
+      "correctIndex": 1,
+      "explanation": "Trong chất khí không có lực đàn hồi trượt nên sóng âm chỉ truyền dưới dạng sóng dọc.",
+      "difficulty": "Cơ bản"
+    },
+    {
+      "id": "q-23",
+      "topicId": "t-waves",
+      "question": "Trên một sợi dây dài L = 1.5 m có hai đầu cố định đang có sóng dừng với 3 bụng sóng. Bước sóng λ bằng:",
+      "options": [
+        "0.5 m",
+        "0.75 m",
+        "1.0 m",
+        "1.5 m"
+      ],
+      "correctIndex": 2,
+      "explanation": "Từ L = n·(λ/2) với n = 3 ⇒ λ = 2L / 3 = 3.0 / 3 = 1.0 m.",
+      "difficulty": "Trung bình"
+    },
+    {
+      "id": "q-24",
+      "topicId": "t-waves",
+      "question": "Trong thí nghiệm giao thoa mặt nước với hai nguồn kết hợp ngược pha (Δφ = π), các điểm nằm trên đường trung trực của hai nguồn sẽ:",
+      "options": [
+        "Dao động với biên độ cực đại",
+        "Đứng yên (cực tiểu giao thoa)",
+        "Truyền thẳng không giao thoa",
+        "Có biên độ tăng gấp 4 lần"
+      ],
+      "correctIndex": 1,
+      "explanation": "Trên đường trung trực d₂ − d₁ = 0. Do hai nguồn ngược pha sẵn nên hai sóng tới luôn ngược pha và triệt tiêu nhau.",
+      "difficulty": "Trung bình"
     }
   ],
   "assignments": [
@@ -1529,6 +1818,24 @@
       ],
       "description": "Đợt kiểm tra giữa kỳ về khí lý tưởng và chu trình Carnot.",
       "status": "closed"
+    },
+    {
+      "id": "asg-6",
+      "title": "Bài tập Chương 6: Sóng cơ, Sóng dừng & Giao thoa 3D",
+      "courseId": "c-phys106",
+      "topicId": "t-waves",
+      "teacherId": "u-gv-1",
+      "durationMinutes": 15,
+      "dueDate": "2026-12-30",
+      "maxScore": 10,
+      "questionIds": [
+        "q-21",
+        "q-22",
+        "q-23",
+        "q-24"
+      ],
+      "description": "Kiểm tra sóng ngang, sóng dọc, điều kiện sóng dừng và giao thoa hai nguồn kết hợp.",
+      "status": "open"
     }
   ],
   "submissions": [

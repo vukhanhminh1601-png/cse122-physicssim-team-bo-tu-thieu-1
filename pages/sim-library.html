@@ -35,6 +35,7 @@
         <option value="circuit">Mạch điện 3D</option>
         <option value="magnetism">Từ trường & Lorentz 3D</option>
         <option value="optics">Quang học Lăng kính 3D</option>
+        <option value="waves">Sóng cơ, Sóng dừng & Giao thoa 3D</option>
       </select>
     </div>
 
@@ -66,7 +67,7 @@
     const typeSel = document.getElementById('sim-type');
     const grid = document.getElementById('sim-library-grid');
 
-    const typeIcons = { projectile: '🎯', fbd: '📐', thermo: '🔥', circuit: '💡', magnetism: '🧲', optics: '🔺' };
+    const typeIcons = { projectile: '🎯', fbd: '📐', thermo: '🔥', circuit: '💡', magnetism: '🧲', optics: '🔺', waves: '🌊' };
 
     function render() {
       const q = searchEl.value.trim().toLowerCase();
