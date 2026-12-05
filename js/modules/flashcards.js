@@ -48,6 +48,7 @@ export function initFlashcardsWidget(container, allCards = []) {
       { id: 't-mechanics', label: '⚙️ Cơ học' },
       { id: 't-thermo', label: '🔥 Nhiệt học' },
       { id: 't-electric', label: '⚡ Điện học' },
+      { id: 't-magnetism', label: '🧲 Từ học' },
       { id: 't-optics', label: '🌈 Quang học' }
     ];
 
@@ -236,6 +237,7 @@ export function initQuickQuizWidget(container, allQuestions = []) {
       { id: 't-mechanics', label: '⚙️ Cơ học' },
       { id: 't-thermo', label: '🔥 Nhiệt học' },
       { id: 't-electric', label: '⚡ Điện học' },
+      { id: 't-magnetism', label: '🧲 Từ học' },
       { id: 't-optics', label: '🌈 Quang học' }
     ];
 

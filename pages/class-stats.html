@@ -35,6 +35,19 @@
       </section>
     </div>
 
+    <div class="grid-2 mb-4" style="align-items:start;">
+      <section class="card">
+        <h3 class="mb-2">⚠️ Sinh viên cần hỗ trợ (Điểm TB &lt; 7.0 hoặc ít bài)</h3>
+        <p class="text-xs text-muted mb-3">Tự động nhận diện sinh viên có điểm trung bình thấp hoặc chưa hoàn thành bài kiểm tra.</p>
+        <div id="weak-students-list" class="flex" style="flex-direction:column; gap:10px;"></div>
+      </section>
+      <section class="card">
+        <h3 class="mb-2">🧩 Phân tích độ khó câu hỏi theo chuyên đề</h3>
+        <p class="text-xs text-muted mb-3">Thống kê phân bổ câu hỏi (Cơ bản / Trung bình / Nâng cao) và tỷ lệ làm đúng theo chương.</p>
+        <div id="question-difficulty-list" class="flex" style="flex-direction:column; gap:10px;"></div>
+      </section>
+    </div>
+
     <section class="card">
       <div class="flex-between flex-wrap mb-3">
         <h3>👥 Bảng tổng hợp điểm từng sinh viên</h3>
@@ -68,11 +81,13 @@
 
     const ok = await initApp({ allowedRoles: ['teacher', 'admin'] });
     if (ok) {
-      const [users, assignments, submissions, progress] = await Promise.all([
+      const [users, assignments, submissions, progress, questions, topics] = await Promise.all([
         api.getAll('users'),
         api.getAll('assignments'),
         api.getAll('submissions'),
-        api.getAll('progress')
+        api.getAll('progress'),
+        api.getAll('questions'),
+        api.getAll('topics')
       ]);
 
       const students = users.filter(u => u.role === 'student');
@@ -127,6 +142,52 @@
       }).join('');
 
       // Bộ lọc & bảng kết quả
+      const weakListEl = document.getElementById('weak-students-list');
+      const weakRows = students.map(sv => {
+        const mySubs = submissions.filter(s => s.userId === sv.id && s.status !== 'disabled');
+        const myAvg = mySubs.length ? mySubs.reduce((acc, s) => acc + Number(s.score), 0) / mySubs.length : 0;
+        const myDoneLessons = progress.filter(p => p.userId === sv.id && p.completed).length;
+        return { sv, myAvg, count: mySubs.length, myDoneLessons };
+      }).filter(item => item.count === 0 || item.myAvg < 7.0);
+
+      weakListEl.innerHTML = !weakRows.length
+        ? `<div class="empty-state">Tất cả sinh viên đều đang đạt kết quả tốt (≥ 7.0 điểm).</div>`
+        : weakRows.map(item => `
+            <div class="flex-between" style="padding:10px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm);">
+              <div>
+                <strong>${escapeHtml(item.sv.name)}</strong>
+                <div class="text-xs text-muted">${escapeHtml(item.sv.department || '—')} • ${item.count} bài nộp • ${item.myDoneLessons} bài học xong</div>
+              </div>
+              <span class="badge ${item.count === 0 ? 'badge-red' : 'badge-yellow'} mono">
+                ${item.count === 0 ? 'Chưa nộp bài' : `TB: ${item.myAvg.toFixed(1)}`}
+              </span>
+            </div>
+          `).join('');
+
+      const qDiffEl = document.getElementById('question-difficulty-list');
+      qDiffEl.innerHTML = topics.map(t => {
+        const qs = questions.filter(q => q.topicId === t.id);
+        const basic = qs.filter(q => q.difficulty === 'Cơ bản').length;
+        const mid = qs.filter(q => q.difficulty === 'Trung bình').length;
+        const hard = qs.filter(q => q.difficulty === 'Nâng cao').length;
+        const tAsgIds = new Set(assignments.filter(a => a.topicId === t.id).map(a => a.id));
+        const tSubs = submissions.filter(s => tAsgIds.has(s.assignmentId));
+        const accPct = tSubs.length
+          ? Math.round((tSubs.reduce((a, s) => a + s.correctCount, 0) / Math.max(1, tSubs.reduce((a, s) => a + s.totalQuestions, 0))) * 100)
+          : null;
+        return `
+          <div class="flex-between flex-wrap gap-2" style="padding:10px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm);">
+            <div>
+              <strong>${t.icon} ${escapeHtml(t.name)}</strong>
+              <div class="text-xs text-muted">${qs.length} câu (Cơ bản: ${basic}, TB: ${mid}, Nâng cao: ${hard})</div>
+            </div>
+            <span class="badge ${accPct === null ? 'badge-gray' : accPct >= 75 ? 'badge-green' : 'badge-yellow'} mono">
+              ${accPct === null ? 'Chưa có bài nộp' : `Độ chính xác: ${accPct}%`}
+            </span>
+          </div>
+        `;
+      }).join('');
+
       const filterEl = document.getElementById('filter-asg');
       assignments.forEach(a => {
         const opt = document.createElement('option');

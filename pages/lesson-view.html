@@ -39,8 +39,10 @@
   <script type="module">
     import { initApp, getCurrentUser, escapeHtml, getTopicBadge, formatDate, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
+    import { mountStepVisualizer } from '../js/modules/step-visualizer.js';
 
     await initApp();
+    let disposeStepViz = null;
 
     const [lessons, sims, allProgress] = await Promise.all([
       api.getAll('lessons', { status: 'published' }),
@@ -129,6 +131,8 @@
           ${lesson.content}
         </div>
 
+        <div id="lesson-step-viz" class="mb-4"></div>
+
         ${linkedSim ? `
           <div class="card mb-4" style="background:var(--primary-soft); border-color:var(--primary);">
             <div class="flex-between flex-wrap gap-3">
@@ -181,6 +185,9 @@
         renderSidebar();
         renderDetail();
       });
+
+      if (disposeStepViz) disposeStepViz();
+      disposeStepViz = mountStepVisualizer(document.getElementById('lesson-step-viz'), lesson);
     }
 
     renderSidebar();

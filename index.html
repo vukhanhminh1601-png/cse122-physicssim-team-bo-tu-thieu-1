@@ -23,7 +23,7 @@
     <section class="hero">
       <div class="container hero-grid">
         <div>
-          <span class="eyebrow">⚛️ EdTech WebGL 3D • Cơ – Nhiệt – Điện – Quang</span>
+          <span class="eyebrow">⚛️ EdTech WebGL 3D • Cơ – Nhiệt – Điện – Từ – Quang</span>
           <h1 class="hero-title">
             Học Vật lý đại cương qua <span class="gradient-text">mô phỏng 3D trực quan</span>
           </h1>
@@ -63,18 +63,18 @@
       </div>
     </section>
 
-    <!-- 4 Lĩnh vực Vật lý đại cương -->
+    <!-- 5 Lĩnh vực Vật lý đại cương -->
     <section class="section">
       <div class="container">
         <div class="section-header">
           <div>
             <span class="eyebrow">Chương trình chuẩn đại học</span>
-            <h2 class="section-title">4 Trụ cột Vật lý Đại cương</h2>
-            <p class="section-subtitle">Liên kết chặt chẽ giữa lý thuyết nền tảng, thí nghiệm 3D WebGL và đánh giá năng lực.</p>
+            <h2 class="section-title">5 Trụ cột Vật lý Đại cương</h2>
+            <p class="section-subtitle">Mỗi chương gồm ít nhất 5 ví dụ & mô hình 3D WebGL trực quan gắn với bài giảng và bài tập đánh giá.</p>
           </div>
           <a class="btn btn-outline" href="./pages/courses.html">Xem tất cả khóa học →</a>
         </div>
-        <div class="grid-4" id="home-topics-grid"></div>
+        <div class="grid-5" id="home-topics-grid"></div>
       </div>
     </section>
 
@@ -145,23 +145,36 @@
       api.getAll('flashcards')
     ]);
 
-    document.getElementById('stat-sims').textContent = `${sims.length}+`;
-    document.getElementById('stat-lessons').textContent = `${lessons.length}+`;
+    topics.sort((a, b) => (a.order || 0) - (b.order || 0));
+
+    document.getElementById('stat-sims').textContent = `${sims.length}`;
+    document.getElementById('stat-lessons').textContent = `${lessons.length}`;
     document.getElementById('stat-cards').textContent = `${flashcards.length}+`;
 
     const topicsGrid = document.getElementById('home-topics-grid');
-    topicsGrid.innerHTML = topics.map(t => `
-      <article class="card card-hover">
-        <div style="font-size:2rem; margin-bottom:10px;">${escapeHtml(t.icon)}</div>
-        <h3 style="margin-bottom:8px;">${escapeHtml(t.name)}</h3>
-        <p class="text-secondary text-sm mb-4">${escapeHtml(t.description)}</p>
-        <a class="btn btn-ghost btn-sm" href="./pages/courses.html?topic=${encodeURIComponent(t.id)}" style="padding-left:0; color:var(--primary);">
-          Xem học phần →
-        </a>
-      </article>
-    `).join('');
+    topicsGrid.innerHTML = topics.map(t => {
+      const simCount = sims.filter(s => s.topicId === t.id).length;
+      return `
+        <article class="card card-hover flex" style="flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="flex-between mb-2">
+              <span style="font-size:2rem;">${escapeHtml(t.icon)}</span>
+              <span class="badge badge-blue">${simCount} ví dụ 3D</span>
+            </div>
+            <h3 style="margin-bottom:8px;">${escapeHtml(t.name)}</h3>
+            <p class="text-secondary text-sm mb-4">${escapeHtml(t.description)}</p>
+          </div>
+          <a class="btn btn-ghost btn-sm" href="./pages/simulation.html?topic=${encodeURIComponent(t.id)}" style="padding-left:0; color:var(--primary);">
+            Mở 5 ví dụ 3D →
+          </a>
+        </article>
+      `;
+    }).join('');
 
-    const featuredSims = sims.slice(0, 4);
+    // Chọn 1 ví dụ tiêu biểu cho mỗi chương trong 5 chương + 1 ví dụ bổ sung = 6 thẻ cân đối
+    const repByTopic = topics.map(t => sims.find(s => s.topicId === t.id)).filter(Boolean);
+    const extraSim = sims.find(s => !repByTopic.some(r => r.id === s.id));
+    const featuredSims = extraSim ? [...repByTopic, extraSim] : repByTopic;
     const simsGrid = document.getElementById('home-sims-grid');
     simsGrid.innerHTML = featuredSims.map(s => {
       const badge = getTopicBadge(s.topicId);

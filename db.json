@@ -29,7 +29,7 @@
       "password": "123456",
       "role": "teacher",
       "status": "active",
-      "department": "Bộ môn Điện - Quang học",
+      "department": "Bộ môn Điện - Từ - Quang",
       "bio": "Giảng viên chuyên ngành Điện từ học và Quang học ứng dụng, xây dựng hệ thống thí nghiệm ảo WebGL.",
       "createdAt": "2026-08-06T09:00:00Z"
     },
@@ -52,7 +52,7 @@
       "role": "student",
       "status": "active",
       "department": "Lớp K26-CNTT01",
-      "bio": "Sinh viên ngành Kỹ thuật Máy tính, quan tâm đến mạch điện và quang điện tử.",
+      "bio": "Sinh viên ngành Kỹ thuật Máy tính, quan tâm đến mạch điện, từ trường và quang điện tử.",
       "createdAt": "2026-09-01T08:00:00Z"
     },
     {
@@ -84,7 +84,7 @@
       "slug": "co-hoc",
       "name": "Cơ học",
       "shortName": "Cơ",
-      "description": "Động học chất điểm, định luật Newton, chuyển động ném xiên, ma sát, công và năng lượng.",
+      "description": "Động học chất điểm, định luật Newton, chuyển động ném xiên, ma sát và biểu đồ lực 3D.",
       "color": "#3b82f6",
       "icon": "⚙️",
       "status": "active",
@@ -106,22 +106,33 @@
       "slug": "dien-hoc",
       "name": "Điện học",
       "shortName": "Điện",
-      "description": "Điện trường tĩnh, dòng điện không đổi, định luật Ohm, công suất mạch điện và điện từ trường.",
+      "description": "Dòng điện không đổi, chuyển động trôi electron, định luật Ohm và công suất mạch điện.",
       "color": "#eab308",
       "icon": "⚡",
       "status": "active",
       "order": 3
     },
     {
+      "id": "t-magnetism",
+      "slug": "tu-hoc",
+      "name": "Từ học",
+      "shortName": "Từ",
+      "description": "Từ trường nam châm thẳng, ống dây Solenoid, quy tắc nắm tay phải và lực Lorentz 3D.",
+      "color": "#14b8a6",
+      "icon": "🧲",
+      "status": "active",
+      "order": 4
+    },
+    {
       "id": "t-optics",
       "slug": "quang-hoc",
       "name": "Quang học",
       "shortName": "Quang",
-      "description": "Khúc xạ ánh sáng, định luật Snell, phản xạ toàn phần, tán sắc qua lăng kính và giao thoa sóng.",
+      "description": "Khúc xạ ánh sáng, định luật Snell, phản xạ toàn phần và tán sắc qua lăng kính.",
       "color": "#a855f7",
       "icon": "🌈",
       "status": "active",
-      "order": 4
+      "order": 5
     }
   ],
   "courses": [
@@ -141,7 +152,14 @@
         "Phân tích đầy đủ biểu đồ lực tự do (FBD) có ma sát trượt và ma sát nghỉ",
         "Vận dụng định luật bảo toàn động lượng và cơ năng trong va chạm"
       ],
-      "status": "published"
+      "status": "published",
+      "semester": "HK1",
+      "syllabus": [
+        "Tuần 1-3: Động học chất điểm & Chuyển động ném xiên 3D",
+        "Tuần 4-6: Ba định luật Newton & Biểu đồ lực tự do (FBD)",
+        "Tuần 7-9: Công, Cơ năng & Định luật bảo toàn động lượng",
+        "Tuần 10-12: Dao động điều hòa, Con lắc & Kiểm tra tổng hợp"
+      ]
     },
     {
       "id": "c-phys102",
@@ -159,7 +177,14 @@
         "Tính công, nhiệt lượng và độ biến thiên nội năng trong các đẳng quá trình",
         "Đánh giá hiệu suất cực đại của chu trình Carnot thuận nghịch"
       ],
-      "status": "published"
+      "status": "published",
+      "semester": "HK1",
+      "syllabus": [
+        "Tuần 1-3: Thuyết động học phân tử & Phương trình Clapeyron",
+        "Tuần 4-5: Nguyên lý I Nhiệt động lực học & Các đẳng quá trình",
+        "Tuần 6-8: Nguyên lý II, Entropy & Chu trình Carnot",
+        "Tuần 9-10: Khí thực, chuyển pha & Thực hành mô phỏng 3D"
+      ]
     },
     {
       "id": "c-phys103",
@@ -177,12 +202,44 @@
         "Tính cường độ dòng điện, sụt áp và công suất tỏa nhiệt theo định luật Ohm & Joule-Lenz",
         "Thiết kế và đánh giá mạch điện nối tiếp, song song an toàn"
       ],
-      "status": "published"
+      "status": "published",
+      "semester": "HK1",
+      "syllabus": [
+        "Tuần 1-3: Điện trường tĩnh, Điện thế & Tụ điện",
+        "Tuần 4-6: Dòng điện không đổi, Electron tự do & Định luật Ohm",
+        "Tuần 7-9: Định luật Kirchhoff, Công suất & Joule-Lenz",
+        "Tuần 10-12: Thực hành mạch điện 3D & Đánh giá cuối học phần"
+      ]
+    },
+    {
+      "id": "c-phys105",
+      "code": "PHYS105",
+      "title": "Vật lý Đại cương 4: Từ học & Điện từ trường",
+      "topicId": "t-magnetism",
+      "instructorId": "u-gv-2",
+      "credits": 3,
+      "level": "Trung bình",
+      "durationWeeks": 10,
+      "enrolledCount": 108,
+      "description": "Quan sát đường sức từ 3D quanh nam châm thẳng, ống dây Solenoid mang dòng điện theo quy tắc nắm tay phải và quỹ đạo tròn/xoắn ốc của hạt mang điện chịu lực Lorentz.",
+      "objectives": [
+        "Xác định chiều đường sức từ của nam châm và ống dây Solenoid bằng kim la bàn 3D",
+        "Tính cảm ứng từ trong lòng ống dây theo số vòng dây và cường độ dòng điện",
+        "Phân tích chuyển động của electron và proton trong từ trường đều dưới tác dụng lực Lorentz"
+      ],
+      "status": "published",
+      "semester": "HK2",
+      "syllabus": [
+        "Tuần 1-3: Từ trường nam châm thẳng & Quy tắc nắm tay phải",
+        "Tuần 4-6: Từ trường ống dây Solenoid & Lực từ Ampère",
+        "Tuần 7-8: Lực Lorentz & Quỹ đạo xoắn ốc hạt mang điện",
+        "Tuần 9-10: Cảm ứng điện từ Faraday & Kiểm tra tổng hợp"
+      ]
     },
     {
       "id": "c-phys104",
       "code": "PHYS104",
-      "title": "Vật lý Đại cương 4: Quang học Hình học & Sóng ánh sáng",
+      "title": "Vật lý Đại cương 5: Quang học Hình học & Sóng ánh sáng",
       "topicId": "t-optics",
       "instructorId": "u-gv-2",
       "credits": 2,
@@ -195,7 +252,14 @@
         "Tính góc lệch tia sáng khi đi qua lăng kính theo góc chiết quang A và chiết suất n",
         "Giải thích nguyên nhân tán sắc ánh sáng dựa trên công thức phụ thuộc bước sóng Cauchy"
       ],
-      "status": "published"
+      "status": "published",
+      "semester": "HK2",
+      "syllabus": [
+        "Tuần 1-3: Định luật khúc xạ Snell & Phản xạ toàn phần",
+        "Tuần 4-6: Lăng kính thủy tinh & Hiện tượng tán sắc ánh sáng",
+        "Tuần 7-8: Giao thoa sóng ánh sáng khe Young & Nhiễu xạ",
+        "Tuần 9-10: Lượng tử ánh sáng & Thực hành Quang học 3D"
+      ]
     }
   ],
   "lessons": [
@@ -206,13 +270,25 @@
       "title": "Bài 1: Chuyển động ném xiên trong trường trọng lực đều",
       "summary": "Phân tích độc lập chuyển động theo phương ngang đều và phương thẳng đứng biến đổi đều, tìm tầm xa cực đại.",
       "durationMin": 35,
-      "simId": "sim-projectile",
+      "simId": "sim-mech-1",
       "formulas": [
-        { "name": "Phương trình tọa độ", "expression": "x(t) = v₀·cos(θ)·t  |  y(t) = h₀ + v₀·sin(θ)·t − ½·g·t²", "note": "Bỏ qua sức cản không khí" },
-        { "name": "Tầm bay xa (h₀ = 0)", "expression": "R = (v₀² · sin(2θ)) / g", "note": "Đạt cực đại tại θ = 45°" },
-        { "name": "Độ cao cực đại", "expression": "H_max = h₀ + (v₀² · sin²(θ)) / (2g)", "note": "Tại đỉnh quỹ đạo v_y = 0" }
+        {
+          "name": "Phương trình tọa độ",
+          "expression": "x(t) = v₀·cos(θ)·t  |  y(t) = h₀ + v₀·sin(θ)·t − ½·g·t²",
+          "note": "Bỏ qua sức cản không khí"
+        },
+        {
+          "name": "Tầm bay xa (h₀ = 0)",
+          "expression": "R = (v₀² · sin(2θ)) / g",
+          "note": "Đạt cực đại tại θ = 45°"
+        },
+        {
+          "name": "Độ cao cực đại",
+          "expression": "H_max = h₀ + (v₀² · sin²(θ)) / (2g)",
+          "note": "Tại đỉnh quỹ đạo v_y = 0"
+        }
       ],
-      "content": "<h3>1. Bản chất vật lý</h3><p>Chuyển động của vật được ném xiên với vận tốc ban đầu <strong>v₀</strong> hợp với phương ngang một góc <strong>θ</strong> là sự tổng hợp của hai chuyển động độc lập:</p><ul><li><strong>Theo phương ngang (Ox):</strong> Không có gia tốc (khi bỏ qua lực cản không khí), vật chuyển động thẳng đều với vận tốc <code>v_x = v₀·cos(θ)</code>.</li><li><strong>Theo phương thẳng đứng (Oy):</strong> Vật chịu tác dụng của trọng lực hướng xuống, chuyển động biến đổi đều với gia tốc <code>a_y = -g</code>.</li></ul><h3>2. Ảnh hưởng của môi trường và lực cản</h3><p>Khi xét đến lực cản không khí tỉ lệ với vận tốc hoặc bình phương vận tốc, quỹ đạo không còn là parabol đối xứng mà bị rút ngắn ở nhánh đi xuống. Bạn có thể bật hệ số cản không khí trong <strong>Thí nghiệm 3D Ném xiên</strong> để quan sát trực tiếp sự sai khác này.</p>",
+      "content": "<h3>1. Bản chất vật lý</h3><p>Chuyển động của vật được ném xiên với vận tốc ban đầu <strong>v₀</strong> hợp với phương ngang một góc <strong>θ</strong> là sự tổng hợp của hai chuyển động độc lập:</p><ul><li><strong>Theo phương ngang (Ox):</strong> Không có gia tốc (khi bỏ qua lực cản không khí), vật chuyển động thẳng đều với vận tốc <code>v_x = v₀·cos(θ)</code>.</li><li><strong>Theo phương thẳng đứng (Oy):</strong> Vật chịu tác dụng của gia tốc trọng trường <code>g⃗</code> luôn hướng thẳng đứng xuống dưới, làm vận tốc đứng biến đổi theo <code>v_y(t) = v₀·sin(θ) − g·t</code>.</li></ul><h3>2. Ảnh hưởng của môi trường và lực cản</h3><p>Khi xét đến lực cản không khí hoặc thay đổi hành tinh (Trái Đất, Mặt Trăng, Sao Hỏa), quỹ đạo và tầm bay xa thay đổi rõ rệt. Hãy thử ngay 5 ví dụ Cơ học trong <strong>Phòng thí nghiệm 3D</strong>.</p>",
       "authorId": "u-gv-1",
       "status": "published",
       "updatedAt": "2026-11-20T09:00:00Z"
@@ -224,13 +300,25 @@
       "title": "Bài 2: Phân tích biểu đồ lực tự do (FBD) trên mặt phẳng nghiêng",
       "summary": "Cách chiếu hệ lực lên hệ trục tọa độ gắn với mặt phẳng nghiêng và xác định điều kiện trượt của vật.",
       "durationMin": 40,
-      "simId": "sim-fbd",
+      "simId": "sim-mech-4",
       "formulas": [
-        { "name": "Phân tích trọng lực", "expression": "P_x = m·g·sin(α)  |  P_y = m·g·cos(α)", "note": "α là góc nghiêng mặt phẳng" },
-        { "name": "Phản lực & Ma sát cực đại", "expression": "N = m·g·cos(α)  |  F_ms,max = μ·N", "note": "μ là hệ số ma sát" },
-        { "name": "Gia tốc trượt", "expression": "a = g·(sin(α) − μ·cos(α))", "note": "Khi tan(α) > μ" }
+        {
+          "name": "Phân tích trọng lực",
+          "expression": "P_x = m·g·sin(α)  |  P_y = m·g·cos(α)",
+          "note": "α là góc nghiêng mặt phẳng"
+        },
+        {
+          "name": "Phản lực & Ma sát cực đại",
+          "expression": "N = m·g·cos(α)  |  F_ms,max = μ·N",
+          "note": "μ là hệ số ma sát"
+        },
+        {
+          "name": "Gia tốc trượt",
+          "expression": "a = g·(sin(α) − μ·cos(α))",
+          "note": "Khi tan(α) > μ"
+        }
       ],
-      "content": "<h3>1. Chọn hệ trục tọa độ tối ưu</h3><p>Khi khảo sát vật khối lượng <strong>m</strong> đặt trên mặt phẳng nghiêng góc <strong>α</strong>, ta chọn trục <code>Ox</code> song song với mặt nghiêng hướng xuống dưới và trục <code>Oy</code> vuông góc hướng lên trên. Cách chọn này giúp phản lực <strong>N</strong> và lực ma sát <strong>F_ms</strong> nằm trọn trên hai trục.</p><h3>2. Điều kiện cân bằng và trượt</h3><p>Vật chỉ bắt đầu trượt xuống khi thành phần kéo song song <code>P_x = mg·sin(α)</code> vượt quá lực ma sát nghỉ cực đại <code>μ·mg·cos(α)</code>, tương đương <code>tan(α) > μ</code>. Nếu <code>tan(α) ≤ μ</code>, vật đứng yên và lực ma sát nghỉ có độ lớn đúng bằng <code>P_x</code>.</p>",
+      "content": "<h3>1. Chọn hệ trục tọa độ tối ưu</h3><p>Khi khảo sát vật khối lượng <strong>m</strong> đặt trên mặt phẳng nghiêng góc <strong>α</strong>, ta chọn trục <code>Ox</code> song song với mặt nghiêng hướng xuống dưới và trục <code>Oy</code> vuông góc hướng lên trên. Cách chọn này giúp phản lực <strong>N</strong> và lực ma sát <strong>F_ms</strong> nằm trọn trên hai trục.</p><h3>2. Điều kiện cân bằng và trượt</h3><p>Vật chỉ bắt đầu trượt xuống khi thành phần kéo song song <code>P_x = mg·sin(α)</code> vượt quá lực ma sát nghỉ cực đại <code>μ·mg·cos(α)</code>, tương đương <code>tan(α) > μ</code>.</p>",
       "authorId": "u-gv-1",
       "status": "published",
       "updatedAt": "2026-11-21T14:30:00Z"
@@ -242,13 +330,25 @@
       "title": "Bài 3: Khí lý tưởng & Nguyên lý I Nhiệt động lực học",
       "summary": "Phương trình Clapeyron-Mendeleev và sự bảo toàn năng lượng giữa nhiệt lượng, công và nội năng.",
       "durationMin": 30,
-      "simId": "sim-projectile",
+      "simId": "sim-thermo-1",
       "formulas": [
-        { "name": "Phương trình trạng thái", "expression": "p · V = n · R · T", "note": "R = 8.314 J/(mol·K), T tính theo Kelvin" },
-        { "name": "Nguyên lý I NĐLH", "expression": "ΔU = Q + A  (hoặc Q = ΔU + A')", "note": "A' là công khí thực hiện" },
-        { "name": "Nội năng khí lý tưởng", "expression": "U = (i / 2) · n · R · T", "note": "i: bậc tự do phân tử (3, 5 hoặc 6)" }
+        {
+          "name": "Phương trình trạng thái",
+          "expression": "p · V = n · R · T",
+          "note": "R = 8.314 J/(mol·K), T tính theo Kelvin"
+        },
+        {
+          "name": "Nguyên lý I NĐLH",
+          "expression": "ΔU = Q + A  (hoặc Q = ΔU + A')",
+          "note": "A' là công khí thực hiện"
+        },
+        {
+          "name": "Vận tốc căn quân phương",
+          "expression": "v_rms = √(3·R·T / M)",
+          "note": "Tăng nhiệt độ làm phân tử chuyển động nhanh hơn"
+        }
       ],
-      "content": "<h3>1. Thuyết động học phân tử</h3><p>Nhiệt độ tuyệt đối <strong>T</strong> của một khối khí lý tưởng là thước đo trực tiếp động năng tịnh tiến trung bình của các phân tử khí chuyển động hỗn loạn không ngừng: <code>E_đ = (3/2)·k_B·T</code>.</p><h3>2. Nguyên lý bảo toàn năng lượng trong quá trình nhiệt</h3><p>Độ biến thiên nội năng <code>ΔU</code> của một hệ nhiệt động bằng tổng nhiệt lượng hệ nhận được và công mà ngoại lực thực hiện lên hệ. Trong quá trình đẳng tích (<code>V = const</code>), công bằng 0 nên toàn bộ nhiệt lượng cung cấp chuyển hóa thành nội năng.</p>",
+      "content": "<h3>1. Thuyết động học phân tử</h3><p>Nhiệt độ tuyệt đối <strong>T</strong> của một khối khí lý tưởng là thước đo trực tiếp động năng tịnh tiến trung bình của các phân tử khí chuyển động hỗn loạn không ngừng: <code>E_đ = (3/2)·k_B·T</code>.</p><h3>2. Các đẳng quá trình trong xi-lanh 3D</h3><p>Trong mô phỏng Nhiệt học 3D, bạn có thể quan sát trực tiếp tốc độ va chạm của 42 phân tử khí và chiều cao piston thay đổi trong các quá trình Đẳng tích, Đẳng áp, Đẳng nhiệt và Đoạn nhiệt.</p>",
       "authorId": "u-gv-1",
       "status": "published",
       "updatedAt": "2026-11-22T10:15:00Z"
@@ -260,11 +360,23 @@
       "title": "Bài 4: Nguyên lý II Nhiệt động lực học & Chu trình Carnot",
       "summary": "Chiều diễn biến tự nhiên của quá trình nhiệt, khái niệm Entropy và giới hạn hiệu suất động cơ nhiệt.",
       "durationMin": 35,
-      "simId": "sim-fbd",
+      "simId": "sim-thermo-5",
       "formulas": [
-        { "name": "Hiệu suất động cơ nhiệt", "expression": "H = A' / Q₁ = 1 − (Q₂ / Q₁)", "note": "Q₁: nhiệt nhận nguồn nóng" },
-        { "name": "Hiệu suất Carnot", "expression": "H_max = 1 − (T₂ / T₁)", "note": "T₁, T₂ tính theo độ K" },
-        { "name": "Độ biến thiên Entropy", "expression": "ΔS = ∫ (δQ / T) ≥ 0", "note": "Với hệ cô lập" }
+        {
+          "name": "Hiệu suất động cơ nhiệt",
+          "expression": "H = A' / Q₁ = 1 − (Q₂ / Q₁)",
+          "note": "Q₁: nhiệt nhận nguồn nóng"
+        },
+        {
+          "name": "Hiệu suất Carnot",
+          "expression": "H_max = 1 − (T₂ / T₁)",
+          "note": "T₁, T₂ tính theo độ K"
+        },
+        {
+          "name": "Độ biến thiên Entropy",
+          "expression": "ΔS = ∫ (δQ / T) ≥ 0",
+          "note": "Với hệ cô lập"
+        }
       ],
       "content": "<h3>1. Giới hạn của động cơ nhiệt</h3><p>Không thể chế tạo một động cơ nhiệt hoạt động tuần hoàn có thể chuyển hóa hoàn toàn nhiệt lượng nhận từ một nguồn nóng thành công cơ học mà không tỏa ra một phần nhiệt cho nguồn lạnh.</p><h3>2. Chu trình Carnot lý tưởng</h3><p>Gồm hai quá trình đẳng nhiệt và hai quá trình đoạn nhiệt thuận nghịch xen kẽ nhau. Mọi động cơ nhiệt thực tế hoạt động giữa hai nguồn nhiệt <code>T₁</code> và <code>T₂</code> đều có hiệu suất nhỏ hơn hiệu suất Carnot <code>1 - T₂/T₁</code>.</p>",
       "authorId": "u-gv-1",
@@ -278,45 +390,129 @@
       "title": "Bài 5: Dòng điện không đổi, Định luật Ohm & Công suất mạch điện",
       "summary": "Quan sát chuyển động trôi của electron tự do, mối liên hệ U-I-R và độ sáng bóng đèn theo công suất tiêu thụ.",
       "durationMin": 40,
-      "simId": "sim-circuit",
+      "simId": "sim-elec-1",
       "formulas": [
-        { "name": "Định luật Ohm toàn mạch", "expression": "I = U / R_tđ", "note": "I (A), U (V), R (Ω)" },
-        { "name": "Công suất tiêu thụ trên đèn", "expression": "P = U_đèn · I = I² · R_đèn", "note": "Độ sáng tỉ lệ thuận với P" },
-        { "name": "Định luật Joule-Lenz", "expression": "Q = I² · R · t", "note": "Nhiệt lượng tỏa ra trên điện trở" }
+        {
+          "name": "Định luật Ohm toàn mạch",
+          "expression": "I = U / R_tđ",
+          "note": "I (A), U (V), R (Ω)"
+        },
+        {
+          "name": "Công suất tiêu thụ trên đèn",
+          "expression": "P = U_đèn · I = I² · R_đèn",
+          "note": "Độ sáng tỉ lệ thuận với P"
+        },
+        {
+          "name": "Định luật Joule-Lenz",
+          "expression": "Q = I² · R · t",
+          "note": "Nhiệt lượng tỏa ra trên điện trở"
+        }
       ],
-      "content": "<h3>1. Bản chất dòng điện trong kim loại</h3><p>Trong dây dẫn kim loại, hạt tải điện là các <strong>electron tự do</strong> mang điện tích âm. Khi đóng công tắc tạo hiệu điện thế <strong>U</strong> giữa hai cực nguồn, electron dịch chuyển có hướng từ cực âm sang cực dương — ngược với chiều dòng điện quy ước.</p><h3>2. Điều chỉnh độ sáng bóng đèn</h3><p>Trong mạch mắc nối tiếp biến trở <code>R</code> và bóng đèn <code>R_đèn</code>, cường độ dòng điện qua mạch là <code>I = U / (R + R_đèn)</code>. Khi giảm điện trở <code>R</code> hoặc tăng hiệu điện thế <code>U</code>, vận tốc trôi electron tăng và công suất <code>P = I²·R_đèn</code> tăng mạnh làm dây tóc đèn sáng rực hơn.</p>",
+      "content": "<h3>1. Bản chất dòng điện trong kim loại</h3><p>Trong dây dẫn kim loại, hạt tải điện là các <strong>electron tự do</strong> mang điện tích âm. Khi đóng công tắc tạo hiệu điện thế <strong>U</strong> giữa hai cực nguồn, electron dịch chuyển có hướng từ cực âm sang cực dương — ngược với chiều dòng điện quy ước.</p><h3>2. Điều chỉnh độ sáng bóng đèn</h3><p>Khi giảm biến trở <code>R</code> hoặc tăng hiệu điện thế <code>U</code>, vận tốc trôi electron tăng và công suất <code>P = I²·R_đèn</code> tăng mạnh làm dây tóc đèn sáng rực hơn.</p>",
       "authorId": "u-gv-2",
       "status": "published",
       "updatedAt": "2026-11-24T08:45:00Z"
     },
     {
+      "id": "l-mag-1",
+      "courseId": "c-phys105",
+      "topicId": "t-magnetism",
+      "title": "Bài 6: Từ trường Nam châm, Ống dây Solenoid & Quy tắc nắm tay phải",
+      "summary": "Khám phá đường sức từ khép kín, kim la bàn định hướng và từ trường đều bên trong ống dây mang dòng điện.",
+      "durationMin": 40,
+      "simId": "sim-mag-1",
+      "formulas": [
+        {
+          "name": "Cảm ứng từ trong Solenoid",
+          "expression": "B = μ₀ · (N / L) · I",
+          "note": "μ₀ = 4π × 10⁻⁷ T·m/A"
+        },
+        {
+          "name": "Từ thông qua tiết diện S",
+          "expression": "Φ = B · S · cos(α)",
+          "note": "Đơn vị Weber (Wb)"
+        },
+        {
+          "name": "Quy tắc nắm tay phải",
+          "expression": "4 ngón theo chiều I ⇒ Ngón cái chỉ chiều B⃗ (cực Bắc)",
+          "note": "Đảo chiều I làm đảo cực từ"
+        }
+      ],
+      "content": "<h3>1. Đường sức từ của Nam châm & La bàn</h3><p>Đường sức từ là các đường cong khép kín, bên ngoài nam châm đi ra từ cực Bắc (N, màu đỏ) và đi vào cực Nam (S, màu xanh). Mọi kim la bàn nhỏ đặt trong từ trường đều tự xoay sao cho cực Bắc của kim chỉ đúng hướng của vector cảm ứng từ <code>B⃗</code> tại điểm đó.</p><h3>2. Từ trường của Ống dây Solenoid</h3><p>Khi có dòng điện chạy qua cuộn dây hình trụ (Solenoid), bên trong lòng ống dây hình thành từ trường gần như đều với độ lớn tỷ lệ thuận với mật độ vòng dây <code>N/L</code> và cường độ dòng điện <code>I</code>.</p>",
+      "authorId": "u-gv-2",
+      "status": "published",
+      "updatedAt": "2026-11-26T09:30:00Z"
+    },
+    {
+      "id": "l-mag-2",
+      "courseId": "c-phys105",
+      "topicId": "t-magnetism",
+      "title": "Bài 7: Lực Lorentz & Quỹ đạo hạt mang điện trong từ trường",
+      "summary": "Tính lực Lorentz tác dụng lên electron/proton chuyển động, bán kính quỹ đạo tròn và xoắn ốc 3D.",
+      "durationMin": 45,
+      "simId": "sim-mag-3",
+      "formulas": [
+        {
+          "name": "Công thức Lực Lorentz",
+          "expression": "F⃗_L = q · (v⃗ × B⃗)  |  F_L = |q|·v·B·sin(α)",
+          "note": "Luôn vuông góc với v⃗ và B⃗"
+        },
+        {
+          "name": "Bán kính quỹ đạo tròn",
+          "expression": "R = (m · v_⊥) / (|q| · B)",
+          "note": "Tăng B làm quỹ đạo thu hẹp"
+        },
+        {
+          "name": "Tần số Cyclotron",
+          "expression": "ω = (|q| · B) / m",
+          "note": "Không phụ thuộc vào vận tốc"
+        }
+      ],
+      "content": "<h3>1. Đặc điểm của Lực Lorentz</h3><p>Vì lực Lorentz luôn vuông góc với vector vận tốc <code>v⃗</code> nên nó đóng vai trò là <strong>lực hướng tâm</strong> làm uốn cong quỹ đạo mà không làm thay đổi độ lớn vận tốc (không sinh công).</p><h3>2. Quỹ đạo tròn và Quỹ đạo xoắn ốc</h3><p>Nếu hạt bay vuông góc với đường sức từ, quỹ đạo là đường tròn đều. Nếu hạt bay hợp với từ trường một góc nghiêng khác 90°, hạt vừa quay tròn vừa tịnh tiến dọc theo đường sức tạo thành đường <strong>xoắn ốc 3D</strong> (nguyên lý bẫy từ trường và hiện tượng cực quang).</p>",
+      "authorId": "u-gv-2",
+      "status": "published",
+      "updatedAt": "2026-11-27T10:15:00Z"
+    },
+    {
       "id": "l-opt-1",
       "courseId": "c-phys104",
       "topicId": "t-optics",
-      "title": "Bài 6: Khúc xạ ánh sáng, Lăng kính & Hiện tượng tán sắc",
+      "title": "Bài 8: Khúc xạ ánh sáng, Lăng kính & Hiện tượng tán sắc",
       "summary": "Áp dụng định luật Snell qua hai mặt bên của lăng kính, khảo sát phản xạ toàn phần và phổ cầu vồng.",
       "durationMin": 45,
-      "simId": "sim-optics",
+      "simId": "sim-opt-1",
       "formulas": [
-        { "name": "Định luật khúc xạ Snell", "expression": "n₁ · sin(i₁) = n₂ · sin(r₁)", "note": "Tại mặt bên thứ nhất" },
-        { "name": "Hệ thức lăng kính", "expression": "r₁ + r₂ = A  |  D = i₁ + i₂ − A", "note": "A: góc chiết quang, D: góc lệch" },
-        { "name": "Công thức tán sắc Cauchy", "expression": "n(λ) = A_c + B_c / λ²", "note": "Ánh sáng tím bị lệch nhiều nhất" }
+        {
+          "name": "Định luật khúc xạ Snell",
+          "expression": "n₁ · sin(i₁) = n₂ · sin(r₁)",
+          "note": "Tại mặt bên thứ nhất"
+        },
+        {
+          "name": "Hệ thức lăng kính",
+          "expression": "r₁ + r₂ = A  |  D = i₁ + i₂ − A",
+          "note": "A: góc chiết quang, D: góc lệch"
+        },
+        {
+          "name": "Công thức tán sắc Cauchy",
+          "expression": "n(λ) = A_c + B_c / λ²",
+          "note": "Ánh sáng tím bị lệch nhiều nhất"
+        }
       ],
-      "content": "<h3>1. Đường đi của tia laser qua lăng kính</h3><p>Khi tia sáng chiếu vào mặt bên thứ nhất của lăng kính chiết suất <strong>n</strong> đặt trong không khí (<code>n₁ ≈ 1</code>), tia sáng bị khúc xạ lệch gần pháp tuyến, sau đó tiếp tục gặp mặt bên thứ hai dưới góc tới <code>r₂ = A - r₁</code>. Nếu <code>sin(r₂) > 1/n</code>, tia sáng xảy ra <strong>phản xạ toàn phần</strong> bên trong lăng kính.</p><h3>2. Tán sắc ánh sáng trắng</h3><p>Ánh sáng trắng là tập hợp vô số ánh sáng đơn sắc có bước sóng từ đỏ (~700nm) đến tím (~400nm). Do chiết suất thủy tinh lớn hơn với bước sóng ngắn, tia tím bị bẻ cong mạnh hơn tia đỏ, tạo nên dải quang phổ liên tục bảy sắc cầu vồng.</p>",
+      "content": "<h3>1. Đường đi của tia laser qua lăng kính</h3><p>Khi tia sáng chiếu vào mặt bên thứ nhất của lăng kính chiết suất <strong>n</strong>, tia sáng bị khúc xạ lệch gần pháp tuyến, sau đó gặp mặt bên thứ hai dưới góc tới <code>r₂ = A - r₁</code>. Nếu <code>sin(r₂) > 1/n</code>, tia sáng xảy ra <strong>phản xạ toàn phần</strong> bên trong lăng kính.</p><h3>2. Tán sắc ánh sáng trắng</h3><p>Do chiết suất thủy tinh lớn hơn với bước sóng ngắn, tia tím bị bẻ cong mạnh hơn tia đỏ, tạo nên dải quang phổ liên tục bảy sắc cầu vồng.</p>",
       "authorId": "u-gv-2",
       "status": "published",
-      "updatedAt": "2026-11-25T16:10:00Z"
+      "updatedAt": "2026-11-28T16:10:00Z"
     }
   ],
   "simulations": [
     {
-      "id": "sim-projectile",
+      "id": "sim-mech-1",
       "type": "projectile",
       "topicId": "t-mechanics",
-      "title": "Thí nghiệm 3D Ném xiên",
-      "description": "Khảo sát quỹ đạo parabol 3D, vector vận tốc tức thời, tầm bay xa và ảnh hưởng của trọng trường các hành tinh cùng lực cản không khí.",
+      "title": "VD 1: Ném xiên chuẩn trên Trái Đất (θ = 45°)",
+      "description": "Khảo sát tầm xa cực đại khi ném vật góc 45° trong trường trọng lực Trái Đất (g = 9.81 m/s² hướng thẳng xuống).",
       "difficulty": "Cơ bản",
-      "formulaText": "x = v₀cos(θ)t ; y = h₀ + v₀sin(θ)t − ½gt²",
+      "formulaText": "R = v₀²·sin(2θ)/g  |  g⃗ luôn hướng xuống (0, −g)",
       "defaultParams": {
         "v0": 22,
         "angle": 45,
@@ -329,17 +525,55 @@
       "status": "published"
     },
     {
-      "id": "sim-fbd",
+      "id": "sim-mech-2",
+      "type": "projectile",
+      "topicId": "t-mechanics",
+      "title": "VD 2: Ném vật trên Mặt Trăng (g = 1.62 m/s²)",
+      "description": "Trọng lực yếu gấp 6 lần Trái Đất (mũi tên đỏ ngắn lại) khiến vật bay xa và cao vượt trội trong chân không.",
+      "difficulty": "Cơ bản",
+      "formulaText": "g_Moon = 1.62 m/s² ≈ g_Earth / 6",
+      "defaultParams": {
+        "v0": 13,
+        "angle": 45,
+        "h0": 1,
+        "g": 1.62,
+        "drag": 0
+      },
+      "authorId": "u-gv-1",
+      "runsCount": 215,
+      "status": "published"
+    },
+    {
+      "id": "sim-mech-3",
+      "type": "projectile",
+      "topicId": "t-mechanics",
+      "title": "VD 3: Ném xiên có lực cản không khí mạnh",
+      "description": "Quan sát quỹ đạo parabol bị bóp méo bất đối xứng và tầm xa giảm mạnh khi hệ số cản không khí k = 0.035.",
+      "difficulty": "Trung bình",
+      "formulaText": "a⃗ = g⃗ − k·v·v⃗  (Quỹ đạo bất đối xứng)",
+      "defaultParams": {
+        "v0": 28,
+        "angle": 50,
+        "h0": 2,
+        "g": 9.81,
+        "drag": 0.035
+      },
+      "authorId": "u-gv-1",
+      "runsCount": 184,
+      "status": "published"
+    },
+    {
+      "id": "sim-mech-4",
       "type": "fbd",
       "topicId": "t-mechanics",
-      "title": "Biểu đồ lực 3D trên mặt phẳng nghiêng",
-      "description": "Phân tích trực quan 5 vector lực (P, Px, Py, N, Fms) trong không gian 3D và quan sát trạng thái cân bằng tĩnh hay trượt có gia tốc.",
+      "title": "VD 4: Biểu đồ lực 3D — Vật trượt trên dốc nghiêng",
+      "description": "Khi góc nghiêng α = 32° và ma sát μ = 0.22 (tan α > μ), hợp lực kéo Px thắng Fms làm vật trượt nhanh dần đều.",
       "difficulty": "Cơ bản",
-      "formulaText": "a = g(sin α − μ cos α) ; N = mg cos α",
+      "formulaText": "a = g(sin α − μ cos α) > 0",
       "defaultParams": {
-        "angle": 30,
-        "mass": 5,
-        "mu": 0.25,
+        "angle": 32,
+        "mass": 6,
+        "mu": 0.22,
         "g": 9.81,
         "showComponents": true
       },
@@ -348,13 +582,127 @@
       "status": "published"
     },
     {
-      "id": "sim-circuit",
+      "id": "sim-mech-5",
+      "type": "fbd",
+      "topicId": "t-mechanics",
+      "title": "VD 5: Biểu đồ lực 3D — Vật cân bằng tĩnh trên dốc nhám",
+      "description": "Khi dốc thoải α = 20° và ma sát lớn μ = 0.55 (tan α ≤ μ), ma sát nghỉ cân bằng đúng với Px giúp vật đứng yên.",
+      "difficulty": "Trung bình",
+      "formulaText": "tan(α) ≤ μ  ⇒  F_ms,nghỉ = P_x  (a = 0)",
+      "defaultParams": {
+        "angle": 20,
+        "mass": 8,
+        "mu": 0.55,
+        "g": 9.81,
+        "showComponents": true
+      },
+      "authorId": "u-gv-1",
+      "runsCount": 198,
+      "status": "published"
+    },
+    {
+      "id": "sim-thermo-1",
+      "type": "thermo",
+      "topicId": "t-thermo",
+      "title": "VD 1: Đun nóng khí Đẳng tích (V = 10 L, T = 500 K)",
+      "description": "Giữ cố định piston (V không đổi), tăng nhiệt độ T làm phân tử chuyển động nhanh hơn và cột áp suất tăng cao.",
+      "difficulty": "Cơ bản",
+      "formulaText": "p / T = const  (V = const, Đẳng tích)",
+      "defaultParams": {
+        "process": "isochoric",
+        "temperature": 500,
+        "volume": 10,
+        "moles": 1.5,
+        "coldTemp": 300
+      },
+      "authorId": "u-gv-1",
+      "runsCount": 264,
+      "status": "published"
+    },
+    {
+      "id": "sim-thermo-2",
+      "type": "thermo",
+      "topicId": "t-thermo",
+      "title": "VD 2: Giãn nở khí Đẳng áp sinh công (Định luật Charles)",
+      "description": "Ở áp suất không đổi, khi nung nóng tới 540 K, thể tích xi-lanh tự động giãn nở đẩy piston đi lên sinh công cơ học.",
+      "difficulty": "Cơ bản",
+      "formulaText": "V / T = const  |  A' = p · ΔV",
+      "defaultParams": {
+        "process": "isobaric",
+        "temperature": 540,
+        "volume": 15,
+        "moles": 1.5,
+        "coldTemp": 300
+      },
+      "authorId": "u-gv-1",
+      "runsCount": 212,
+      "status": "published"
+    },
+    {
+      "id": "sim-thermo-3",
+      "type": "thermo",
+      "topicId": "t-thermo",
+      "title": "VD 3: Nén khí Đẳng nhiệt — Định luật Boyle (V = 5 L)",
+      "description": "Giữ nhiệt độ không đổi ở 300 K và nén thể tích xuống còn 5 L, mật độ va chạm tăng gấp đôi làm áp suất tăng vọt.",
+      "difficulty": "Cơ bản",
+      "formulaText": "p₁ · V₁ = p₂ · V₂  (ΔU = 0)",
+      "defaultParams": {
+        "process": "isothermal",
+        "temperature": 300,
+        "volume": 5,
+        "moles": 1.5,
+        "coldTemp": 300
+      },
+      "authorId": "u-gv-1",
+      "runsCount": 195,
+      "status": "published"
+    },
+    {
+      "id": "sim-thermo-4",
+      "type": "thermo",
+      "topicId": "t-thermo",
+      "title": "VD 4: Làm lạnh sâu khí lý tưởng (T = 130 K)",
+      "description": "Hạ nhiệt độ xuống 130 K, các phân tử chuyển sang màu xanh lạnh, vận tốc v_rms giảm mạnh và áp suất hạ thấp.",
+      "difficulty": "Trung bình",
+      "formulaText": "v_rms = √(3RT/M)  |  E_đ = (3/2)k_B·T",
+      "defaultParams": {
+        "process": "adiabatic",
+        "temperature": 130,
+        "volume": 12,
+        "moles": 1.5,
+        "coldTemp": 130
+      },
+      "authorId": "u-gv-1",
+      "runsCount": 156,
+      "status": "published"
+    },
+    {
+      "id": "sim-thermo-5",
+      "type": "thermo",
+      "topicId": "t-thermo",
+      "title": "VD 5: Động cơ nhiệt Chu trình Carnot (600K – 300K)",
+      "description": "Piston thực hiện chu trình 4 kỳ giãn-nén tuần hoàn giữa nguồn nóng 600 K và nguồn lạnh 300 K đạt hiệu suất tối đa 50%.",
+      "difficulty": "Nâng cao",
+      "formulaText": "H_Carnot = 1 − T₂ / T₁ = 50%",
+      "defaultParams": {
+        "process": "carnot",
+        "temperature": 600,
+        "volume": 12,
+        "moles": 1.5,
+        "coldTemp": 300
+      },
+      "authorId": "u-gv-1",
+      "runsCount": 278,
+      "status": "published"
+    },
+    {
+      "id": "sim-elec-1",
       "type": "circuit",
       "topicId": "t-electric",
-      "title": "Mạch điện 3D & Dòng Electron",
-      "description": "Mô phỏng chuyển động trôi của các hạt electron tự do trong dây dẫn 3D, công tắc đóng/ngắt và cường độ sáng bóng đèn sợi đốt theo công suất P.",
-      "difficulty": "Trung bình",
-      "formulaText": "I = U / (R + R_đèn) ; P = I² · R_đèn",
+      "title": "VD 1: Mạch chiếu sáng chuẩn Định luật Ohm (12V, R = 8Ω)",
+      "description": "Quan sát tốc độ trôi của các hạt electron (màu cyan) chạy từ cực âm sang cực dương và bóng đèn sáng ổn định.",
+      "difficulty": "Cơ bản",
+      "formulaText": "I = U / (R + R_đèn)  |  P = I² · R_đèn",
       "defaultParams": {
         "voltage": 12,
         "resistance": 8,
@@ -367,13 +715,194 @@
       "status": "published"
     },
     {
-      "id": "sim-optics",
+      "id": "sim-elec-2",
+      "type": "circuit",
+      "topicId": "t-electric",
+      "title": "VD 2: Nguồn 24V & Điện trở nhỏ — Đèn sáng cực đại 100%",
+      "description": "Tăng áp nguồn lên 24V và giảm biến trở xuống 2Ω khiến dòng điện tăng vọt, công suất tỏa nhiệt và độ sáng đạt cực đại.",
+      "difficulty": "Cơ bản",
+      "formulaText": "I = 3.0 A  |  P_đèn = 54 W (Cực sáng)",
+      "defaultParams": {
+        "voltage": 24,
+        "resistance": 2,
+        "bulbResistance": 6,
+        "switchClosed": true,
+        "showConventional": false
+      },
+      "authorId": "u-gv-2",
+      "runsCount": 204,
+      "status": "published"
+    },
+    {
+      "id": "sim-elec-3",
+      "type": "circuit",
+      "topicId": "t-electric",
+      "title": "VD 3: Chiết áp Dimmer giảm sáng (R = 32Ω)",
+      "description": "Tăng điện trở nối tiếp lên 32Ω để hãm dòng điện, quan sát electron trôi chậm hẳn lại và dây tóc đèn chỉ đỏ nhẹ.",
+      "difficulty": "Cơ bản",
+      "formulaText": "R tăng ⇒ I giảm ⇒ P = I²R_đèn giảm bình phương",
+      "defaultParams": {
+        "voltage": 12,
+        "resistance": 32,
+        "bulbResistance": 6,
+        "switchClosed": true,
+        "showConventional": false
+      },
+      "authorId": "u-gv-2",
+      "runsCount": 168,
+      "status": "published"
+    },
+    {
+      "id": "sim-elec-4",
+      "type": "circuit",
+      "topicId": "t-electric",
+      "title": "VD 4: Mạch hở khi ngắt công tắc K (I = 0 A)",
+      "description": "Cần dao công tắc K bật mở lên, mạch bị ngắt nên các hạt electron đứng yên và bóng đèn tắt hoàn toàn.",
+      "difficulty": "Cơ bản",
+      "formulaText": "Mạch hở: I = 0 A  |  U_hở = U_nguồn",
+      "defaultParams": {
+        "voltage": 12,
+        "resistance": 8,
+        "bulbResistance": 6,
+        "switchClosed": false,
+        "showConventional": false
+      },
+      "authorId": "u-gv-2",
+      "runsCount": 142,
+      "status": "published"
+    },
+    {
+      "id": "sim-elec-5",
+      "type": "circuit",
+      "topicId": "t-electric",
+      "title": "VD 5: Chiều dòng điện quy ước (+ sang −) trong mạch kín",
+      "description": "Chuyển hiển thị sang chiều dòng điện quy ước (hạt vàng cam) đi từ cực dương (+) qua bóng đèn về cực âm (−).",
+      "difficulty": "Trung bình",
+      "formulaText": "Chiều I quy ước (+ → −) ngược chiều Electron (− → +)",
+      "defaultParams": {
+        "voltage": 15,
+        "resistance": 6,
+        "bulbResistance": 6,
+        "switchClosed": true,
+        "showConventional": true
+      },
+      "authorId": "u-gv-2",
+      "runsCount": 189,
+      "status": "published"
+    },
+    {
+      "id": "sim-mag-1",
+      "type": "magnetism",
+      "topicId": "t-magnetism",
+      "title": "VD 1: Từ trường Nam châm thẳng & 12 Kim la bàn 3D",
+      "description": "Quan sát các vòng đường sức từ khép kín đi ra từ cực Bắc (Đỏ) vào cực Nam (Xanh) và 12 kim la bàn tự xoay theo tiếp tuyến.",
+      "difficulty": "Cơ bản",
+      "formulaText": "Đường sức từ: Ra Bắc (N) → Vào Nam (S)",
+      "defaultParams": {
+        "mode": "bar",
+        "fieldB": 1.2,
+        "currentI": 8,
+        "turnsN": 12,
+        "chargeQ": -1,
+        "speedV": 6,
+        "pitchAngle": 0
+      },
+      "authorId": "u-gv-2",
+      "runsCount": 245,
+      "status": "published"
+    },
+    {
+      "id": "sim-mag-2",
+      "type": "magnetism",
+      "topicId": "t-magnetism",
+      "title": "VD 2: Ống dây Solenoid tạo từ trường (I = +8 A)",
+      "description": "Dòng điện chạy qua 12 vòng dây đồng tạo từ trường giống hệt nam châm thẳng; áp dụng quy tắc nắm tay phải xác định cực Bắc.",
+      "difficulty": "Cơ bản",
+      "formulaText": "B = μ₀ · (N / L) · I",
+      "defaultParams": {
+        "mode": "solenoid",
+        "fieldB": 1.2,
+        "currentI": 8,
+        "turnsN": 12,
+        "chargeQ": -1,
+        "speedV": 6,
+        "pitchAngle": 0
+      },
+      "authorId": "u-gv-2",
+      "runsCount": 198,
+      "status": "published"
+    },
+    {
+      "id": "sim-mag-3",
+      "type": "magnetism",
+      "topicId": "t-magnetism",
+      "title": "VD 3: Lực Lorentz uốn cong Electron thành quỹ đạo tròn",
+      "description": "Electron (q < 0) bay vuông góc vào vùng từ trường đều B⃗ hướng lên (+Y), chịu lực Lorentz (xanh lá) luôn hướng vào tâm.",
+      "difficulty": "Trung bình",
+      "formulaText": "F⃗_L = q·(v⃗ × B⃗)  |  R = m·v / (|q|·B)",
+      "defaultParams": {
+        "mode": "lorentz",
+        "fieldB": 1.4,
+        "currentI": 8,
+        "turnsN": 12,
+        "chargeQ": -1,
+        "speedV": 6,
+        "pitchAngle": 0
+      },
+      "authorId": "u-gv-2",
+      "runsCount": 276,
+      "status": "published"
+    },
+    {
+      "id": "sim-mag-4",
+      "type": "magnetism",
+      "topicId": "t-magnetism",
+      "title": "VD 4: Quỹ đạo xoắn ốc 3D của Proton trong bẫy từ trường",
+      "description": "Proton (q > 0) bay vào từ trường với góc nâng 35° vừa quay tròn ngược chiều electron vừa tịnh tiến theo trục từ trường.",
+      "difficulty": "Nâng cao",
+      "formulaText": "v_⊥ = v·cos(α)  |  v_∥ = v·sin(α) ⇒ Xoắn ốc 3D",
+      "defaultParams": {
+        "mode": "lorentz",
+        "fieldB": 1.6,
+        "currentI": 8,
+        "turnsN": 12,
+        "chargeQ": 1,
+        "speedV": 7,
+        "pitchAngle": 35
+      },
+      "authorId": "u-gv-2",
+      "runsCount": 221,
+      "status": "published"
+    },
+    {
+      "id": "sim-mag-5",
+      "type": "magnetism",
+      "topicId": "t-magnetism",
+      "title": "VD 5: Đảo chiều dòng điện Solenoid (I = −10 A) — La bàn quay 180°",
+      "description": "Đổi chiều dòng điện qua ống dây 16 vòng sang âm (−10 A), toàn bộ cực từ và 12 kim la bàn lập tức đảo ngược hướng.",
+      "difficulty": "Trung bình",
+      "formulaText": "Đảo chiều I ⇒ Đảo chiều B⃗ (Cực N ↔ Cực S)",
+      "defaultParams": {
+        "mode": "solenoid",
+        "fieldB": 1.5,
+        "currentI": -10,
+        "turnsN": 16,
+        "chargeQ": -1,
+        "speedV": 6,
+        "pitchAngle": 0
+      },
+      "authorId": "u-gv-2",
+      "runsCount": 164,
+      "status": "published"
+    },
+    {
+      "id": "sim-opt-1",
       "type": "optics",
       "topicId": "t-optics",
-      "title": "Quang học 3D: Lăng kính & Tia Laser",
-      "description": "Chiếu tia laser đơn sắc đổi bước sóng hoặc chùm sáng trắng qua lăng kính thủy tinh 3D để đo góc khúc xạ Snell, phản xạ toàn phần và tán sắc.",
-      "difficulty": "Trung bình",
-      "formulaText": "n₁ sin(i₁) = n₂ sin(r₁) ; D = i₁ + i₂ − A",
+      "title": "VD 1: Tia Laser Xanh lục (532nm) qua Lăng kính Crown",
+      "description": "Kiểm chứng định luật Snell và đo góc lệch D khi chiếu tia laser đơn sắc qua lăng kính thủy tinh Crown (n = 1.52).",
+      "difficulty": "Cơ bản",
+      "formulaText": "n₁ sin(i₁) = n₂ sin(r₁)  |  D = i₁ + i₂ − A",
       "defaultParams": {
         "incidence": 42,
         "ior": 1.52,
@@ -386,32 +915,13 @@
       "status": "published"
     },
     {
-      "id": "sim-projectile-moon",
-      "type": "projectile",
-      "topicId": "t-mechanics",
-      "title": "Kịch bản: Ném vật trên Mặt Trăng (g = 1.62 m/s²)",
-      "description": "So sánh tầm bay xa cực lớn trong môi trường trọng lực yếu và chân không tuyệt đối trên bề mặt Mặt Trăng.",
-      "difficulty": "Nâng cao",
-      "formulaText": "g_Moon = 1.62 m/s² ≈ g_Earth / 6",
-      "defaultParams": {
-        "v0": 14,
-        "angle": 45,
-        "h0": 1,
-        "g": 1.62,
-        "drag": 0
-      },
-      "authorId": "u-gv-1",
-      "runsCount": 142,
-      "status": "published"
-    },
-    {
-      "id": "sim-optics-rainbow",
+      "id": "sim-opt-2",
       "type": "optics",
       "topicId": "t-optics",
-      "title": "Kịch bản: Tán sắc ánh sáng trắng qua thủy tinh Flint",
-      "description": "Khảo sát sự tách chùm sáng trắng thành quang phổ 7 màu liên tục với lăng kính chiết suất cao n = 1.66.",
-      "difficulty": "Nâng cao",
-      "formulaText": "n(λ) = A + B/λ² (Thủy tinh Flint)",
+      "title": "VD 2: Tán sắc ánh sáng trắng 7 màu qua Thủy tinh Flint",
+      "description": "Chiếu chùm sáng trắng qua lăng kính Flint (n = 1.66) để tách thành 7 tia màu cầu vồng trên màn hứng quang phổ.",
+      "difficulty": "Trung bình",
+      "formulaText": "n(λ) = A_c + B_c / λ²  (n_tím > n_đỏ)",
       "defaultParams": {
         "incidence": 48,
         "ior": 1.66,
@@ -420,7 +930,64 @@
         "whiteLight": true
       },
       "authorId": "u-gv-2",
-      "runsCount": 195,
+      "runsCount": 310,
+      "status": "published"
+    },
+    {
+      "id": "sim-opt-3",
+      "type": "optics",
+      "topicId": "t-optics",
+      "title": "VD 3: Phản xạ toàn phần trong Lăng kính Kim cương (n = 2.42)",
+      "description": "Chiết suất rất cao (n = 2.42) làm góc giới hạn i_gh ≈ 24.4°, tia sáng bị phản xạ toàn phần bên trong lăng kính.",
+      "difficulty": "Nâng cao",
+      "formulaText": "sin(i_gh) = 1 / n  (Với n = 2.42 ⇒ i_gh ≈ 24.4°)",
+      "defaultParams": {
+        "incidence": 30,
+        "ior": 2.42,
+        "apexAngle": 60,
+        "wavelength": 488,
+        "whiteLight": false
+      },
+      "authorId": "u-gv-2",
+      "runsCount": 234,
+      "status": "published"
+    },
+    {
+      "id": "sim-opt-4",
+      "type": "optics",
+      "topicId": "t-optics",
+      "title": "VD 4: Tia Laser Đỏ (660nm) qua Lăng kính Nước (n = 1.33)",
+      "description": "Chiết suất nhỏ (n = 1.33) và bước sóng dài 660 nm giúp góc lệch D nhỏ hơn đáng kể so với thủy tinh.",
+      "difficulty": "Cơ bản",
+      "formulaText": "n_nước = 1.33  |  λ_đỏ = 660 nm",
+      "defaultParams": {
+        "incidence": 40,
+        "ior": 1.33,
+        "apexAngle": 55,
+        "wavelength": 660,
+        "whiteLight": false
+      },
+      "authorId": "u-gv-2",
+      "runsCount": 148,
+      "status": "published"
+    },
+    {
+      "id": "sim-opt-5",
+      "type": "optics",
+      "topicId": "t-optics",
+      "title": "VD 5: Tia Laser Tím (410nm) góc chiết quang lớn A = 70°",
+      "description": "Kết hợp bước sóng ngắn nhất vùng khả kiến (410 nm) và góc đỉnh A = 70° tạo góc lệch cực lớn về đáy lăng kính.",
+      "difficulty": "Trung bình",
+      "formulaText": "r₁ + r₂ = A = 70°  |  λ_tím = 410 nm",
+      "defaultParams": {
+        "incidence": 52,
+        "ior": 1.56,
+        "apexAngle": 70,
+        "wavelength": 410,
+        "whiteLight": false
+      },
+      "authorId": "u-gv-2",
+      "runsCount": 172,
       "status": "published"
     }
   ],
@@ -444,10 +1011,10 @@
     {
       "id": "fc-3",
       "topicId": "t-mechanics",
-      "front": "Phát biểu định luật II Newton dưới dạng động lượng?",
-      "back": "Tốc độ biến thiên động lượng của một vật theo thời gian bằng hợp lực tác dụng lên vật đó.",
-      "formula": "F⃗ = dp⃗ / dt = m·a⃗",
-      "hint": "Liên hệ giữa p = mv và lực F"
+      "front": "Vector gia tốc trọng trường g⃗ trong chuyển động ném xiên luôn có hướng như thế nào?",
+      "back": "Luôn hướng thẳng đứng từ trên xuống dưới (theo phương của trọng lực P⃗ = m·g⃗), bất kể vật đang bay lên hay rơi xuống.",
+      "formula": "a⃗ = g⃗ = (0, −g)",
+      "hint": "Trọng lực Trái Đất hút về tâm"
     },
     {
       "id": "fc-4",
@@ -552,6 +1119,38 @@
       "back": "Góc lệch bằng tổng góc tới và góc ló trừ đi góc chiết quang A của lăng kính.",
       "formula": "D = i₁ + i₂ − A",
       "hint": "Với r₁ + r₂ = A"
+    },
+    {
+      "id": "fc-17",
+      "topicId": "t-magnetism",
+      "front": "Bên ngoài một thanh nam châm thẳng, đường sức từ có chiều như thế nào?",
+      "back": "Các đường sức từ là đường cong khép kín, bên ngoài nam châm đi ra từ cực Bắc (N) và đi vào cực Nam (S).",
+      "formula": "Ra Bắc (N) → Vào Nam (S)",
+      "hint": "Kim la bàn chỉ đúng hướng đường sức"
+    },
+    {
+      "id": "fc-18",
+      "topicId": "t-magnetism",
+      "front": "Công thức tính độ lớn cảm ứng từ bên trong lòng ống dây Solenoid dài L có N vòng dây?",
+      "back": "Cảm ứng từ tỉ lệ thuận với mật độ vòng dây (N/L) và cường độ dòng điện I chạy qua ống dây.",
+      "formula": "B = μ₀ · (N / L) · I",
+      "hint": "μ₀ = 4π × 10⁻⁷ T·m/A"
+    },
+    {
+      "id": "fc-19",
+      "topicId": "t-magnetism",
+      "front": "Lực Lorentz tác dụng lên hạt điện tích q chuyển động với vận tốc v⃗ trong từ trường B⃗ có sinh công không?",
+      "back": "Không! Lực Lorentz luôn vuông góc với vector vận tốc v⃗ nên công suất tức thời bằng 0, chỉ làm đổi hướng chuyển động.",
+      "formula": "F⃗_L = q(v⃗ × B⃗) ⊥ v⃗  ⇒  A = 0",
+      "hint": "Đóng vai trò lực hướng tâm"
+    },
+    {
+      "id": "fc-20",
+      "topicId": "t-magnetism",
+      "front": "Bán kính quỹ đạo tròn của hạt mang điện bay vuông góc vào từ trường đều B phụ thuộc thế nào vào B?",
+      "back": "Bán kính R tỷ lệ nghịch với độ lớn cảm ứng từ B và điện tích |q|, tỷ lệ thuận với động lượng m·v.",
+      "formula": "R = (m · v) / (|q| · B)",
+      "hint": "Tăng từ trường B thì vòng quay thu nhỏ lại"
     }
   ],
   "questions": [
@@ -559,7 +1158,12 @@
       "id": "q-1",
       "topicId": "t-mechanics",
       "question": "Một vật được ném xiên từ mặt đất với vận tốc v₀ = 20 m/s ở góc 45°. Lấy g = 10 m/s², bỏ qua sức cản không khí. Tầm bay xa của vật là bao nhiêu?",
-      "options": ["20 m", "40 m", "45 m", "80 m"],
+      "options": [
+        "20 m",
+        "40 m",
+        "45 m",
+        "80 m"
+      ],
       "correctIndex": 1,
       "explanation": "Áp dụng R = (v₀² · sin(2θ)) / g = (400 · sin 90°) / 10 = 40 m.",
       "difficulty": "Cơ bản"
@@ -582,7 +1186,12 @@
       "id": "q-3",
       "topicId": "t-mechanics",
       "question": "Đặt vật khối lượng m = 2 kg lên mặt phẳng nghiêng góc 30° không ma sát (g = 10 m/s²). Gia tốc trượt của vật xuống dốc là:",
-      "options": ["2.5 m/s²", "5.0 m/s²", "8.66 m/s²", "10.0 m/s²"],
+      "options": [
+        "2.5 m/s²",
+        "5.0 m/s²",
+        "8.66 m/s²",
+        "10.0 m/s²"
+      ],
       "correctIndex": 1,
       "explanation": "Không có ma sát (μ = 0) nên a = g · sin(30°) = 10 · 0.5 = 5.0 m/s².",
       "difficulty": "Cơ bản"
@@ -591,7 +1200,12 @@
       "id": "q-4",
       "topicId": "t-mechanics",
       "question": "Một khối gỗ đặt trên mặt phẳng nghiêng có góc nghiêng α = 45°. Để khối gỗ đứng yên không trượt, hệ số ma sát nghỉ μ phải thỏa mãn:",
-      "options": ["μ ≥ 0.5", "μ ≥ 0.707", "μ ≥ 1.0", "μ < 1.0"],
+      "options": [
+        "μ ≥ 0.5",
+        "μ ≥ 0.707",
+        "μ ≥ 1.0",
+        "μ < 1.0"
+      ],
       "correctIndex": 2,
       "explanation": "Điều kiện đứng yên: tan(α) ≤ μ. Với α = 45°, tan(45°) = 1 nên cần μ ≥ 1.0.",
       "difficulty": "Trung bình"
@@ -600,7 +1214,12 @@
       "id": "q-5",
       "topicId": "t-thermo",
       "question": "Một động cơ nhiệt lý tưởng hoạt động theo chu trình Carnot giữa nguồn nóng 600 K và nguồn lạnh 300 K. Hiệu suất cực đại của động cơ là:",
-      "options": ["25%", "50%", "66.7%", "75%"],
+      "options": [
+        "25%",
+        "50%",
+        "66.7%",
+        "75%"
+      ],
       "correctIndex": 1,
       "explanation": "H = 1 − T₂ / T₁ = 1 − 300 / 600 = 0.5 = 50%.",
       "difficulty": "Cơ bản"
@@ -609,7 +1228,12 @@
       "id": "q-6",
       "topicId": "t-thermo",
       "question": "Trong quá trình đẳng tích (V = const) của một khối khí lý tưởng, nếu truyền cho khí nhiệt lượng Q = 500 J thì độ biến thiên nội năng ΔU bằng:",
-      "options": ["0 J", "250 J", "500 J", "-500 J"],
+      "options": [
+        "0 J",
+        "250 J",
+        "500 J",
+        "-500 J"
+      ],
       "correctIndex": 2,
       "explanation": "Quá trình đẳng tích không sinh công (A = 0). Theo Nguyên lý I: ΔU = Q = 500 J.",
       "difficulty": "Cơ bản"
@@ -618,7 +1242,12 @@
       "id": "q-7",
       "topicId": "t-thermo",
       "question": "Nếu tăng nhiệt độ tuyệt đối của một khối khí lý tưởng trong bình kín lên 2 lần thì áp suất của khí sẽ:",
-      "options": ["Giảm 2 lần", "Không đổi", "Tăng 2 lần", "Tăng 4 lần"],
+      "options": [
+        "Giảm 2 lần",
+        "Không đổi",
+        "Tăng 2 lần",
+        "Tăng 4 lần"
+      ],
       "correctIndex": 2,
       "explanation": "Từ pV = nRT, khi V và n không đổi thì áp suất p tỉ lệ thuận với nhiệt độ tuyệt đối T.",
       "difficulty": "Cơ bản"
@@ -627,7 +1256,12 @@
       "id": "q-8",
       "topicId": "t-thermo",
       "question": "Động năng tịnh tiến trung bình của phân tử khí lý tưởng phụ thuộc trực tiếp vào đại lượng nào?",
-      "options": ["Áp suất khí", "Thể tích bình chứa", "Nhiệt độ tuyệt đối T", "Khối lượng mol phân tử"],
+      "options": [
+        "Áp suất khí",
+        "Thể tích bình chứa",
+        "Nhiệt độ tuyệt đối T",
+        "Khối lượng mol phân tử"
+      ],
       "correctIndex": 2,
       "explanation": "Theo thuyết động học phân tử: E_đ = (3/2)·k_B·T, chỉ phụ thuộc vào nhiệt độ tuyệt đối T.",
       "difficulty": "Trung bình"
@@ -636,7 +1270,12 @@
       "id": "q-9",
       "topicId": "t-electric",
       "question": "Mạch điện nối tiếp gồm nguồn U = 12 V, biến trở R = 4 Ω và bóng đèn R_đèn = 8 Ω. Cường độ dòng điện qua đèn là:",
-      "options": ["0.5 A", "1.0 A", "1.5 A", "3.0 A"],
+      "options": [
+        "0.5 A",
+        "1.0 A",
+        "1.5 A",
+        "3.0 A"
+      ],
       "correctIndex": 1,
       "explanation": "R_tđ = 4 + 8 = 12 Ω ⇒ I = U / R_tđ = 12 / 12 = 1.0 A.",
       "difficulty": "Cơ bản"
@@ -645,7 +1284,12 @@
       "id": "q-10",
       "topicId": "t-electric",
       "question": "Với mạch điện ở câu trên (I = 1.0 A, R_đèn = 8 Ω), công suất tiêu thụ trên bóng đèn là bao nhiêu?",
-      "options": ["4 W", "8 W", "12 W", "16 W"],
+      "options": [
+        "4 W",
+        "8 W",
+        "12 W",
+        "16 W"
+      ],
       "correctIndex": 1,
       "explanation": "Công suất trên đèn: P = I² · R_đèn = 1² · 8 = 8 W.",
       "difficulty": "Cơ bản"
@@ -682,7 +1326,12 @@
       "id": "q-13",
       "topicId": "t-optics",
       "question": "Chiếu tia sáng từ không khí (n₁ = 1) vào thủy tinh (n₂ = 1.5) với góc tới i = 30°. Giá trị sin(r) của góc khúc xạ là:",
-      "options": ["0.333", "0.500", "0.750", "0.866"],
+      "options": [
+        "0.333",
+        "0.500",
+        "0.750",
+        "0.866"
+      ],
       "correctIndex": 0,
       "explanation": "Theo định luật Snell: sin(r) = (n₁ / n₂)·sin(i) = (1 / 1.5)·0.5 ≈ 0.333.",
       "difficulty": "Cơ bản"
@@ -705,7 +1354,12 @@
       "id": "q-15",
       "topicId": "t-optics",
       "question": "Góc giới hạn phản xạ toàn phần khi ánh sáng truyền từ môi trường có chiết suất n = 2 ra không khí (n₀ = 1) là:",
-      "options": ["30°", "45°", "60°", "90°"],
+      "options": [
+        "30°",
+        "45°",
+        "60°",
+        "90°"
+      ],
       "correctIndex": 0,
       "explanation": "sin(i_gh) = n₀ / n = 1 / 2 = 0.5 ⇒ i_gh = 30°.",
       "difficulty": "Trung bình"
@@ -723,6 +1377,62 @@
       "correctIndex": 2,
       "explanation": "Bước sóng càng ngắn thì chiết suất n càng lớn, nên tia tím (420 nm) bị bẻ lệch về phía đáy lăng kính mạnh hơn tia đỏ.",
       "difficulty": "Cơ bản"
+    },
+    {
+      "id": "q-17",
+      "topicId": "t-magnetism",
+      "question": "Một ống dây Solenoid có dòng điện I chạy qua. Nếu đảo ngược chiều dòng điện I trong ống dây thì hiện tượng gì xảy ra?",
+      "options": [
+        "Từ trường biến mất hoàn toàn",
+        "Cực Bắc và cực Nam của ống dây hoán đổi cho nhau, kim la bàn quay 180°",
+        "Độ lớn cảm ứng từ tăng gấp đôi",
+        "Kim la bàn không thay đổi hướng"
+      ],
+      "correctIndex": 1,
+      "explanation": "Theo quy tắc nắm tay phải, đảo chiều dòng điện I làm vector cảm ứng từ B⃗ đảo ngược 180°, hoán đổi hai cực Bắc–Nam.",
+      "difficulty": "Cơ bản"
+    },
+    {
+      "id": "q-18",
+      "topicId": "t-magnetism",
+      "question": "Hạt electron bay vuông góc vào một từ trường đều có cảm ứng từ B. Nếu tăng B lên gấp 2 lần (giữ nguyên vận tốc v), bán kính quỹ đạo tròn R sẽ:",
+      "options": [
+        "Tăng 2 lần",
+        "Không đổi",
+        "Giảm đi 2 lần",
+        "Giảm đi 4 lần"
+      ],
+      "correctIndex": 2,
+      "explanation": "Theo R = m·v / (|q|·B), bán kính R tỷ lệ nghịch với cảm ứng từ B nên khi B tăng 2 lần thì R giảm 2 lần.",
+      "difficulty": "Cơ bản"
+    },
+    {
+      "id": "q-19",
+      "topicId": "t-magnetism",
+      "question": "Khi hạt proton bay vào từ trường đều B⃗ theo một góc nghiêng α (0° < α < 90°) so với đường sức từ, quỹ đạo của hạt có dạng:",
+      "options": [
+        "Đường thẳng",
+        "Đường tròn phẳng",
+        "Đường parabol",
+        "Đường xoắn ốc 3D (Helix)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Thành phần v_⊥ gây chuyển động tròn đều kết hợp với thành phần v_∥ tịnh tiến dọc theo B⃗ tạo nên quỹ đạo xoắn ốc 3D.",
+      "difficulty": "Trung bình"
+    },
+    {
+      "id": "q-20",
+      "topicId": "t-magnetism",
+      "question": "Đơn vị đo cảm ứng từ B trong hệ SI là gì?",
+      "options": [
+        "Weber (Wb)",
+        "Tesla (T)",
+        "Henry (H)",
+        "Ampe (A)"
+      ],
+      "correctIndex": 1,
+      "explanation": "Trong hệ đo lường quốc tế SI, cảm ứng từ B có đơn vị là Tesla (T), còn Weber là đơn vị từ thông.",
+      "difficulty": "Cơ bản"
     }
   ],
   "assignments": [
@@ -735,7 +1445,12 @@
       "durationMinutes": 15,
       "dueDate": "2026-12-20",
       "maxScore": 10,
-      "questionIds": ["q-1", "q-2", "q-3", "q-4"],
+      "questionIds": [
+        "q-1",
+        "q-2",
+        "q-3",
+        "q-4"
+      ],
       "description": "Đánh giá hiểu biết về quỹ đạo ném xiên và phân tích lực trên mặt phẳng nghiêng.",
       "status": "open"
     },
@@ -748,21 +1463,53 @@
       "durationMinutes": 15,
       "dueDate": "2026-12-25",
       "maxScore": 10,
-      "questionIds": ["q-9", "q-10", "q-11", "q-12"],
+      "questionIds": [
+        "q-9",
+        "q-10",
+        "q-11",
+        "q-12"
+      ],
       "description": "Bài kiểm tra kết hợp thí nghiệm mô phỏng Mạch điện 3D.",
       "status": "open"
     },
     {
+      "id": "asg-5",
+      "title": "Bài tập Chương 4: Từ trường & Lực Lorentz 3D",
+      "courseId": "c-phys105",
+      "topicId": "t-magnetism",
+      "teacherId": "u-gv-2",
+      "durationMinutes": 15,
+      "dueDate": "2026-12-28",
+      "maxScore": 10,
+      "questionIds": [
+        "q-17",
+        "q-18",
+        "q-19",
+        "q-20"
+      ],
+      "description": "Kiểm tra quy tắc nắm tay phải, ống dây Solenoid và quỹ đạo hạt mang điện trong từ trường.",
+      "status": "open"
+    },
+    {
       "id": "asg-3",
-      "title": "Đề thi Tổng hợp: Cơ – Nhiệt – Điện – Quang",
+      "title": "Đề thi Tổng hợp: Cơ – Nhiệt – Điện – Từ – Quang",
       "courseId": "c-phys104",
       "topicId": "t-optics",
       "teacherId": "u-gv-2",
       "durationMinutes": 25,
       "dueDate": "2026-12-30",
       "maxScore": 10,
-      "questionIds": ["q-1", "q-5", "q-6", "q-9", "q-13", "q-14", "q-15", "q-16"],
-      "description": "Bài đánh giá năng lực tổng hợp cuối kỳ trên cả 4 học phần Vật lý đại cương.",
+      "questionIds": [
+        "q-1",
+        "q-5",
+        "q-6",
+        "q-9",
+        "q-13",
+        "q-15",
+        "q-17",
+        "q-18"
+      ],
+      "description": "Bài đánh giá năng lực tổng hợp cuối kỳ trên cả 5 học phần Vật lý đại cương.",
       "status": "open"
     },
     {
@@ -774,7 +1521,12 @@
       "durationMinutes": 15,
       "dueDate": "2026-11-15",
       "maxScore": 10,
-      "questionIds": ["q-5", "q-6", "q-7", "q-8"],
+      "questionIds": [
+        "q-5",
+        "q-6",
+        "q-7",
+        "q-8"
+      ],
       "description": "Đợt kiểm tra giữa kỳ về khí lý tưởng và chu trình Carnot.",
       "status": "closed"
     }
@@ -788,7 +1540,9 @@
       "correctCount": 4,
       "totalQuestions": 4,
       "timeSpentSec": 340,
-      "submittedAt": "2026-11-26T14:20:00Z"
+      "submittedAt": "2026-11-26T14:20:00Z",
+      "status": "graded",
+      "feedback": "Rất xuất sắc! Nắm vững công thức tầm xa và phân tích lực."
     },
     {
       "id": "sub-2",
@@ -798,7 +1552,9 @@
       "correctCount": 3,
       "totalQuestions": 4,
       "timeSpentSec": 410,
-      "submittedAt": "2026-11-28T09:15:00Z"
+      "submittedAt": "2026-11-28T09:15:00Z",
+      "status": "graded",
+      "feedback": "Tốt, cần xem kỹ lại câu phân biệt chiều electron và dòng quy ước."
     },
     {
       "id": "sub-3",
@@ -808,7 +1564,9 @@
       "correctCount": 3,
       "totalQuestions": 4,
       "timeSpentSec": 520,
-      "submittedAt": "2026-11-14T16:40:00Z"
+      "submittedAt": "2026-11-14T16:40:00Z",
+      "status": "graded",
+      "feedback": "Làm tốt phần chu trình Carnot, chú ý đơn vị Kelvin."
     },
     {
       "id": "sub-4",
@@ -818,7 +1576,9 @@
       "correctCount": 3,
       "totalQuestions": 4,
       "timeSpentSec": 480,
-      "submittedAt": "2026-11-26T15:10:00Z"
+      "submittedAt": "2026-11-26T15:10:00Z",
+      "status": "graded",
+      "feedback": "Khá tốt, ôn lại điều kiện trượt tan(α) > μ."
     },
     {
       "id": "sub-5",
@@ -828,7 +1588,9 @@
       "correctCount": 4,
       "totalQuestions": 4,
       "timeSpentSec": 395,
-      "submittedAt": "2026-11-28T10:30:00Z"
+      "submittedAt": "2026-11-28T10:30:00Z",
+      "status": "graded",
+      "feedback": "Hoàn hảo 10/10! Vận dụng định luật Ohm rất chắc."
     },
     {
       "id": "sub-6",
@@ -838,7 +1600,9 @@
       "correctCount": 7,
       "totalQuestions": 8,
       "timeSpentSec": 890,
-      "submittedAt": "2026-11-29T19:05:00Z"
+      "submittedAt": "2026-11-29T19:05:00Z",
+      "status": "graded",
+      "feedback": "Kết quả tổng hợp rất ấn tượng, đạt chuẩn đầu ra."
     },
     {
       "id": "sub-7",
@@ -848,7 +1612,9 @@
       "correctCount": 2,
       "totalQuestions": 4,
       "timeSpentSec": 610,
-      "submittedAt": "2026-11-27T11:25:00Z"
+      "submittedAt": "2026-11-27T11:25:00Z",
+      "status": "pending",
+      "feedback": ""
     },
     {
       "id": "sub-8",
@@ -858,21 +1624,145 @@
       "correctCount": 3,
       "totalQuestions": 4,
       "timeSpentSec": 450,
-      "submittedAt": "2026-11-29T08:40:00Z"
+      "submittedAt": "2026-11-29T08:40:00Z",
+      "status": "pending",
+      "feedback": ""
     }
   ],
   "progress": [
-    { "id": "pr-1", "userId": "u-sv-1", "lessonId": "l-mech-1", "completed": true, "completedAt": "2026-11-25T10:00:00Z", "notes": "Đã thử nghiệm góc 45° cho tầm xa lớn nhất." },
-    { "id": "pr-2", "userId": "u-sv-1", "lessonId": "l-mech-2", "completed": true, "completedAt": "2026-11-26T13:30:00Z", "notes": "Chú ý tan(α) > μ mới trượt." },
-    { "id": "pr-3", "userId": "u-sv-1", "lessonId": "l-elec-1", "completed": true, "completedAt": "2026-11-28T08:50:00Z", "notes": "Electron chạy ngược chiều dòng quy ước." },
-    { "id": "pr-4", "userId": "u-sv-2", "lessonId": "l-mech-1", "completed": true, "completedAt": "2026-11-25T11:15:00Z", "notes": "" },
-    { "id": "pr-5", "userId": "u-sv-2", "lessonId": "l-elec-1", "completed": true, "completedAt": "2026-11-27T14:00:00Z", "notes": "" },
-    { "id": "pr-6", "userId": "u-sv-2", "lessonId": "l-opt-1", "completed": true, "completedAt": "2026-11-29T18:20:00Z", "notes": "" }
+    {
+      "id": "pr-1",
+      "userId": "u-sv-1",
+      "lessonId": "l-mech-1",
+      "completed": true,
+      "completedAt": "2026-11-25T10:00:00Z",
+      "notes": "Đã thử nghiệm góc 45° cho tầm xa lớn nhất."
+    },
+    {
+      "id": "pr-2",
+      "userId": "u-sv-1",
+      "lessonId": "l-mech-2",
+      "completed": true,
+      "completedAt": "2026-11-26T13:30:00Z",
+      "notes": "Chú ý tan(α) > μ mới trượt."
+    },
+    {
+      "id": "pr-3",
+      "userId": "u-sv-1",
+      "lessonId": "l-elec-1",
+      "completed": true,
+      "completedAt": "2026-11-28T08:50:00Z",
+      "notes": "Electron chạy ngược chiều dòng quy ước."
+    },
+    {
+      "id": "pr-4",
+      "userId": "u-sv-2",
+      "lessonId": "l-mech-1",
+      "completed": true,
+      "completedAt": "2026-11-25T11:15:00Z",
+      "notes": ""
+    },
+    {
+      "id": "pr-5",
+      "userId": "u-sv-2",
+      "lessonId": "l-elec-1",
+      "completed": true,
+      "completedAt": "2026-11-27T14:00:00Z",
+      "notes": ""
+    },
+    {
+      "id": "pr-6",
+      "userId": "u-sv-2",
+      "lessonId": "l-opt-1",
+      "completed": true,
+      "completedAt": "2026-11-29T18:20:00Z",
+      "notes": ""
+    }
   ],
   "activityLogs": [
-    { "id": "log-1", "actor": "TS. Trần Quốc An", "action": "Xuất bản kịch bản 3D: Ném vật trên Mặt Trăng", "type": "simulation", "createdAt": "2026-12-01T09:10:00Z" },
-    { "id": "log-2", "actor": "Phạm Hoàng Nam", "action": "Hoàn thành Kiểm tra Chương 1 đạt 10/10 điểm", "type": "exam", "createdAt": "2026-11-30T16:45:00Z" },
-    { "id": "log-3", "actor": "ThS. Lê Thị Bình", "action": "Cập nhật bài giảng Khúc xạ ánh sáng & Lăng kính", "type": "lesson", "createdAt": "2026-11-29T14:20:00Z" },
-    { "id": "log-4", "actor": "Nguyễn Minh Anh", "action": "Tạm khóa tài khoản sv.bao@physicssim.edu.vn", "type": "user", "createdAt": "2026-11-28T11:05:00Z" }
+    {
+      "id": "log-1",
+      "actor": "TS. Trần Quốc An",
+      "action": "Bổ sung 5 ví dụ 3D cho chương Cơ học & Nhiệt học",
+      "type": "simulation",
+      "createdAt": "2026-12-05T08:10:00Z"
+    },
+    {
+      "id": "log-2",
+      "actor": "ThS. Lê Thị Bình",
+      "action": "Ra mắt chương Từ học 3D với 5 thí nghiệm Solenoid & Lực Lorentz",
+      "type": "simulation",
+      "createdAt": "2026-12-05T08:15:00Z"
+    },
+    {
+      "id": "log-3",
+      "actor": "Phạm Hoàng Nam",
+      "action": "Hoàn thành Kiểm tra Chương 1 đạt 10/10 điểm",
+      "type": "exam",
+      "createdAt": "2026-11-30T16:45:00Z"
+    },
+    {
+      "id": "log-4",
+      "actor": "Nguyễn Minh Anh",
+      "action": "Tạm khóa tài khoản sv.bao@physicssim.edu.vn",
+      "type": "user",
+      "createdAt": "2026-11-28T11:05:00Z"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "noti-1",
+      "userId": "all",
+      "title": "Cập nhật 25 ví dụ mô phỏng 3D (5 chương)",
+      "message": "Phòng thí nghiệm 3D đã bổ sung đủ 5 ví dụ trực quan cho mỗi chương Cơ – Nhiệt – Điện – Từ – Quang.",
+      "type": "info",
+      "read": false,
+      "createdAt": "2026-12-05T08:15:00Z"
+    },
+    {
+      "id": "noti-2",
+      "userId": "u-sv-1",
+      "title": "Giảng viên đã chấm Kiểm tra Chương 1",
+      "message": "TS. Trần Quốc An đã chấm bài Kiểm tra Chương 1 của bạn: 10/10 điểm.",
+      "type": "success",
+      "read": false,
+      "createdAt": "2026-11-27T09:00:00Z"
+    },
+    {
+      "id": "noti-3",
+      "userId": "u-sv-2",
+      "title": "Hoàn thành xuất sắc Đề thi Tổng hợp",
+      "message": "Chúc mừng bạn đạt 8.8/10 điểm ở Đề thi Tổng hợp 5 chương Vật lý.",
+      "type": "success",
+      "read": true,
+      "createdAt": "2026-11-30T10:20:00Z"
+    },
+    {
+      "id": "noti-4",
+      "userId": "u-sv-3",
+      "title": "Bài nộp đang chờ giảng viên nhận xét",
+      "message": "Bài kiểm tra Chương 1 & Điện học của bạn đã được ghi nhận và đang chờ giảng viên chấm phản hồi.",
+      "type": "warning",
+      "read": false,
+      "createdAt": "2026-11-29T09:00:00Z"
+    },
+    {
+      "id": "noti-5",
+      "userId": "u-gv-1",
+      "title": "Có 2 bài nộp mới cần chấm & phản hồi",
+      "message": "Sinh viên Đỗ Ngọc Linh vừa nộp bài Kiểm tra Chương 1 và Điện học đang ở trạng thái chờ chấm.",
+      "type": "warning",
+      "read": false,
+      "createdAt": "2026-11-29T09:05:00Z"
+    },
+    {
+      "id": "noti-6",
+      "userId": "u-admin-1",
+      "title": "Báo cáo hệ thống tuần 12",
+      "message": "Hệ thống PhysicsSim hoạt động ổn định với 25 kịch bản 3D và 8 bài giảng tương tác.",
+      "type": "info",
+      "read": true,
+      "createdAt": "2026-12-01T08:00:00Z"
+    }
   ]
 }

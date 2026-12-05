@@ -25,7 +25,7 @@
   --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.08);
   --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.14);
 
-  /* Thương hiệu & 4 lĩnh vực Vật lý */
+  /* Thương hiệu & 5 lĩnh vực Vật lý */
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --primary-soft: rgba(37, 99, 235, 0.1);
@@ -35,6 +35,7 @@
   --color-mechanics: #3b82f6;
   --color-thermo: #f97316;
   --color-electric: #eab308;
+  --color-magnetism: #14b8a6;
   --color-optics: #a855f7;
 
   /* Trạng thái */
@@ -515,6 +516,8 @@ code, pre, .mono {
 .badge-yellow { background: rgba(234, 179, 8, 0.18); color: #ca8a04; }
 [data-theme="dark"] .badge-yellow { color: #facc15; }
 .badge-purple { background: rgba(168, 85, 247, 0.14); color: #a855f7; }
+.badge-teal { background: rgba(20, 184, 166, 0.15); color: #0d9488; }
+[data-theme="dark"] .badge-teal { color: #2dd4bf; }
 .badge-green { background: var(--success-soft); color: var(--success); }
 .badge-red { background: var(--danger-soft); color: var(--danger); }
 .badge-gray { background: var(--bg-surface-2); color: var(--text-muted); }
@@ -525,6 +528,54 @@ code, pre, .mono {
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+
+/* Thanh chọn 5 ví dụ 3D trong mỗi chương */
+.example-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.example-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  text-align: left;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.example-pill:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.example-pill.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.16);
+}
+
+.example-pill-num {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--primary);
+}
+
+.example-pill-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
 
 .card {
   background: var(--bg-surface);

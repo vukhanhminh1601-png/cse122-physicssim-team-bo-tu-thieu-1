@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Luyện tập Flashcards 3D & Trắc nghiệm — PhysicsSim</title>
+  <title>Luyện tập Flashcards 3D, Vẽ FBD & Trắc nghiệm — PhysicsSim</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
 </head>
@@ -13,9 +13,9 @@
   <section class="page-header">
     <div class="container page-header-row">
       <div>
-        <span class="eyebrow">Active Recall & Spaced Repetition</span>
-        <h1 class="page-title">Luyện tập Flashcards 3D & Trắc nghiệm nhanh</h1>
-        <p class="page-desc">Lật thẻ 3D CSS để ghi nhớ định luật – công thức Vật lý và kiểm tra phản xạ bằng trắc nghiệm tức thì.</p>
+        <span class="eyebrow">Active Recall & Free-Body Diagram</span>
+        <h1 class="page-title">Luyện tập Trực quan: Flashcards, Vẽ FBD & Trắc nghiệm</h1>
+        <p class="page-desc">Lật thẻ 3D CSS, thực hành kéo thả vẽ biểu đồ lực (Free-Body Diagram) có chấm điểm và làm trắc nghiệm nhanh theo 5 chương.</p>
       </div>
       <a class="btn btn-primary" href="./exam-taking.html">📝 Làm bài kiểm tra chính thức</a>
     </div>
@@ -24,10 +24,12 @@
   <main class="container" style="padding-bottom:48px;">
     <div class="tabs">
       <button class="tab-btn active" data-practice-tab="flashcards">🃏 Thẻ ghi nhớ 3D (Flashcards)</button>
+      <button class="tab-btn" data-practice-tab="fbd">📐 Vẽ biểu đồ lực (FBD) tương tác</button>
       <button class="tab-btn" data-practice-tab="quiz">⚡ Trắc nghiệm nhanh</button>
     </div>
 
     <section id="panel-flashcards"></section>
+    <section id="panel-fbd" style="display:none;"></section>
     <section id="panel-quiz" style="display:none;"></section>
   </main>
 
@@ -37,6 +39,7 @@
     import { initApp } from '../js/main.js';
     import { api } from '../js/api.js';
     import { initFlashcardsWidget, initQuickQuizWidget } from '../js/modules/flashcards.js';
+    import { initFbdExerciseWidget } from '../js/modules/fbd-interactive.js';
 
     await initApp();
 
@@ -45,21 +48,32 @@
       api.getAll('questions')
     ]);
 
-    const fcPanel = document.getElementById('panel-flashcards');
-    const qzPanel = document.getElementById('panel-quiz');
+    const panels = {
+      flashcards: document.getElementById('panel-flashcards'),
+      fbd: document.getElementById('panel-fbd'),
+      quiz: document.getElementById('panel-quiz')
+    };
 
-    initFlashcardsWidget(fcPanel, flashcards);
-    initQuickQuizWidget(qzPanel, questions);
+    initFlashcardsWidget(panels.flashcards, flashcards);
+    initFbdExerciseWidget(panels.fbd);
+    initQuickQuizWidget(panels.quiz, questions);
+
+    function activateTab(tabName) {
+      const target = panels[tabName] ? tabName : 'flashcards';
+      document.querySelectorAll('[data-practice-tab]').forEach(b => {
+        b.classList.toggle('active', b.dataset.practiceTab === target);
+      });
+      Object.entries(panels).forEach(([k, el]) => {
+        el.style.display = k === target ? 'block' : 'none';
+      });
+    }
 
     document.querySelectorAll('[data-practice-tab]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-practice-tab]').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const isFc = btn.dataset.practiceTab === 'flashcards';
-        fcPanel.style.display = isFc ? 'block' : 'none';
-        qzPanel.style.display = isFc ? 'none' : 'block';
-      });
+      btn.addEventListener('click', () => activateTab(btn.dataset.practiceTab));
     });
+
+    const urlTab = new URLSearchParams(window.location.search).get('tab');
+    if (urlTab) activateTab(urlTab);
   </script>
 </body>
 </html>

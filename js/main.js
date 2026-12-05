@@ -80,6 +80,7 @@ export function getTopicBadge(topicId) {
     't-mechanics': { label: 'Cơ học', cls: 'badge-blue', icon: '⚙️' },
     't-thermo': { label: 'Nhiệt học', cls: 'badge-orange', icon: '🔥' },
     't-electric': { label: 'Điện học', cls: 'badge-yellow', icon: '⚡' },
+    't-magnetism': { label: 'Từ học', cls: 'badge-teal', icon: '🧲' },
     't-optics': { label: 'Quang học', cls: 'badge-purple', icon: '🌈' }
   };
   return map[topicId] || { label: 'Vật lý', cls: 'badge-gray', icon: '⚛️' };
@@ -300,6 +301,7 @@ function renderNavbar() {
           </select>
         </label>
 
+        <a class="theme-toggle" href="${resolvePath('pages/notifications.html')}" title="Trung tâm thông báo" aria-label="Thông báo">🔔</a>
         <button class="theme-toggle" id="theme-toggle-btn" aria-label="Đổi giao diện Sáng/Tối">🌙</button>
 
         ${authHtml}
@@ -341,7 +343,7 @@ function renderFooter() {
             <span>Physics<span style="color:var(--primary)">Sim</span></span>
           </a>
           <p class="text-secondary text-sm mt-3" style="max-width:340px;">
-            Hệ thống hỗ trợ giảng dạy và học tập Vật lý đại cương (Cơ – Nhiệt – Điện – Quang) tích hợp phòng thí nghiệm WebGL 3D tương tác thời gian thực.
+            Hệ thống hỗ trợ giảng dạy và học tập Vật lý đại cương (Cơ – Nhiệt – Điện – Từ – Quang) tích hợp phòng thí nghiệm WebGL 3D tương tác thời gian thực.
           </p>
         </div>
 
@@ -371,6 +373,8 @@ function renderFooter() {
             <li><a href="${resolvePath('pages/admin-dashboard.html')}">Bảng điều khiển Admin</a></li>
             <li><a href="${resolvePath('pages/admin-users.html')}">Quản lý người dùng</a></li>
             <li><a href="${resolvePath('pages/admin-topics.html')}">Quản lý chủ đề</a></li>
+            <li><a href="${resolvePath('pages/notifications.html')}">Trung tâm thông báo</a></li>
+            <li><a href="${resolvePath('pages/settings.html')}">Cài đặt hệ thống</a></li>
             <li><a href="${resolvePath('pages/profile.html')}">Hồ sơ cá nhân</a></li>
           </ul>
         </div>
@@ -391,6 +395,8 @@ function renderFooter() {
  * Hàm khởi tạo chuẩn được gọi ở đầu mọi trang HTML.
  */
 export async function initApp({ allowedRoles = null } = {}) {
+  const savedFont = localStorage.getItem('physicssim_fontsize');
+  if (savedFont) document.documentElement.style.fontSize = savedFont;
   applyTheme(getTheme());
   await api.init();
 

@@ -31,7 +31,9 @@
         <option value="all">Mọi động cơ 3D</option>
         <option value="projectile">Ném xiên 3D</option>
         <option value="fbd">Biểu đồ lực FBD 3D</option>
+        <option value="thermo">Nhiệt học Khí lý tưởng 3D</option>
         <option value="circuit">Mạch điện 3D</option>
+        <option value="magnetism">Từ trường & Lorentz 3D</option>
         <option value="optics">Quang học Lăng kính 3D</option>
       </select>
     </div>
@@ -64,7 +66,7 @@
     const typeSel = document.getElementById('sim-type');
     const grid = document.getElementById('sim-library-grid');
 
-    const typeIcons = { projectile: '🎯', fbd: '📐', circuit: '💡', optics: '🔺' };
+    const typeIcons = { projectile: '🎯', fbd: '📐', thermo: '🔥', circuit: '💡', magnetism: '🧲', optics: '🔺' };
 
     function render() {
       const q = searchEl.value.trim().toLowerCase();

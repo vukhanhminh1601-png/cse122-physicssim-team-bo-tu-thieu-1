@@ -64,7 +64,9 @@
               <select class="form-select" name="type" id="sim-type">
                 <option value="projectile">🎯 Ném xiên 3D</option>
                 <option value="fbd">📐 Biểu đồ lực FBD 3D</option>
+                <option value="thermo">🔥 Nhiệt học Khí lý tưởng 3D</option>
                 <option value="circuit">⚡ Mạch điện 3D</option>
+                <option value="magnetism">🧲 Từ trường & Lorentz 3D</option>
                 <option value="optics">🌈 Quang học Lăng kính 3D</option>
               </select>
             </div>
@@ -130,7 +132,9 @@
     import { validateForm, rules } from '../js/validation.js';
     import { createProjectileSim } from '../js/modules/sim-projectile-3d.js';
     import { createFbdSim } from '../js/modules/sim-fbd-3d.js';
+    import { createThermoSim } from '../js/modules/sim-thermo-3d.js';
     import { createCircuitSim } from '../js/modules/sim-circuit-3d.js';
+    import { createMagnetismSim } from '../js/modules/sim-magnetism-3d.js';
     import { createOpticsSim } from '../js/modules/sim-optics-3d.js';
 
     const ok = await initApp({ allowedRoles: ['teacher', 'admin'] });
@@ -161,12 +165,28 @@
             { key: 'mu', label: 'Hệ số ma sát μ', min: 0, max: 0.9, step: 0.02, def: 0.25 }
           ]
         },
+        thermo: {
+          label: 'Nhiệt học Khí lý tưởng 3D', topicId: 't-thermo',
+          fields: [
+            { key: 'temperature', label: 'Nhiệt độ T (K)', min: 120, max: 700, step: 10, def: 360 },
+            { key: 'volume', label: 'Thể tích V (L)', min: 4, max: 20, step: 0.5, def: 10 },
+            { key: 'moles', label: 'Số mol n (mol)', min: 0.5, max: 3, step: 0.1, def: 1.5 }
+          ]
+        },
         circuit: {
           label: 'Mạch điện 3D', topicId: 't-electric',
           fields: [
             { key: 'voltage', label: 'Hiệu điện thế U (V)', min: 1, max: 24, step: 0.5, def: 12 },
             { key: 'resistance', label: 'Biến trở R (Ω)', min: 1, max: 40, step: 1, def: 8 },
             { key: 'bulbResistance', label: 'Điện trở đèn R_đèn (Ω)', min: 2, max: 20, step: 1, def: 6 }
+          ]
+        },
+        magnetism: {
+          label: 'Từ trường & Lorentz 3D', topicId: 't-magnetism',
+          fields: [
+            { key: 'fieldB', label: 'Cảm ứng từ B (T)', min: 0.4, max: 2.5, step: 0.1, def: 1.2 },
+            { key: 'currentI', label: 'Dòng điện Solenoid I (A)', min: -15, max: 15, step: 1, def: 8 },
+            { key: 'turnsN', label: 'Số vòng dây N', min: 6, max: 20, step: 1, def: 12 }
           ]
         },
         optics: {
@@ -198,7 +218,9 @@
 
         if (type === 'projectile') previewSim = createProjectileSim(previewHost, currentParams);
         else if (type === 'fbd') previewSim = createFbdSim(previewHost, currentParams);
+        else if (type === 'thermo') previewSim = createThermoSim(previewHost, currentParams);
         else if (type === 'circuit') previewSim = createCircuitSim(previewHost, currentParams);
+        else if (type === 'magnetism') previewSim = createMagnetismSim(previewHost, currentParams);
         else if (type === 'optics') previewSim = createOpticsSim(previewHost, currentParams);
 
         paramsHost.innerHTML = cfg.fields.map(f => `

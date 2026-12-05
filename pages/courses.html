@@ -15,7 +15,7 @@
       <div>
         <span class="eyebrow">Học liệu chuẩn đại học</span>
         <h1 class="page-title">Danh mục Khóa học Vật lý Đại cương</h1>
-        <p class="page-desc">Lộ trình học tích hợp bài giảng lý thuyết, công thức tương tác và thí nghiệm 3D cho cả 4 lĩnh vực.</p>
+        <p class="page-desc">Lộ trình học tích hợp bài giảng lý thuyết, công thức tương tác và thí nghiệm 3D cho cả 5 lĩnh vực (Cơ – Nhiệt – Điện – Từ – Quang).</p>
       </div>
       <a class="btn btn-primary" href="./lesson-view.html">📖 Vào học bài giảng</a>
     </div>
@@ -27,6 +27,11 @@
       <select id="course-topic-filter" class="form-select">
         <option value="all">Tất cả chuyên đề</option>
       </select>
+      <select id="course-semester-filter" class="form-select">
+        <option value="all">Tất cả học kỳ</option>
+        <option value="HK1">Học kỳ 1 (HK1)</option>
+        <option value="HK2">Học kỳ 2 (HK2)</option>
+      </select>
       <select id="course-level-filter" class="form-select">
         <option value="all">Mọi trình độ</option>
         <option value="Cơ bản">Cơ bản</option>
@@ -37,6 +42,20 @@
 
     <div class="grid-2" id="courses-grid"></div>
   </main>
+
+  <!-- Modal Xem Đề cương (Syllabus) -->
+  <div class="modal-backdrop" id="syllabus-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="syl-modal-title">📄 Đề cương học phần (Syllabus)</h3>
+        <button class="btn btn-ghost btn-sm" id="btn-close-syl">✕</button>
+      </div>
+      <div class="modal-body" id="syl-modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-sm" id="btn-ok-syl">Đóng</button>
+      </div>
+    </div>
+  </div>
 
   <footer id="app-footer"></footer>
 
@@ -67,19 +86,23 @@
     if (urlParams.get('topic')) topicSelect.value = urlParams.get('topic');
 
     const searchInput = document.getElementById('course-search');
+    const semesterSelect = document.getElementById('course-semester-filter');
     const levelSelect = document.getElementById('course-level-filter');
     const grid = document.getElementById('courses-grid');
+    const sylModal = document.getElementById('syllabus-modal');
 
     function render() {
       const q = searchInput.value.trim().toLowerCase();
       const topicVal = topicSelect.value;
+      const semVal = semesterSelect.value;
       const levelVal = levelSelect.value;
 
       const filtered = courses.filter(c => {
         const matchQ = !q || c.title.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || c.description.toLowerCase().includes(q);
         const matchT = topicVal === 'all' || c.topicId === topicVal;
+        const matchS = semVal === 'all' || (c.semester || 'HK1') === semVal;
         const matchL = levelVal === 'all' || c.level === levelVal;
-        return matchQ && matchT && matchL;
+        return matchQ && matchT && matchS && matchL;
       });
 
       if (!filtered.length) {
@@ -100,6 +123,7 @@
                 <div class="flex gap-2">
                   <span class="badge ${badge.cls}">${badge.icon} ${badge.label}</span>
                   <span class="badge badge-gray mono">${escapeHtml(c.code)}</span>
+                  <span class="badge badge-blue">${escapeHtml(c.semester || 'HK1')}</span>
                 </div>
                 <span class="badge badge-green">${c.credits} tín chỉ • ${c.durationWeeks} tuần</span>
               </div>
@@ -112,7 +136,10 @@
             </div>
 
             <div class="flex-between flex-wrap gap-2" style="padding-top:12px; border-top:1px solid var(--border-color);">
-              <button class="btn btn-secondary btn-sm" data-enroll="${c.id}">+ Ghi danh khóa học</button>
+              <div class="flex gap-2">
+                <button class="btn btn-secondary btn-sm" data-syllabus="${c.id}">📄 Đề cương</button>
+                <button class="btn btn-secondary btn-sm" data-enroll="${c.id}">+ Ghi danh</button>
+              </div>
               <a class="btn btn-primary btn-sm" href="./lesson-view.html${firstLessonId ? `?lesson=${encodeURIComponent(firstLessonId)}` : ''}">
                 Vào học ngay →
               </a>
@@ -120,6 +147,35 @@
           </article>
         `;
       }).join('');
+
+      grid.querySelectorAll('[data-syllabus]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const course = courses.find(x => x.id === btn.dataset.syllabus);
+          if (!course) return;
+          const courseLessons = lessons.filter(l => l.courseId === course.id);
+          document.getElementById('syl-modal-title').textContent = `📄 Đề cương: ${course.code} — ${course.title}`;
+          document.getElementById('syl-modal-body').innerHTML = `
+            <div class="flex gap-2 mb-3">
+              <span class="badge badge-blue">${escapeHtml(course.semester || 'HK1')}</span>
+              <span class="badge badge-green">${course.credits} tín chỉ • ${course.durationWeeks} tuần</span>
+            </div>
+            <h4 class="mb-2">Lộ trình theo tuần</h4>
+            <ul class="text-sm text-secondary mb-4" style="padding-left:18px; display:flex; flex-direction:column; gap:6px;">
+              ${(course.syllabus || []).map(s => `<li>${escapeHtml(s)}</li>`).join('')}
+            </ul>
+            <h4 class="mb-2">Bài giảng trực tuyến (${courseLessons.length})</h4>
+            <div class="flex" style="flex-direction:column; gap:8px;">
+              ${courseLessons.map(l => `
+                <a class="btn btn-secondary btn-sm" style="justify-content:space-between;" href="./lesson-view.html?lesson=${encodeURIComponent(l.id)}">
+                  <span>${escapeHtml(l.title)}</span>
+                  <span>Mở bài →</span>
+                </a>
+              `).join('') || '<span class="text-xs text-muted">Đang cập nhật bài giảng.</span>'}
+            </div>
+          `;
+          sylModal.classList.add('open');
+        });
+      });
 
       grid.querySelectorAll('[data-enroll]').forEach(btn => {
         btn.addEventListener('click', async () => {
@@ -133,8 +189,12 @@
       });
     }
 
+    document.getElementById('btn-close-syl').addEventListener('click', () => sylModal.classList.remove('open'));
+    document.getElementById('btn-ok-syl').addEventListener('click', () => sylModal.classList.remove('open'));
+
     searchInput.addEventListener('input', render);
     topicSelect.addEventListener('change', render);
+    semesterSelect.addEventListener('change', render);
     levelSelect.addEventListener('change', render);
     render();
   </script>

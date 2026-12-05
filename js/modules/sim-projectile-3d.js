@@ -115,11 +115,12 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
   targetRing.position.y = 0.04;
   scene.add(targetRing);
 
-  // 6. Các vector vận tốc ArrowHelper: v tổng (vàng), vx (xanh dương), vy (hồng)
+  // 6. Các vector: v tổng (vàng), vx (xanh dương), vy (xanh lá) và gia tốc trọng trường g (đỏ, LUÔN hướng xuống)
   const arrowV = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 2, 0xfacc15, 0.45, 0.28);
   const arrowVx = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1.5, 0x38bdf8, 0.35, 0.22);
-  const arrowVy = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1.5, 0xf43f5e, 0.35, 0.22);
-  scene.add(arrowV, arrowVx, arrowVy);
+  const arrowVy = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1.5, 0x22c55e, 0.35, 0.22);
+  const arrowG = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 1.8, 0xef4444, 0.42, 0.26);
+  scene.add(arrowV, arrowVx, arrowVy, arrowG);
 
   // Đường quỹ đạo 3D (TubeGeometry được dựng lại mỗi khi thay đổi tham số)
   let trajectoryMesh = null;
@@ -248,17 +249,25 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
     arrowVx.setDirection(new THREE.Vector3(Math.sign(s.vx) || 1, 0, 0));
     arrowVx.setLength(Math.min(4.5, Math.abs(s.vx) * vecScale), 0.3, 0.18);
 
-    // Vector thành phần vy
+    // Vector thành phần vy (xanh lá)
     arrowVy.visible = Math.abs(s.vy) > 0.1;
     arrowVy.position.copy(pos);
     arrowVy.setDirection(new THREE.Vector3(0, Math.sign(s.vy) || 1, 0));
     arrowVy.setLength(Math.min(4.5, Math.abs(s.vy) * vecScale), 0.3, 0.18);
+
+    // Vector môi trường trọng lực g (đỏ): luôn hướng thẳng đứng xuống dưới (0, -1, 0)
+    arrowG.visible = params.g > 0;
+    arrowG.position.copy(pos);
+    arrowG.setDirection(new THREE.Vector3(0, -1, 0));
+    arrowG.setLength(Math.max(0.7, Math.min(4.2, params.g * 0.18)), 0.42, 0.26);
 
     currentTelemetry = {
       t: s.t.toFixed(2),
       x: s.x.toFixed(2),
       y: s.y.toFixed(2),
       v: speed.toFixed(2),
+      vy: s.vy.toFixed(2),
+      g: params.g.toFixed(2),
       range: totalRange.toFixed(2),
       maxHeight: maxH.toFixed(2),
       flightTime: totalFlightTime.toFixed(2)

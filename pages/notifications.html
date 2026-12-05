@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thông báo — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <section class="page-header">
+    <div class="container page-header-row">
+      <div>
+        <span class="eyebrow">Cập nhật học tập & Giảng dạy</span>
+        <h1 class="page-title">Trung tâm Thông báo</h1>
+        <p class="page-desc">Theo dõi kết quả chấm bài của giảng viên, cập nhật học liệu 3D mới và thông báo hệ thống.</p>
+      </div>
+      <button class="btn btn-primary" id="btn-mark-all-read">✓ Đánh dấu tất cả đã đọc</button>
+    </div>
+  </section>
+
+  <main class="container" style="padding-bottom:48px;">
+    <div class="tabs">
+      <button class="tab-btn active" data-noti-tab="all">Tất cả</button>
+      <button class="tab-btn" data-noti-tab="unread">Chưa đọc</button>
+    </div>
+
+    <div id="notifications-list" class="flex" style="flex-direction:column; gap:12px;"></div>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, getCurrentUser, escapeHtml, formatDate, showToast } from '../js/main.js';
+    import { api } from '../js/api.js';
+
+    await initApp();
+
+    const user = getCurrentUser();
+    const listEl = document.getElementById('notifications-list');
+    let filterMode = 'all';
+    let notifications = [];
+
+    async function loadNotifications() {
+      const all = await api.getAll('notifications');
+      notifications = all.filter(n => n.userId === 'all' || (user && n.userId === user.id) || !user);
+      render();
+    }
+
+    function render() {
+      const items = filterMode === 'unread' ? notifications.filter(n => !n.read) : notifications;
+      if (!items.length) {
+        listEl.innerHTML = `<div class="empty-state">Không có thông báo nào trong mục này.</div>`;
+        return;
+      }
+
+      const typeIcons = { success: '✅', warning: '⚠️', info: '🔔' };
+      listEl.innerHTML = [...items].reverse().map(n => `
+        <article class="card flex-between flex-wrap gap-3" style="${!n.read ? 'border-left:4px solid var(--primary);' : 'opacity:0.84;'}">
+          <div>
+            <div class="flex gap-2 mb-2">
+              <span>${typeIcons[n.type] || '🔔'}</span>
+              <strong>${escapeHtml(n.title)}</strong>
+              ${!n.read ? '<span class="badge badge-blue">Mới</span>' : '<span class="badge badge-gray">Đã đọc</span>'}
+            </div>
+            <p class="text-sm text-secondary">${escapeHtml(n.message)}</p>
+            <div class="text-xs text-muted mt-2">${formatDate(n.createdAt)}</div>
+          </div>
+          <div class="flex gap-2">
+            ${!n.read ? `<button class="btn btn-secondary btn-sm" data-read="${n.id}">Đánh dấu đã đọc</button>` : ''}
+            <button class="btn btn-danger btn-sm" data-del="${n.id}">Xóa</button>
+          </div>
+        </article>
+      `).join('');
+
+      listEl.querySelectorAll('[data-read]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          await api.update('notifications', btn.dataset.read, { read: true });
+          await loadNotifications();
+        });
+      });
+
+      listEl.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          await api.remove('notifications', btn.dataset.del);
+          showToast('Đã xóa thông báo.', 'info');
+          await loadNotifications();
+        });
+      });
+    }
+
+    document.querySelectorAll('[data-noti-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-noti-tab]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        filterMode = btn.dataset.notiTab;
+        render();
+      });
+    });
+
+    document.getElementById('btn-mark-all-read').addEventListener('click', async () => {
+      for (const n of notifications.filter(x => !x.read)) {
+        await api.update('notifications', n.id, { read: true });
+      }
+      showToast('Đã đánh dấu toàn bộ thông báo là đã đọc.', 'success');
+      await loadNotifications();
+    });
+
+    await loadNotifications();
+  </script>
+</body>
+</html>

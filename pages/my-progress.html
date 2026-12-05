@@ -15,7 +15,7 @@
       <div>
         <span class="eyebrow">Hồ sơ học tập cá nhân</span>
         <h1 class="page-title">Tiến độ & Kết quả Học tập</h1>
-        <p class="page-desc" id="progress-user-banner">Theo dõi bài giảng đã hoàn thành, điểm bài kiểm tra và mức độ thông thạo 4 lĩnh vực Vật lý.</p>
+        <p class="page-desc" id="progress-user-banner">Theo dõi bài giảng đã hoàn thành, điểm bài kiểm tra, nhận xét giảng viên và mức độ thông thạo 5 lĩnh vực Vật lý.</p>
       </div>
       <div class="flex gap-2">
         <a class="btn btn-secondary" href="./practice.html">🃏 Ôn Flashcards</a>
@@ -53,7 +53,8 @@
               <th>Chuyên đề</th>
               <th>Số câu đúng</th>
               <th>Điểm số</th>
-              <th>Thời gian</th>
+              <th>Trạng thái</th>
+              <th>Nhận xét giảng viên</th>
               <th>Ngày nộp</th>
             </tr>
           </thead>
@@ -158,20 +159,21 @@
     const asgMap = Object.fromEntries(assignments.map(a => [a.id, a]));
     const tbody = document.getElementById('submissions-tbody');
     if (!submissions.length) {
-      tbody.innerHTML = `<tr><td colspan="6" class="text-muted" style="text-align:center;">Bạn chưa nộp bài kiểm tra nào.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="text-muted" style="text-align:center;">Bạn chưa nộp bài kiểm tra nào.</td></tr>`;
     } else {
+      const stLabels = { graded: ['Đã chấm', 'badge-green'], pending: ['Chờ chấm', 'badge-yellow'], disabled: ['Vô hiệu hóa', 'badge-red'] };
       tbody.innerHTML = [...submissions].reverse().map(s => {
         const asg = asgMap[s.assignmentId];
         const badge = getTopicBadge(asg?.topicId);
-        const mins = Math.floor((s.timeSpentSec || 0) / 60);
-        const secs = (s.timeSpentSec || 0) % 60;
+        const [stText, stCls] = stLabels[s.status || 'graded'] || ['Đã chấm', 'badge-gray'];
         return `
           <tr>
             <td><strong>${escapeHtml(asg?.title || s.assignmentId)}</strong></td>
             <td><span class="badge ${badge.cls}">${badge.label}</span></td>
             <td class="mono">${s.correctCount}/${s.totalQuestions}</td>
             <td><span class="badge ${s.score >= 8 ? 'badge-green' : s.score >= 5 ? 'badge-yellow' : 'badge-red'} mono">${s.score}/10</span></td>
-            <td class="mono">${mins}p ${secs}s</td>
+            <td><span class="badge ${stCls}">${stText}</span></td>
+            <td class="text-xs text-secondary" style="max-width:250px;">${escapeHtml(s.feedback || '— Chưa có nhận xét —')}</td>
             <td>${formatDate(s.submittedAt)}</td>
           </tr>
         `;

@@ -25,7 +25,12 @@
     grid-template-columns: 1fr;
   }
 
-  .grid-4 {
+  .grid-4,
+  .grid-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .example-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -88,6 +93,8 @@
   .grid-2,
   .grid-3,
   .grid-4,
+  .grid-5,
+  .example-strip,
   .form-row {
     grid-template-columns: 1fr;
   }

@@ -1,0 +1,377 @@
+/**
+ * js/modules/sim-thermo-3d.js
+ * Mô phỏng Nhiệt học 3D: Khí lý tưởng trong Xi-lanh & Chu trình Nhiệt động (Carnot).
+ * - Procedural Geometry: bệ nhiệt phát sáng, xi-lanh thủy tinh trong suốt, piston di động theo thể tích V,
+ *   thanh chỉ thị áp suất và 42 phân tử khí va chạm đàn hồi bên trong.
+ * - Công thức vật lý:
+ *     Phương trình trạng thái Clapeyron-Mendeleev: p * V = n * R * T  (R = 8.314 J/mol·K)
+ *     Vận tốc căn quân phương phân tử: v_rms = sqrt(3 * R * T / M)
+ *     Nội năng khí đơn nguyên tử: U = (3/2) * n * R * T
+ *     Hiệu suất chu trình Carnot: H = 1 - T_lạnh / T_nóng
+ */
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+export function createThermoSim(container, initialParams = {}, onTelemetry = null) {
+  const params = {
+    process: 'isochoric', // 'isochoric' | 'isobaric' | 'isothermal' | 'adiabatic' | 'carnot'
+    temperature: 360,     // Nhiệt độ T (K) hoặc T_nóng trong chu trình Carnot
+    volume: 10,           // Thể tích V (Lít: 4 -> 20 L)
+    moles: 1.5,           // Số mol khí n (mol)
+    coldTemp: 300,        // Nhiệt độ nguồn lạnh T2 (K) cho Carnot
+    ...initialParams
+  };
+
+  const R_GAS = 8.314;
+  const MOLAR_MASS = 0.028; // Khí Nitơ (N2) ~ 28 g/mol = 0.028 kg/mol
+
+  // 1. Khởi tạo Scene, Camera, Renderer
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x091122);
+
+  const w = container.clientWidth || 720;
+  const h = container.clientHeight || 500;
+  const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 150);
+  camera.position.set(5.6, 5.2, 8.8);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(w, h);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.innerHTML = '';
+  container.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.target.set(0, 2.5, 0);
+  controls.update();
+
+  // 2. Ánh sáng & sàn phòng thí nghiệm
+  scene.add(new THREE.AmbientLight(0xdbeafe, 0.7));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
+  dirLight.position.set(8, 14, 10);
+  scene.add(dirLight);
+
+  const heatLight = new THREE.PointLight(0xf97316, 1.8, 12);
+  heatLight.position.set(0, 0.7, 0);
+  scene.add(heatLight);
+
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(30, 30),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+
+  const grid = new THREE.GridHelper(24, 24, 0x334155, 0x1e293b);
+  grid.position.y = 0.01;
+  scene.add(grid);
+
+  // 3. Đế gia nhiệt & thành xi-lanh thủy tinh
+  const CYL_RADIUS = 1.9;
+  const CYL_HEIGHT = 5.4;
+  const BASE_TOP_Y = 0.45;
+
+  const baseStand = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.35, 2.55, 0.45, 36),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.6 })
+  );
+  baseStand.position.y = 0.225;
+  scene.add(baseStand);
+
+  // Tấm nguồn nhiệt phát sáng đổi màu theo nhiệt độ T
+  const thermalPlateMat = new THREE.MeshStandardMaterial({
+    color: 0xf97316,
+    emissive: 0xea580c,
+    emissiveIntensity: 0.9,
+    roughness: 0.3
+  });
+  const thermalPlate = new THREE.Mesh(
+    new THREE.CylinderGeometry(CYL_RADIUS - 0.04, CYL_RADIUS - 0.04, 0.12, 32),
+    thermalPlateMat
+  );
+  thermalPlate.position.y = BASE_TOP_Y + 0.04;
+  scene.add(thermalPlate);
+
+  // Thành xi-lanh thủy tinh mở hai đầu
+  const glassCylinder = new THREE.Mesh(
+    new THREE.CylinderGeometry(CYL_RADIUS, CYL_RADIUS, CYL_HEIGHT, 40, 1, true),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xbae6fd,
+      transparent: true,
+      opacity: 0.22,
+      roughness: 0.1,
+      side: THREE.DoubleSide
+    })
+  );
+  glassCylinder.position.y = BASE_TOP_Y + CYL_HEIGHT / 2;
+  scene.add(glassCylinder);
+
+  // Vòng viền trên & dưới của xi-lanh
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.25 });
+  [BASE_TOP_Y, BASE_TOP_Y + CYL_HEIGHT].forEach((ry) => {
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(CYL_RADIUS, 0.06, 12, 48), rimMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = ry;
+    scene.add(rim);
+  });
+
+  // 4. Piston di động + trục đẩy + quả nặng áp suất
+  const pistonGroup = new THREE.Group();
+  const pistonDisk = new THREE.Mesh(
+    new THREE.CylinderGeometry(CYL_RADIUS - 0.06, CYL_RADIUS - 0.06, 0.28, 36),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.2 })
+  );
+  pistonGroup.add(pistonDisk);
+
+  const pistonSeal = new THREE.Mesh(
+    new THREE.TorusGeometry(CYL_RADIUS - 0.06, 0.055, 10, 36),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
+  );
+  pistonSeal.rotation.x = Math.PI / 2;
+  pistonGroup.add(pistonSeal);
+
+  const pistonRod = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14, 0.14, 2.8, 16),
+    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.18 })
+  );
+  pistonRod.position.y = 1.45;
+  pistonGroup.add(pistonRod);
+
+  const pistonKnob = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.55, 0.55, 0.22, 24),
+    new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.5, roughness: 0.35 })
+  );
+  pistonKnob.position.y = 2.85;
+  pistonGroup.add(pistonKnob);
+  scene.add(pistonGroup);
+
+  // 5. Cột áp kế bên cạnh xi-lanh (chiều cao cột màu tỷ lệ thuận áp suất p)
+  const gaugeBack = new THREE.Mesh(
+    new THREE.BoxGeometry(0.36, 4.4, 0.2),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+  );
+  gaugeBack.position.set(-2.9, BASE_TOP_Y + 2.2, 0);
+  scene.add(gaugeBack);
+
+  const pressureBarMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    emissive: 0x0284c7,
+    emissiveIntensity: 0.7
+  });
+  const pressureBar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1, 0.24), pressureBarMat);
+  scene.add(pressureBar);
+
+  // 6. 42 phân tử khí chuyển động nhiệt hỗn loạn bên trong xi-lanh
+  const MOL_COUNT = 42;
+  const molGeo = new THREE.SphereGeometry(0.11, 14, 14);
+  const molMat = new THREE.MeshStandardMaterial({
+    color: 0xf97316,
+    emissive: 0xea580c,
+    emissiveIntensity: 0.85,
+    roughness: 0.2
+  });
+
+  const molecules = [];
+  const innerR = CYL_RADIUS - 0.2;
+  for (let i = 0; i < MOL_COUNT; i++) {
+    const mesh = new THREE.Mesh(molGeo, molMat);
+    const angle = Math.random() * Math.PI * 2;
+    const rad = Math.sqrt(Math.random()) * (innerR - 0.1);
+    mesh.position.set(
+      Math.cos(angle) * rad,
+      BASE_TOP_Y + 0.35 + Math.random() * 1.8,
+      Math.sin(angle) * rad
+    );
+
+    // Hướng vận tốc ngẫu nhiên đẳng hướng trong không gian 3D
+    const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+    scene.add(mesh);
+    molecules.push({ mesh, dir });
+  }
+
+  // Biến trạng thái mô phỏng
+  let isPlaying = true;
+  let carnotTime = 0;
+  let activeT = params.temperature;
+  let activeV = params.volume;
+  let pistonY = BASE_TOP_Y + 2.5;
+  let lastTelemetry = {};
+
+  const PROCESS_LABELS = {
+    isochoric: 'Đẳng tích (V = const)',
+    isobaric: 'Đẳng áp (p = const)',
+    isothermal: 'Đẳng nhiệt (T = const)',
+    adiabatic: 'Đoạn nhiệt (Q = 0)',
+    carnot: 'Chu trình Carnot (4 kỳ)'
+  };
+
+  /**
+   * Ánh xạ nhiệt độ T (100K .. 750K) sang màu sắc vật lý trực quan.
+   */
+  function getTempColorHex(tempK) {
+    const t = Math.max(0, Math.min(1, (tempK - 120) / 580));
+    const col = new THREE.Color();
+    // Lạnh: xanh dương (0.60) -> Ấm: vàng cam (0.10) -> Rất nóng: đỏ (0.01)
+    col.setHSL(0.60 - t * 0.59, 0.9, 0.54);
+    return col;
+  }
+
+  /**
+   * Tính trạng thái nhiệt động (p, V, T, U, v_rms) và cập nhật piston + màu phân tử.
+   */
+  function syncThermodynamics(dt = 0) {
+    if (params.process === 'carnot') {
+      if (isPlaying) carnotTime += dt * 0.85;
+      // Chu trình Carnot: Thể tích dao động giữa V_min (0.6*V) và V_max (1.45*V), nhiệt độ giữa T_cold và T_hot
+      const phase = Math.sin(carnotTime);
+      const tempWave = Math.cos(carnotTime);
+      activeV = Math.max(4, Math.min(20, params.volume * (1 + 0.38 * phase)));
+      const tHot = Math.max(params.temperature, params.coldTemp + 40);
+      const tCold = Math.min(params.coldTemp, tHot - 40);
+      activeT = (tHot + tCold) / 2 + ((tHot - tCold) / 2) * tempWave;
+    } else if (params.process === 'isobaric') {
+      // Định luật Charles: V / T = const (giữ áp suất chuẩn ~ 450 kPa khi n = 1.5 mol)
+      activeT = params.temperature;
+      activeV = Math.max(4, Math.min(20, (params.moles * R_GAS * activeT) / 450));
+    } else {
+      activeT = params.temperature;
+      activeV = params.volume;
+    }
+
+    // Chuyển đổi thể tích V (4..20 L) sang chiều cao piston (1.1..4.8 m trong scene)
+    const volRatio = (activeV - 4) / 16;
+    const chamberHeight = 1.05 + volRatio * 3.75;
+    pistonY = BASE_TOP_Y + chamberHeight;
+    pistonGroup.position.y = pistonY + 0.14;
+
+    // Phương trình trạng thái khí lý tưởng: p (kPa) = n * R * T / V(L)
+    // Do 1 m³ = 1000 L nên n*R*T / V(L) cho kết quả trực tiếp bằng kPa
+    const pressureKpa = (params.moles * R_GAS * activeT) / Math.max(1, activeV);
+    const internalEnergyKj = (1.5 * params.moles * R_GAS * activeT) / 1000;
+    const vRms = Math.sqrt((3 * R_GAS * activeT) / MOLAR_MASS);
+
+    // Cập nhật cột đo áp suất bên trái
+    const barH = Math.max(0.2, Math.min(4.2, (pressureKpa / 1400) * 4.2));
+    pressureBar.scale.y = barH;
+    pressureBar.position.set(-2.9, BASE_TOP_Y + barH / 2 + 0.1, 0.05);
+
+    // Cập nhật màu nhiệt cho phân tử & tấm gia nhiệt
+    const tempColor = getTempColorHex(activeT);
+    molMat.color.copy(tempColor);
+    molMat.emissive.copy(tempColor);
+    thermalPlateMat.color.copy(tempColor);
+    thermalPlateMat.emissive.copy(tempColor);
+    heatLight.color.copy(tempColor);
+    heatLight.intensity = 0.8 + Math.min(2.4, activeT / 280);
+
+    const eff = params.process === 'carnot'
+      ? `${(((Math.max(params.temperature, params.coldTemp + 40) - params.coldTemp) / Math.max(params.temperature, params.coldTemp + 40)) * 100).toFixed(1)}%`
+      : '—';
+
+    let statusText = `${PROCESS_LABELS[params.process] || 'Khí lý tưởng'} • p = ${pressureKpa.toFixed(1)} kPa`;
+    if (params.process === 'carnot') {
+      statusText = `Chu trình Carnot • Hiệu suất tối đa H = ${eff}`;
+    }
+
+    lastTelemetry = {
+      P: pressureKpa.toFixed(1),
+      T: activeT.toFixed(0),
+      V: activeV.toFixed(1),
+      U: internalEnergyKj.toFixed(2),
+      vRms: vRms.toFixed(0),
+      efficiency: eff,
+      status: statusText
+    };
+    if (onTelemetry) onTelemetry(lastTelemetry);
+  }
+
+  syncThermodynamics(0);
+
+  const clock = new THREE.Clock();
+  let animId = null;
+
+  function animate() {
+    animId = requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+
+    syncThermodynamics(dt);
+
+    if (isPlaying) {
+      // Tốc độ chuyển động phân tử trong 3D tỷ lệ với căn bậc hai của nhiệt độ T
+      const speed3D = 0.9 + Math.sqrt(Math.max(50, activeT)) * 0.22;
+      const minY = BASE_TOP_Y + 0.22;
+      const maxY = pistonY - 0.16;
+
+      for (let i = 0; i < molecules.length; i++) {
+        const m = molecules[i];
+        m.mesh.position.addScaledVector(m.dir, speed3D * dt);
+
+        // Phản xạ đàn hồi với đáy xi-lanh và mặt dưới piston
+        if (m.mesh.position.y < minY) {
+          m.mesh.position.y = minY;
+          m.dir.y = Math.abs(m.dir.y);
+        } else if (m.mesh.position.y > maxY) {
+          m.mesh.position.y = maxY;
+          m.dir.y = -Math.abs(m.dir.y);
+        }
+
+        // Phản xạ đàn hồi với thành trụ tròn của xi-lanh
+        const r = Math.hypot(m.mesh.position.x, m.mesh.position.z);
+        if (r > innerR) {
+          const nx = m.mesh.position.x / r;
+          const nz = m.mesh.position.z / r;
+          m.mesh.position.x = nx * innerR;
+          m.mesh.position.z = nz * innerR;
+          const dot = m.dir.x * nx + m.dir.z * nz;
+          if (dot > 0) {
+            m.dir.x -= 2 * dot * nx;
+            m.dir.z -= 2 * dot * nz;
+          }
+        }
+      }
+    }
+
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  const resizeObserver = new ResizeObserver(() => {
+    const cw = container.clientWidth;
+    const ch = container.clientHeight;
+    if (!cw || !ch) return;
+    camera.aspect = cw / ch;
+    camera.updateProjectionMatrix();
+    renderer.setSize(cw, ch);
+  });
+  resizeObserver.observe(container);
+
+  return {
+    setParams(next) {
+      Object.assign(params, next);
+      syncThermodynamics(0);
+    },
+    getParams: () => ({ ...params }),
+    getTelemetry: () => ({ ...lastTelemetry }),
+    play: () => { isPlaying = true; },
+    pause: () => { isPlaying = false; },
+    togglePlay: () => { isPlaying = !isPlaying; return isPlaying; },
+    reset: () => {
+      carnotTime = 0;
+      isPlaying = true;
+      syncThermodynamics(0);
+    },
+    resetCamera: () => {
+      camera.position.set(5.6, 5.2, 8.8);
+      controls.target.set(0, 2.5, 0);
+      controls.update();
+    },
+    dispose: () => {
+      cancelAnimationFrame(animId);
+      resizeObserver.disconnect();
+      controls.dispose();
+      renderer.dispose();
+    }
+  };
+}

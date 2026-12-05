@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cài đặt Hệ thống & Trải nghiệm — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <section class="page-header">
+    <div class="container page-header-row">
+      <div>
+        <span class="eyebrow">Tùy chỉnh cá nhân & Mock API</span>
+        <h1 class="page-title">Cài đặt Hệ thống</h1>
+        <p class="page-desc">Tùy chỉnh giao diện Sáng/Tối, kích cỡ chữ trợ năng và cấu hình kết nối Mock API (JSON Server / LocalStorage).</p>
+      </div>
+    </div>
+  </section>
+
+  <main class="container" style="padding-bottom:48px;">
+    <div class="grid-2" style="align-items:start;">
+      <section class="card">
+        <h3 class="mb-4">🎨 Giao diện & Khả năng tiếp cận</h3>
+
+        <div class="form-group">
+          <label class="form-label">Chế độ màu (Theme)</label>
+          <div class="flex gap-2">
+            <button type="button" class="btn btn-secondary" data-set-theme="light">☀️ Giao diện Sáng (Light)</button>
+            <button type="button" class="btn btn-secondary" data-set-theme="dark">🌙 Giao diện Tối (Dark)</button>
+          </div>
+        </div>
+
+        <div class="form-group mt-4">
+          <label class="form-label" for="font-size-select">Kích cỡ chữ hiển thị</label>
+          <select class="form-select" id="font-size-select">
+            <option value="16px">Tiêu chuẩn (16px)</option>
+            <option value="18px">Lớn — Dễ đọc (18px)</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 class="mb-4">🔌 Nguồn dữ liệu Mock API</h3>
+        <p class="text-sm text-secondary mb-3">
+          Trạng thái hiện tại: <strong id="current-api-mode" style="color:var(--primary);"></strong>
+        </p>
+
+        <form id="api-url-form" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="api-url-input">Địa chỉ JSON Server (tùy chọn)</label>
+            <input class="form-control mono" id="api-url-input" name="apiUrl" placeholder="http://localhost:3001" />
+            <div class="form-error"></div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary">💾 Lưu cấu hình API</button>
+            <button type="button" class="btn btn-danger" id="btn-reset-local-db">↻ Khôi phục dữ liệu mẫu db.json</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, applyTheme, showToast } from '../js/main.js';
+    import { api } from '../js/api.js';
+    import { validateForm, rules } from '../js/validation.js';
+
+    await initApp();
+
+    document.querySelectorAll('[data-set-theme]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyTheme(btn.dataset.setTheme);
+        showToast(`Đã chuyển sang giao diện ${btn.dataset.setTheme === 'dark' ? 'Tối' : 'Sáng'}.`, 'success');
+      });
+    });
+
+    const fontSelect = document.getElementById('font-size-select');
+    const savedFont = localStorage.getItem('physicssim_fontsize') || '16px';
+    fontSelect.value = savedFont;
+    document.documentElement.style.fontSize = savedFont;
+
+    fontSelect.addEventListener('change', () => {
+      localStorage.setItem('physicssim_fontsize', fontSelect.value);
+      document.documentElement.style.fontSize = fontSelect.value;
+      showToast('Đã cập nhật kích cỡ chữ hiển thị.', 'success');
+    });
+
+    document.getElementById('current-api-mode').textContent =
+      api.getMode() === 'json-server' ? 'JSON Server (Live)' : 'LocalStorage (Chế độ tĩnh)';
+
+    const urlInput = document.getElementById('api-url-input');
+    urlInput.value = localStorage.getItem('physicssim_api_url') || 'http://localhost:3001';
+
+    const apiForm = document.getElementById('api-url-form');
+    apiForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const { valid, data } = validateForm(apiForm, {
+        apiUrl: [rules.required('Vui lòng nhập URL.')]
+      });
+      if (!valid) return;
+      localStorage.setItem('physicssim_api_url', data.apiUrl);
+      showToast('Đã lưu địa chỉ Mock API. Tải lại trang để áp dụng.', 'success');
+    });
+
+    document.getElementById('btn-reset-local-db').addEventListener('click', async () => {
+      if (!confirm('Khôi phục toàn bộ dữ liệu mẫu từ db.json về trạng thái ban đầu?')) return;
+      await api.resetDatabase();
+      showToast('Đã khôi phục dữ liệu mẫu db.json thành công!', 'success');
+    });
+  </script>
+</body>
+</html>

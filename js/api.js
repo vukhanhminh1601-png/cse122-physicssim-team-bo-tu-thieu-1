@@ -5,7 +5,7 @@
  * - Tự động fallback sang localStorage (nạp dữ liệu mẫu từ db.json) khi chạy tĩnh.
  */
 
-const STORAGE_KEY = 'physicssim_db_v1';
+const STORAGE_KEY = 'physicssim_db_v3';
 const DEFAULT_API_BASE = localStorage.getItem('physicssim_api_url') || 'http://localhost:3001';
 
 // Đường dẫn tương đối an toàn tới db.json (hoạt động ở cả index.html và pages/*.html)
@@ -71,7 +71,7 @@ async function ensureLocalSeed() {
     const minimal = {
       users: [], topics: [], courses: [], lessons: [],
       simulations: [], flashcards: [], questions: [],
-      assignments: [], submissions: [], progress: [], activityLogs: []
+      assignments: [], submissions: [], progress: [], activityLogs: [], notifications: []
     };
     writeLocalDb(minimal);
     return minimal;

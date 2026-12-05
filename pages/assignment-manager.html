@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quản lý Bài tập & Đề kiểm tra — PhysicsSim</title>
+  <title>Quản lý Bài tập, Đề kiểm tra & Chấm điểm — PhysicsSim</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
 </head>
@@ -14,92 +14,177 @@
     <div class="container page-header-row">
       <div>
         <span class="eyebrow">Quản lý đánh giá</span>
-        <h1 class="page-title">Quản lý Bài tập & Đề kiểm tra</h1>
-        <p class="page-desc">Tạo đề kiểm tra từ ngân hàng câu hỏi, cài đặt thời lượng, hạn nộp và quản lý trạng thái đóng/mở.</p>
+        <h1 class="page-title">Quản lý Bài tập, Đề thi & Chấm bài</h1>
+        <p class="page-desc">Tạo đề từ ngân hàng câu hỏi, cài đặt hạn nộp và chấm điểm – gửi nhận xét phản hồi cho từng bài nộp của sinh viên.</p>
       </div>
       <button class="btn btn-primary" id="btn-open-new-asg">+ Tạo bài kiểm tra mới</button>
     </div>
   </section>
 
   <main class="container" style="padding-bottom:48px;">
-    <div class="grid-2" style="grid-template-columns: 1.25fr 1fr; align-items:start;">
-      <!-- Danh sách đề kiểm tra -->
-      <section class="card">
-        <h3 class="mb-3">📋 Danh sách bài tập & đề kiểm tra</h3>
+    <div class="tabs">
+      <button class="tab-btn active" data-asg-tab="manage">📋 Quản lý bài tập & đề kiểm tra</button>
+      <button class="tab-btn" data-asg-tab="grading">✍️ Chấm điểm & Phản hồi bài nộp <span class="badge badge-yellow" id="pending-badge">0 chờ chấm</span></button>
+    </div>
+
+    <!-- Tab 1: Quản lý đề -->
+    <section id="panel-manage">
+      <div class="grid-2" style="grid-template-columns: 1.25fr 1fr; align-items:start;">
+        <section class="card">
+          <h3 class="mb-3">📋 Danh sách bài tập & đề kiểm tra</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tên bài kiểm tra</th>
+                  <th>Chuyên đề</th>
+                  <th>Số câu / Phút</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="asg-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3 class="mb-3" id="asg-form-heading">📝 Tạo đề kiểm tra mới</h3>
+          <form id="asg-form" novalidate>
+            <input type="hidden" name="id" id="asg-id" />
+
+            <div class="form-group">
+              <label class="form-label">Tiêu đề bài kiểm tra</label>
+              <input class="form-control" name="title" id="asg-title" placeholder="VD: Kiểm tra giữa kỳ Cơ học 3D" />
+              <div class="form-error"></div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Chuyên đề</label>
+                <select class="form-select" name="topicId" id="asg-topic"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Trạng thái</label>
+                <select class="form-select" name="status" id="asg-status">
+                  <option value="open">Đang mở</option>
+                  <option value="closed">Đã đóng</option>
+                  <option value="archived">Lưu trữ</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Thời lượng (phút)</label>
+                <input class="form-control" type="number" name="durationMinutes" id="asg-duration" value="15" min="5" max="120" />
+                <div class="form-error"></div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Hạn nộp</label>
+                <input class="form-control" type="date" name="dueDate" id="asg-due" value="2026-12-30" />
+                <div class="form-error"></div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Mô tả / Hướng dẫn</label>
+              <textarea class="form-textarea" name="description" id="asg-desc" rows="2" placeholder="Yêu cầu đối với sinh viên..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Chọn câu hỏi từ ngân hàng (<span id="selected-q-count">0</span> câu đã chọn)</label>
+              <div id="question-picker" style="max-height:220px; overflow-y:auto; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:10px; display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+
+            <div class="flex gap-2">
+              <button type="submit" class="btn btn-primary">💾 Lưu bài kiểm tra</button>
+              <button type="button" class="btn btn-secondary" id="btn-reset-asg">Làm mới</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </section>
+
+    <!-- Tab 2: Chấm điểm & Phản hồi bài nộp -->
+    <section id="panel-grading" style="display:none;">
+      <div class="card">
+        <div class="filter-bar">
+          <select id="grade-asg-filter" class="form-select">
+            <option value="all">Tất cả bài kiểm tra</option>
+          </select>
+          <select id="grade-status-filter" class="form-select">
+            <option value="all">Tất cả trạng thái</option>
+            <option value="pending">Chờ chấm / Chưa nhận xét</option>
+            <option value="graded">Đã chấm điểm</option>
+            <option value="disabled">Đã vô hiệu hóa</option>
+          </select>
+        </div>
+
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Tên bài kiểm tra</th>
-                <th>Chuyên đề</th>
-                <th>Số câu / Phút</th>
+                <th>Sinh viên</th>
+                <th>Bài kiểm tra</th>
+                <th>Đúng / Tổng</th>
+                <th>Điểm</th>
                 <th>Trạng thái</th>
+                <th>Nhận xét giảng viên</th>
                 <th>Thao tác</th>
               </tr>
             </thead>
-            <tbody id="asg-tbody"></tbody>
+            <tbody id="submissions-grade-tbody"></tbody>
           </table>
         </div>
-      </section>
+      </div>
+    </section>
+  </main>
 
-      <!-- Biểu mẫu tạo / sửa đề -->
-      <section class="card">
-        <h3 class="mb-3" id="asg-form-heading">📝 Tạo đề kiểm tra mới</h3>
-        <form id="asg-form" novalidate>
-          <input type="hidden" name="id" id="asg-id" />
-
-          <div class="form-group">
-            <label class="form-label">Tiêu đề bài kiểm tra</label>
-            <input class="form-control" name="title" id="asg-title" placeholder="VD: Kiểm tra giữa kỳ Cơ học 3D" />
-            <div class="form-error"></div>
+  <!-- Modal Chấm điểm & Gửi nhận xét -->
+  <div class="modal-backdrop" id="grade-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>✍️ Chấm điểm & Phản hồi bài nộp</h3>
+        <button class="btn btn-ghost btn-sm" id="btn-close-grade">✕</button>
+      </div>
+      <form id="grade-form" novalidate>
+        <div class="modal-body">
+          <input type="hidden" name="id" id="g-sub-id" />
+          <div class="mb-3 text-sm">
+            <div><strong>Sinh viên:</strong> <span id="g-student-name"></span></div>
+            <div class="mt-1"><strong>Bài kiểm tra:</strong> <span id="g-asg-title"></span></div>
           </div>
 
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label">Chuyên đề</label>
-              <select class="form-select" name="topicId" id="asg-topic"></select>
+              <label class="form-label">Điểm số (0 – 10)</label>
+              <input class="form-control" type="number" step="0.1" min="0" max="10" name="score" id="g-score" />
+              <div class="form-error"></div>
             </div>
             <div class="form-group">
-              <label class="form-label">Trạng thái</label>
-              <select class="form-select" name="status" id="asg-status">
-                <option value="open">Đang mở</option>
-                <option value="closed">Đã đóng</option>
-                <option value="archived">Lưu trữ</option>
+              <label class="form-label">Trạng thái bài nộp</label>
+              <select class="form-select" name="status" id="g-status">
+                <option value="graded">Đã chấm (Graded)</option>
+                <option value="pending">Chờ chấm (Pending)</option>
+                <option value="disabled">Vô hiệu hóa (Disabled)</option>
               </select>
             </div>
           </div>
 
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Thời lượng (phút)</label>
-              <input class="form-control" type="number" name="durationMinutes" id="asg-duration" value="15" min="5" max="120" />
-              <div class="form-error"></div>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Hạn nộp</label>
-              <input class="form-control" type="date" name="dueDate" id="asg-due" value="2026-12-30" />
-              <div class="form-error"></div>
-            </div>
-          </div>
-
           <div class="form-group">
-            <label class="form-label">Mô tả / Hướng dẫn</label>
-            <textarea class="form-textarea" name="description" id="asg-desc" rows="2" placeholder="Yêu cầu đối với sinh viên..."></textarea>
+            <label class="form-label">Nhận xét & Gợi ý ôn tập cho sinh viên</label>
+            <textarea class="form-textarea" name="feedback" id="g-feedback" rows="3" placeholder="VD: Nắm chắc công thức định luật Newton, cần rèn thêm phần lực ma sát..."></textarea>
+            <div class="form-error"></div>
           </div>
-
-          <div class="form-group">
-            <label class="form-label">Chọn câu hỏi từ ngân hàng (<span id="selected-q-count">0</span> câu đã chọn)</label>
-            <div id="question-picker" style="max-height:220px; overflow-y:auto; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:10px; display:flex; flex-direction:column; gap:8px;"></div>
-          </div>
-
-          <div class="flex gap-2">
-            <button type="submit" class="btn btn-primary">💾 Lưu bài kiểm tra</button>
-            <button type="button" class="btn btn-secondary" id="btn-reset-asg">Làm mới</button>
-          </div>
-        </form>
-      </section>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-grade">Hủy</button>
+          <button type="submit" class="btn btn-primary">💾 Lưu điểm & Gửi thông báo</button>
+        </div>
+      </form>
     </div>
-  </main>
+  </div>
 
   <footer id="app-footer"></footer>
 
@@ -111,10 +196,12 @@
     const ok = await initApp({ allowedRoles: ['teacher', 'admin'] });
     if (ok) {
       const user = getCurrentUser();
-      const [topics, questions] = await Promise.all([
+      const [topics, questions, users] = await Promise.all([
         api.getAll('topics'),
-        api.getAll('questions')
+        api.getAll('questions'),
+        api.getAll('users')
       ]);
+      const userMap = Object.fromEntries(users.map(u => [u.id, u]));
 
       document.getElementById('asg-topic').innerHTML = topics.map(t => `<option value="${t.id}">${t.icon} ${escapeHtml(t.name)}</option>`).join('');
 
@@ -123,8 +210,26 @@
       const tbody = document.getElementById('asg-tbody');
       const form = document.getElementById('asg-form');
       const heading = document.getElementById('asg-form-heading');
+      const pendingBadge = document.getElementById('pending-badge');
+      const gradeAsgFilter = document.getElementById('grade-asg-filter');
+      const gradeStatusFilter = document.getElementById('grade-status-filter');
+      const gradeTbody = document.getElementById('submissions-grade-tbody');
+      const gradeModal = document.getElementById('grade-modal');
+      const gradeForm = document.getElementById('grade-form');
 
       let assignments = [];
+      let submissions = [];
+
+      // Chuyển tab Quản lý đề / Chấm bài
+      document.querySelectorAll('[data-asg-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-asg-tab]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const isManage = btn.dataset.asgTab === 'manage';
+          document.getElementById('panel-manage').style.display = isManage ? 'block' : 'none';
+          document.getElementById('panel-grading').style.display = isManage ? 'none' : 'block';
+        });
+      });
 
       function renderQuestionPicker(selectedIds = []) {
         const set = new Set(selectedIds);
@@ -145,8 +250,17 @@
         countEl.textContent = pickerEl.querySelectorAll('.q-check:checked').length;
       }
 
-      async function loadAssignments() {
-        assignments = await api.getAll('assignments');
+      async function loadData() {
+        [assignments, submissions] = await Promise.all([
+          api.getAll('assignments'),
+          api.getAll('submissions')
+        ]);
+        renderAssignments();
+        populateGradeFilter();
+        renderSubmissions();
+      }
+
+      function renderAssignments() {
         const stBadge = {
           open: ['Đang mở', 'badge-green'],
           closed: ['Đã đóng', 'badge-yellow'],
@@ -198,10 +312,134 @@
             const next = item.status === 'open' ? 'closed' : 'open';
             await api.update('assignments', item.id, { status: next });
             showToast(next === 'open' ? 'Đã mở lại bài kiểm tra.' : 'Đã đóng bài kiểm tra.', 'info');
-            await loadAssignments();
+            await loadData();
           });
         });
       }
+
+      function populateGradeFilter() {
+        const prev = gradeAsgFilter.value;
+        gradeAsgFilter.innerHTML = `<option value="all">Tất cả bài kiểm tra</option>` +
+          assignments.map(a => `<option value="${a.id}">${escapeHtml(a.title)}</option>`).join('');
+        gradeAsgFilter.value = prev || 'all';
+      }
+
+      function renderSubmissions() {
+        const pendingCount = submissions.filter(s => (s.status || 'graded') === 'pending').length;
+        pendingBadge.textContent = `${pendingCount} chờ chấm`;
+
+        const asgMap = Object.fromEntries(assignments.map(a => [a.id, a]));
+        const af = gradeAsgFilter.value;
+        const sf = gradeStatusFilter.value;
+
+        const filtered = submissions.filter(s => {
+          const st = s.status || 'graded';
+          const mA = af === 'all' || s.assignmentId === af;
+          const mS = sf === 'all' || st === sf;
+          return mA && mS;
+        });
+
+        if (!filtered.length) {
+          gradeTbody.innerHTML = `<tr><td colspan="7" class="text-muted" style="text-align:center;">Không có bài nộp nào phù hợp bộ lọc.</td></tr>`;
+          return;
+        }
+
+        const stInfo = {
+          graded: ['Đã chấm', 'badge-green'],
+          pending: ['Chờ chấm', 'badge-yellow'],
+          disabled: ['Vô hiệu hóa', 'badge-red']
+        };
+
+        gradeTbody.innerHTML = [...filtered].reverse().map(s => {
+          const sv = userMap[s.userId];
+          const asg = asgMap[s.assignmentId];
+          const st = s.status || 'graded';
+          const [stLabel, stCls] = stInfo[st] || ['Đã chấm', 'badge-gray'];
+
+          return `
+            <tr>
+              <td>
+                <strong>${escapeHtml(sv?.name || s.userId)}</strong>
+                <div class="text-xs text-muted">${formatDate(s.submittedAt)}</div>
+              </td>
+              <td>${escapeHtml(asg?.title || s.assignmentId)}</td>
+              <td class="mono">${s.correctCount}/${s.totalQuestions}</td>
+              <td><span class="badge ${s.score >= 8 ? 'badge-green' : s.score >= 5 ? 'badge-yellow' : 'badge-red'} mono">${s.score}</span></td>
+              <td><span class="badge ${stCls}">${stLabel}</span></td>
+              <td class="text-xs text-secondary" style="max-width:240px;">${escapeHtml(s.feedback || '— Chưa có nhận xét —')}</td>
+              <td>
+                <div class="flex gap-2">
+                  <button class="btn btn-primary btn-sm" data-grade="${s.id}">Chấm / Nhận xét</button>
+                  <button class="btn btn-danger btn-sm" data-disable-sub="${s.id}">${st === 'disabled' ? 'Khôi phục' : 'Vô hiệu hóa'}</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        gradeTbody.querySelectorAll('[data-grade]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sub = submissions.find(x => x.id === btn.dataset.grade);
+            if (!sub) return;
+            const sv = userMap[sub.userId];
+            const asg = asgMap[sub.assignmentId];
+            document.getElementById('g-sub-id').value = sub.id;
+            document.getElementById('g-student-name').textContent = sv?.name || sub.userId;
+            document.getElementById('g-asg-title').textContent = asg?.title || sub.assignmentId;
+            document.getElementById('g-score').value = sub.score;
+            document.getElementById('g-status').value = sub.status || 'graded';
+            document.getElementById('g-feedback').value = sub.feedback || '';
+            gradeModal.classList.add('open');
+          });
+        });
+
+        gradeTbody.querySelectorAll('[data-disable-sub]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const sub = submissions.find(x => x.id === btn.dataset.disableSub);
+            if (!sub) return;
+            const next = sub.status === 'disabled' ? 'graded' : 'disabled';
+            await api.update('submissions', sub.id, { status: next });
+            showToast(next === 'disabled' ? 'Đã vô hiệu hóa bài nộp.' : 'Đã khôi phục bài nộp.', 'info');
+            await loadData();
+          });
+        });
+      }
+
+      gradeForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { valid, data } = validateForm(gradeForm, {
+          score: [rules.required(), rules.numberRange(0, 10, 'Điểm phải từ 0 đến 10.')],
+          feedback: [rules.required('Vui lòng nhập nhận xét phản hồi cho sinh viên.')]
+        });
+        if (!valid) return;
+
+        const targetSub = submissions.find(x => x.id === data.id);
+        await api.update('submissions', data.id, {
+          score: Number(data.score),
+          status: data.status,
+          feedback: data.feedback
+        });
+
+        if (targetSub) {
+          await api.create('notifications', {
+            userId: targetSub.userId,
+            title: 'Giảng viên đã chấm & phản hồi bài làm',
+            message: `${user?.name || 'Giảng viên'} chấm ${data.score}/10 điểm: "${data.feedback}"`,
+            type: 'success',
+            read: false
+          });
+        }
+        await api.logActivity(user?.name || 'Giảng viên', `Chấm bài nộp ${data.id} (${data.score}/10)`, 'exam');
+
+        gradeModal.classList.remove('open');
+        showToast('Đã lưu điểm, nhận xét và gửi thông báo tới sinh viên!', 'success');
+        await loadData();
+      });
+
+      document.getElementById('btn-close-grade').addEventListener('click', () => gradeModal.classList.remove('open'));
+      document.getElementById('btn-cancel-grade').addEventListener('click', () => gradeModal.classList.remove('open'));
+      gradeAsgFilter.addEventListener('change', renderSubmissions);
+      gradeStatusFilter.addEventListener('change', renderSubmissions);
 
       function resetForm() {
         form.reset();
@@ -247,14 +485,14 @@
         }
 
         resetForm();
-        await loadAssignments();
+        await loadData();
       });
 
       document.getElementById('btn-open-new-asg').addEventListener('click', resetForm);
       document.getElementById('btn-reset-asg').addEventListener('click', resetForm);
 
       renderQuestionPicker(['q-1', 'q-2', 'q-3', 'q-4']);
-      await loadAssignments();
+      await loadData();
     }
   </script>
 </body>

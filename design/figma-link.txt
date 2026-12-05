@@ -1,0 +1,12 @@
+# Link Thiết kế Figma / Canva của Nhóm (Mục 19)
+# Hãy thay các đường dẫn mẫu bên dưới bằng link thật từ Figma/Canva của nhóm bạn trước khi nộp bài.
+
+Figma Desktop & Mobile Mockups: https://www.figma.com/file/physicssim-cse122-placeholder
+Canva Presentation / Wireframes: https://www.canva.com/design/physicssim-placeholder/view
+
+# Danh sách màn hình đã thiết kế mockup (xem chi tiết tại docs/screen-list.md):
+# - Khách (3): index.html, courses.html, sim-library.html
+# - Sinh viên (5): lesson-view.html, simulation.html, practice.html, exam-taking.html, my-progress.html
+# - Giảng viên (4): lesson-editor.html, sim-editor.html, assignment-manager.html, class-stats.html
+# - Quản trị viên (3): admin-users.html, admin-topics.html, admin-dashboard.html
+# - Dùng chung (8): login.html, register.html, forgot-password.html, profile.html, settings.html, notifications.html, 403.html, 404.html
