@@ -30,7 +30,7 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
   const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 150);
   camera.position.set(0, 7.6, 11.2);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(w, h);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   container.innerHTML = '';
@@ -64,6 +64,7 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
 
   // Biến hoạt họa cho từng chế độ
   let isPlaying = true;
+  let timeScale = 1;
   let simTime = 0;
   let lastTelemetry = {};
 
@@ -304,21 +305,26 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
       const vPara = params.speedV * Math.sin(pitchRad);
       const qSign = params.chargeQ >= 0 ? 1 : -1;
       const R = Math.max(0.75, Math.min(3.5, (0.55 * vPerp) / B));
-      const omega = (qSign * vPerp) / Math.max(0.4, R); // Tốc độ góc ω = ± v_perp / R
+      // Hệ tọa độ tay phải Three.js với B = +B·ŷ:
+      // v × B = (-v_z·B, 0, +v_x·B) => F_L = -q·ω·B·r_⊥. Để F_L hướng VÀO tâm thì q·ω > 0!
+      const omega = (qSign * vPerp) / Math.max(0.4, R);
 
-      // Dựng sẵn đường quỹ đạo tròn hoặc xoắn ốc 3D bằng TubeGeometry
+      // Dựng sẵn đường quỹ đạo tròn hoặc xoắn ốc 3D bằng TubeGeometry (dùng chung tham số u với animate)
       const pathPts = [];
-      const totalPts = 120;
+      const totalPts = 160;
       const loops = Math.abs(vPara) > 0.15 ? 2.4 : 1;
+      const totalAngle = loops * 2 * Math.PI;
+      const omegaSign = omega >= 0 ? 1 : -1;
       for (let i = 0; i <= totalPts; i++) {
         const u = i / totalPts;
-        const theta = omega * u * (loops * 2 * Math.PI / Math.max(0.3, Math.abs(omega)));
+        const theta = omegaSign * u * totalAngle;
         const y = Math.abs(vPara) > 0.15 ? -0.7 + u * 3.8 : 0.7;
         pathPts.push(new THREE.Vector3(Math.cos(theta) * R, y, Math.sin(theta) * R));
       }
-      const pathCurve = new THREE.CatmullRomCurve3(pathPts, Math.abs(vPara) <= 0.15);
+      const isClosedLoop = Math.abs(vPara) <= 0.15;
+      const pathCurve = new THREE.CatmullRomCurve3(pathPts, isClosedLoop);
       const pathTube = new THREE.Mesh(
-        new THREE.TubeGeometry(pathCurve, 128, 0.04, 8, Math.abs(vPara) <= 0.15),
+        new THREE.TubeGeometry(pathCurve, 140, 0.04, 8, isClosedLoop),
         new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
       );
       worldGroup.add(pathTube);
@@ -338,16 +344,18 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
       const arrowF = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1.5, 0x22c55e, 0.36, 0.22);
       worldGroup.add(arrowV, arrowF);
 
-      lorentzState = { particle, arrowV, arrowF, R, omega, vPerp, vPara, B, qSign };
+      lorentzState = { particle, arrowV, arrowF, R, omega, vPerp, vPara, B, qSign, loops, totalAngle, omegaSign };
       simTime = 0;
 
-      // Lực Lorentz (chuẩn hóa tỷ lệ pN hoặc N hiển thị): F_L = |q| * v_perp * B
-      const fLorentz = Math.abs(params.chargeQ) * vPerp * B;
+      // Lực Lorentz quy đổi cấp nguyên tử: e = 1.602e-19 C, v_thực = speedV * 1e6 m/s => kết quả tính theo pN (10^-12 N)
+      const E_CHARGE = 1.602e-19;
+      const vReal = vPerp * 1e6;
+      const fLorentzPn = (Math.abs(params.chargeQ) * E_CHARGE * vReal * B) * 1e12;
       lastTelemetry = {
         B: `${B.toFixed(2)} T (+Y)`,
-        forceOrFlux: `${fLorentz.toFixed(2)} N (chuẩn)`,
+        forceOrFlux: `${fLorentzPn.toFixed(2)} pN`,
         radius: `${R.toFixed(2)} m`,
-        direction: qSign > 0 ? 'Proton (+): Quay thuận' : 'Electron (−): Quay nghịch',
+        direction: qSign > 0 ? 'Proton (+): Cùng KĐH (từ +Y)' : 'Electron (−): Ngược KĐH (từ +Y)',
         status: Math.abs(vPara) > 0.15
           ? `Quỹ đạo xoắn ốc 3D (góc nâng ${params.pitchAngle}°)`
           : 'Quỹ đạo tròn đều dưới tác dụng Lực Lorentz'
@@ -362,53 +370,59 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
   const clock = new THREE.Clock();
   let animId = null;
 
+  function advanceFrame(stepDt) {
+    simTime += stepDt;
+
+    // Hoạt họa hạt dòng điện trong Solenoid
+    if (params.mode === 'solenoid' && solenoidCurve && Math.abs(params.currentI) > 0.05) {
+      const dir = params.currentI >= 0 ? 1 : -1;
+      const speed = Math.min(0.65, Math.abs(params.currentI) * 0.032);
+      solenoidBeads.forEach((b) => {
+        b.u = (b.u + dir * speed * stepDt + 1) % 1;
+        b.mesh.position.copy(solenoidCurve.getPointAt(b.u));
+      });
+    }
+
+    // Hoạt họa hạt mang điện trong từ trường Lorentz (khớp 100% đường ống pathTube)
+    if (params.mode === 'lorentz' && lorentzState) {
+      const { particle, arrowV, arrowF, R, omega, vPerp, vPara, B, qSign, totalAngle, omegaSign } = lorentzState;
+      const u = ((simTime * Math.abs(omega)) / totalAngle) % 1;
+      const theta = omegaSign * u * totalAngle;
+      const y = Math.abs(vPara) > 0.15 ? -0.7 + u * 3.8 : 0.7;
+
+      const pos = new THREE.Vector3(Math.cos(theta) * R, y, Math.sin(theta) * R);
+      particle.position.copy(pos);
+
+      // Vector vận tốc tiếp tuyến quỹ đạo: dx/dt = -R*omega*sin(theta), dz/dt = R*omega*cos(theta)
+      const vx = -R * omega * Math.sin(theta);
+      const vz = R * omega * Math.cos(theta);
+      const vVec = new THREE.Vector3(vx, vPara * 0.7, vz);
+      if (vVec.lengthSq() > 1e-5) {
+        arrowV.position.copy(pos);
+        arrowV.setDirection(vVec.clone().normalize());
+        arrowV.setLength(Math.max(0.9, Math.min(2.4, params.speedV * 0.22)), 0.34, 0.2);
+      }
+
+      // Tính trực tiếp F_L = q * (v × B) với B = (0, B, 0) -> luôn hướng vào tâm
+      const bVec = new THREE.Vector3(0, B, 0);
+      const fCross = new THREE.Vector3().crossVectors(new THREE.Vector3(vx, 0, vz), bVec).multiplyScalar(qSign);
+      if (fCross.lengthSq() > 1e-5) {
+        arrowF.position.copy(pos);
+        arrowF.setDirection(fCross.normalize());
+        arrowF.setLength(Math.max(0.85, Math.min(2.2, (vPerp * B) * 0.18)), 0.34, 0.2);
+      }
+    }
+  }
+
+  // Đặt vị trí hạt ban đầu đúng trên quỹ đạo ngay frame 0
+  advanceFrame(0);
+
   function animate() {
     animId = requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
 
     if (isPlaying) {
-      simTime += dt;
-
-      // Hoạt họa hạt dòng điện trong Solenoid
-      if (params.mode === 'solenoid' && solenoidCurve && Math.abs(params.currentI) > 0.05) {
-        const dir = params.currentI >= 0 ? 1 : -1;
-        const speed = Math.min(0.65, Math.abs(params.currentI) * 0.032);
-        solenoidBeads.forEach((b) => {
-          b.u = (b.u + dir * speed * dt + 1) % 1;
-          b.mesh.position.copy(solenoidCurve.getPointAt(b.u));
-        });
-      }
-
-      // Hoạt họa hạt mang điện trong từ trường Lorentz
-      if (params.mode === 'lorentz' && lorentzState) {
-        const { particle, arrowV, arrowF, R, omega, vPerp, vPara, qSign } = lorentzState;
-        const theta = simTime * omega;
-        let y = 0.7;
-        if (Math.abs(vPara) > 0.15) {
-          // Chu kỳ lặp mượt từ đáy lên đỉnh vùng từ trường
-          const cycle = (simTime * 0.42) % 1;
-          y = -0.7 + cycle * 3.8;
-        }
-
-        const pos = new THREE.Vector3(Math.cos(theta) * R, y, Math.sin(theta) * R);
-        particle.position.copy(pos);
-
-        // Vector vận tốc tiếp tuyến quỹ đạo: dx/dt = -R*omega*sin(theta), dz/dt = R*omega*cos(theta)
-        const vx = -R * omega * Math.sin(theta);
-        const vz = R * omega * Math.cos(theta);
-        const vVec = new THREE.Vector3(vx, vPara * 0.7, vz);
-        if (vVec.lengthSq() > 1e-5) {
-          arrowV.position.copy(pos);
-          arrowV.setDirection(vVec.clone().normalize());
-          arrowV.setLength(Math.max(0.9, Math.min(2.4, params.speedV * 0.22)), 0.34, 0.2);
-        }
-
-        // Lực Lorentz F_L = q * (v × B) luôn hướng vào tâm đường tròn (-cos θ, 0, -sin θ)
-        const fDir = new THREE.Vector3(-Math.cos(theta), 0, -Math.sin(theta)).normalize();
-        arrowF.position.copy(pos);
-        arrowF.setDirection(fDir);
-        arrowF.setLength(Math.max(0.85, Math.min(2.2, (vPerp * lorentzState.B) * 0.18)), 0.34, 0.2);
-      }
+      advanceFrame(dt * timeScale);
     }
 
     controls.update();
@@ -430,9 +444,16 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
     setParams(next) {
       Object.assign(params, next);
       rebuildScene();
+      advanceFrame(0);
     },
     getParams: () => ({ ...params }),
     getTelemetry: () => ({ ...lastTelemetry }),
+    setTimeScale: (scale) => { timeScale = Math.max(0.1, Number(scale) || 1); },
+    step: (dtSec = 0.05) => {
+      isPlaying = false;
+      advanceFrame(dtSec);
+    },
+    getCanvas: () => renderer.domElement,
     play: () => { isPlaying = true; },
     pause: () => { isPlaying = false; },
     togglePlay: () => { isPlaying = !isPlaying; return isPlaying; },
@@ -440,6 +461,7 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
       simTime = 0;
       isPlaying = true;
       rebuildScene();
+      advanceFrame(0);
     },
     resetCamera: () => {
       camera.position.set(0, 7.6, 11.2);

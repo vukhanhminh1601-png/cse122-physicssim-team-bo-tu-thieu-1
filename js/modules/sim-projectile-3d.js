@@ -32,7 +32,7 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
   const camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 300);
   camera.position.set(14, 11, 24);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(w, h);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -122,8 +122,10 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
   const arrowG = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 1.8, 0xef4444, 0.42, 0.26);
   scene.add(arrowV, arrowVx, arrowVy, arrowG);
 
-  // Đường quỹ đạo 3D (TubeGeometry được dựng lại mỗi khi thay đổi tham số)
+  // Đường quỹ đạo 3D (TubeGeometry), quỹ đạo bóng mờ chân không (khi drag > 0) & quỹ đạo ghim so sánh
   let trajectoryMesh = null;
+  let vacuumGhostMesh = null;
+  let pinnedGhostMesh = null;
   let trajectorySamples = [];
   let maxH = 0;
   let totalRange = 0;
@@ -131,52 +133,88 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
 
   // Trạng thái chuyển động
   let simTime = 0;
+  let timeScale = 1;
   let isPlaying = true;
   let currentTelemetry = {};
 
+  function integrateTrajectory(cfg) {
+    const rad = (cfg.angle * Math.PI) / 180;
+    let x = 0;
+    let y = Math.max(0, cfg.h0);
+    let vx = cfg.v0 * Math.cos(rad);
+    let vy = cfg.v0 * Math.sin(rad);
+    const dt = 0.01;
+    let t = 0;
+    const samples = [{ t, x, y, vx, vy }];
+    let peak = y;
+
+    const deriv = (cvx, cvy) => {
+      const spd = Math.hypot(cvx, cvy);
+      return {
+        dx: cvx,
+        dy: cvy,
+        dvx: -cfg.drag * spd * cvx,
+        dvy: -cfg.g - cfg.drag * spd * cvy
+      };
+    };
+
+    // Tích phân số Runge-Kutta bậc 4 (RK4) — bảo toàn cơ năng chính xác khi drag = 0
+    while (t < 25) {
+      const k1 = deriv(vx, vy);
+      const k2 = deriv(vx + 0.5 * dt * k1.dvx, vy + 0.5 * dt * k1.dvy);
+      const k3 = deriv(vx + 0.5 * dt * k2.dvx, vy + 0.5 * dt * k2.dvy);
+      const k4 = deriv(vx + dt * k3.dvx, vy + dt * k3.dvy);
+
+      const nx = x + (dt / 6) * (k1.dx + 2 * k2.dx + 2 * k3.dx + k4.dx);
+      const ny = y + (dt / 6) * (k1.dy + 2 * k2.dy + 2 * k3.dy + k4.dy);
+      const nvx = vx + (dt / 6) * (k1.dvx + 2 * k2.dvx + 2 * k3.dvx + k4.dvx);
+      const nvy = vy + (dt / 6) * (k1.dvy + 2 * k2.dvy + 2 * k3.dvy + k4.dvy);
+      const nt = t + dt;
+
+      if (ny > peak) peak = ny;
+      if (ny <= 0 && nt > 0.02) {
+        const frac = y / Math.max(1e-6, y - ny);
+        samples.push({
+          t: t + dt * frac,
+          x: x + (nx - x) * frac,
+          y: 0,
+          vx: vx + (nvx - vx) * frac,
+          vy: vy + (nvy - vy) * frac
+        });
+        break;
+      }
+      x = nx; y = ny; vx = nvx; vy = nvy; t = nt;
+      samples.push({ t, x, y, vx, vy });
+    }
+    return { samples, peak };
+  }
+
+  function buildTubeFromSamples(samples, colorHex, radius, opacity) {
+    if (samples.length < 2) return null;
+    const last = samples[samples.length - 1];
+    const pts = [];
+    const stride = Math.max(1, Math.floor(samples.length / 80));
+    for (let i = 0; i < samples.length; i += stride) {
+      const s = samples[i];
+      pts.push(new THREE.Vector3(s.x * SCALE, s.y * SCALE + 0.25, 0));
+    }
+    pts.push(new THREE.Vector3(last.x * SCALE, 0.25, 0));
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const geo = new THREE.TubeGeometry(curve, 96, radius, 8, false);
+    const mat = new THREE.MeshStandardMaterial({
+      color: colorHex, emissive: colorHex, emissiveIntensity: opacity * 0.65, transparent: true, opacity
+    });
+    return new THREE.Mesh(geo, mat);
+  }
+
   /**
-   * Tính toán toàn bộ quỹ đạo bằng phương pháp vật lý chính xác
-   * (dùng tích phân Euler bước nhỏ dt = 0.01s hỗ trợ cả lực cản không khí).
+   * Tính toán toàn bộ quỹ đạo bằng RK4 bậc 4 chính xác.
    */
   function computeTrajectory() {
     const rad = (params.angle * Math.PI) / 180;
-    let x = 0;
-    let y = Math.max(0, params.h0);
-    let vx = params.v0 * Math.cos(rad);
-    let vy = params.v0 * Math.sin(rad);
-    const dt = 0.01;
-    let t = 0;
-
-    trajectorySamples = [{ t, x, y, vx, vy }];
-    maxH = y;
-
-    // Mô phỏng đến khi vật chạm đất (y <= 0) hoặc tối đa 25 giây
-    while (t < 25) {
-      const speed = Math.hypot(vx, vy);
-      // Gia tốc có xét lực cản tỷ lệ bình phương vận tốc: a_drag = -k * v * v_vec
-      const ax = -params.drag * speed * vx;
-      const ay = -params.g - params.drag * speed * vy;
-
-      vx += ax * dt;
-      vy += ay * dt;
-      x += vx * dt;
-      y += vy * dt;
-      t += dt;
-
-      if (y > maxH) maxH = y;
-
-      if (y <= 0 && t > 0.02) {
-        // Nội suy điểm chạm mặt đất chính xác (y = 0)
-        const prev = trajectorySamples[trajectorySamples.length - 1];
-        const frac = prev.y / Math.max(1e-6, prev.y - y);
-        const landX = prev.x + (x - prev.x) * frac;
-        const landT = prev.t + dt * frac;
-        trajectorySamples.push({ t: landT, x: landX, y: 0, vx, vy });
-        break;
-      }
-
-      trajectorySamples.push({ t, x, y, vx, vy });
-    }
+    const res = integrateTrajectory(params);
+    trajectorySamples = res.samples;
+    maxH = res.peak;
 
     const last = trajectorySamples[trajectorySamples.length - 1];
     totalRange = last.x;
@@ -192,27 +230,26 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
     // Đặt vòng mục tiêu tại điểm rơi
     targetRing.position.x = totalRange * SCALE;
 
-    // Dựng lại ống đường quỹ đạo 3D bằng TubeGeometry
+    // Dựng lại ống đường quỹ đạo 3D chính
     if (trajectoryMesh) {
       scene.remove(trajectoryMesh);
       trajectoryMesh.geometry.dispose();
+      trajectoryMesh.material.dispose();
     }
-    const pts = [];
-    const stride = Math.max(1, Math.floor(trajectorySamples.length / 80));
-    for (let i = 0; i < trajectorySamples.length; i += stride) {
-      const s = trajectorySamples[i];
-      pts.push(new THREE.Vector3(s.x * SCALE, s.y * SCALE + 0.25, 0));
-    }
-    pts.push(new THREE.Vector3(last.x * SCALE, 0.25, 0));
+    trajectoryMesh = buildTubeFromSamples(trajectorySamples, 0x38bdf8, 0.065, 0.88);
+    if (trajectoryMesh) scene.add(trajectoryMesh);
 
-    if (pts.length >= 2) {
-      const curve = new THREE.CatmullRomCurve3(pts);
-      const tubeGeo = new THREE.TubeGeometry(curve, 96, 0.065, 8, false);
-      const tubeMat = new THREE.MeshStandardMaterial({
-        color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.65, transparent: true, opacity: 0.85
-      });
-      trajectoryMesh = new THREE.Mesh(tubeGeo, tubeMat);
-      scene.add(trajectoryMesh);
+    // Tự động hiển thị quỹ đạo bóng mờ lý tưởng (không cản không khí) khi drag > 0 để so sánh
+    if (vacuumGhostMesh) {
+      scene.remove(vacuumGhostMesh);
+      vacuumGhostMesh.geometry.dispose();
+      vacuumGhostMesh.material.dispose();
+      vacuumGhostMesh = null;
+    }
+    if (params.drag > 0) {
+      const vac = integrateTrajectory({ ...params, drag: 0 });
+      vacuumGhostMesh = buildTubeFromSamples(vac.samples, 0xe2e8f0, 0.036, 0.34);
+      if (vacuumGhostMesh) scene.add(vacuumGhostMesh);
     }
   }
 
@@ -261,16 +298,28 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
     arrowG.setDirection(new THREE.Vector3(0, -1, 0));
     arrowG.setLength(Math.max(0.7, Math.min(4.2, params.g * 0.18)), 0.42, 0.26);
 
+    // Năng lượng quy ước cho khối lượng đơn vị m = 1 kg
+    const Ek = 0.5 * speed * speed;
+    const Ep = params.g * Math.max(0, s.y);
+    const Etot = Ek + Ep;
+
     currentTelemetry = {
       t: s.t.toFixed(2),
+      tNum: s.t,
       x: s.x.toFixed(2),
       y: s.y.toFixed(2),
       v: speed.toFixed(2),
+      vx: s.vx.toFixed(2),
       vy: s.vy.toFixed(2),
+      vyNum: s.vy,
       g: params.g.toFixed(2),
       range: totalRange.toFixed(2),
       maxHeight: maxH.toFixed(2),
-      flightTime: totalFlightTime.toFixed(2)
+      flightTime: totalFlightTime.toFixed(2),
+      Ek: Ek.toFixed(1),
+      Ep: Ep.toFixed(1),
+      Etot: Etot.toFixed(1),
+      E0: (0.5 * params.v0 * params.v0 + params.g * Math.max(0, params.h0)).toFixed(1)
     };
     if (onTelemetry) onTelemetry(currentTelemetry);
   }
@@ -287,7 +336,7 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
     const dt = Math.min(clock.getDelta(), 0.05);
 
     if (isPlaying && totalFlightTime > 0) {
-      simTime += dt;
+      simTime += dt * timeScale;
       // Tự động phát lặp lại sau khi chạm đất 0.9 giây để sinh viên quan sát liên tục
       if (simTime > totalFlightTime + 0.9) {
         simTime = 0;
@@ -319,6 +368,34 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
     },
     getParams: () => ({ ...params }),
     getTelemetry: () => ({ ...currentTelemetry }),
+    getSamples: () => trajectorySamples.filter((_, idx) => idx % Math.max(1, Math.floor(trajectorySamples.length / 60)) === 0),
+    pinGhost: () => {
+      if (pinnedGhostMesh) {
+        scene.remove(pinnedGhostMesh);
+        pinnedGhostMesh.geometry.dispose();
+        pinnedGhostMesh.material.dispose();
+      }
+      pinnedGhostMesh = buildTubeFromSamples(trajectorySamples, 0xa855f7, 0.052, 0.55);
+      if (pinnedGhostMesh) scene.add(pinnedGhostMesh);
+      return { angle: params.angle, v0: params.v0, range: totalRange.toFixed(2), maxHeight: maxH.toFixed(2) };
+    },
+    clearGhost: () => {
+      if (pinnedGhostMesh) {
+        scene.remove(pinnedGhostMesh);
+        pinnedGhostMesh.geometry.dispose();
+        pinnedGhostMesh.material.dispose();
+        pinnedGhostMesh = null;
+      }
+    },
+    setTimeScale: (scale) => { timeScale = Math.max(0.1, Number(scale) || 1); },
+    step: (dtSec = 0.05) => {
+      isPlaying = false;
+      if (totalFlightTime > 0) {
+        simTime = Math.min(totalFlightTime, simTime + dtSec);
+        updateBallAtTime(simTime);
+      }
+    },
+    getCanvas: () => renderer.domElement,
     play: () => { isPlaying = true; },
     pause: () => { isPlaying = false; },
     togglePlay: () => { isPlaying = !isPlaying; return isPlaying; },

@@ -19,6 +19,8 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
     harmonic: 3,        // Số bụng sóng n (cho sóng dừng)
     sourceDist: 4.5,    // Khoảng cách 2 nguồn S1-S2 (m, cho giao thoa)
     phaseDiff: 0,       // Độ lệch pha Δφ (độ: 0 = cùng pha, 180 = ngược pha)
+    probeX: 1.2,        // Tọa độ X đầu dò M trên mặt nước (chế độ giao thoa)
+    probeZ: 2.5,        // Tọa độ Z đầu dò M trên mặt nước (chế độ giao thoa)
     ...initialParams
   };
 
@@ -31,7 +33,7 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
   const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 150);
   camera.position.set(0, 6.2, 12.2);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(w, h);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   container.innerHTML = '';
@@ -56,9 +58,12 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
   scene.add(worldGroup);
 
   let isPlaying = true;
+  let timeScale = 1;
   let simTime = 0;
   let lastTelemetry = {};
   let runtime = {};
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
 
   function clearWorld() {
     while (worldGroup.children.length > 0) {
@@ -230,7 +235,20 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
       src2.position.set(halfD, 0.4, 0);
       worldGroup.add(src1, src2);
 
-      runtime = { kind: 'interference', planeGeo, src1, src2 };
+      // Đầu dò tương tác M(x, z) đo trực tiếp d1, d2, Δd trên mặt nước
+      const probeMarker = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 18, 18),
+        new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 1.2 })
+      );
+      const lineMat1 = new THREE.LineDashedMaterial({ color: 0xfacc15, dashSize: 0.25, gapSize: 0.18 });
+      const lineMat2 = new THREE.LineDashedMaterial({ color: 0xf472b6, dashSize: 0.25, gapSize: 0.18 });
+      const line1Geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+      const line2Geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+      const rayLine1 = new THREE.Line(line1Geo, lineMat1);
+      const rayLine2 = new THREE.Line(line2Geo, lineMat2);
+      worldGroup.add(probeMarker, rayLine1, rayLine2);
+
+      runtime = { kind: 'interference', planeGeo, waterMesh, src1, src2, probeMarker, rayLine1, rayLine2 };
     }
 
     updateWaveFrame(0);
@@ -242,10 +260,12 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
   function updateWaveFrame(t) {
     const k = (2 * Math.PI) / Math.max(0.5, params.wavelength);
     const omega = 2 * Math.PI * params.frequency;
-    const waveSpeed = params.wavelength * params.frequency;
+    let lambdaEff = params.wavelength;
+    let waveSpeed = lambdaEff * params.frequency;
     const period = 1 / Math.max(0.1, params.frequency);
     let detail = '';
     let statusText = '';
+    let probeInfo = null;
 
     if (runtime.kind === 'transverse') {
       const { beads, refIndex, lineGeo, arrowVy } = runtime;
@@ -290,7 +310,8 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
     } else if (runtime.kind === 'standing') {
       const { beads, lineGeo, L, n } = runtime;
       const posArr = lineGeo.attributes.position.array;
-      const lambdaStand = (2 * L) / n;
+      lambdaEff = (2 * L) / n;
+      waveSpeed = lambdaEff * params.frequency;
       const timeFactor = Math.cos(omega * t);
 
       for (let i = 0; i < beads.length; i++) {
@@ -303,9 +324,9 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
       lineGeo.attributes.position.needsUpdate = true;
 
       detail = `${n} bụng / ${n + 1} nút sóng`;
-      statusText = `Sóng dừng bậc ${n} • L = ${n}·(λ/2) • λ = ${lambdaStand.toFixed(1)} m`;
+      statusText = `Sóng dừng bậc ${n} • L = ${n}·(λ/2) • λ = ${lambdaEff.toFixed(2)} m`;
     } else if (runtime.kind === 'interference') {
-      const { planeGeo, src1, src2 } = runtime;
+      const { planeGeo, src1, src2, probeMarker, rayLine1, rayLine2 } = runtime;
       const posAttr = planeGeo.attributes.position;
       const colAttr = planeGeo.attributes.color;
       const halfD = params.sourceDist / 2;
@@ -337,16 +358,57 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
       colAttr.needsUpdate = true;
       planeGeo.computeVertexNormals();
 
-      detail = params.phaseDiff === 180 ? 'Ngược pha (Δφ = π)' : `Δφ = ${params.phaseDiff}°`;
-      statusText = `Giao thoa sóng mặt nước • d = ${params.sourceDist} m • ${detail}`;
+      // Cập nhật đầu dò tương tác M(x, z)
+      const px = Math.max(-6.8, Math.min(6.8, Number(params.probeX) || 0));
+      const pz = Math.max(-6.8, Math.min(6.8, Number(params.probeZ) || 0));
+      const d1 = Math.hypot(px + halfD, pz);
+      const d2 = Math.hypot(px - halfD, pz);
+      const yM = (ampEff * Math.sin(k * d1 - omega * t) / (1 + 0.14 * d1))
+               + (ampEff * Math.sin(k * d2 - omega * t + dPhi) / (1 + 0.14 * d2));
+      probeMarker.position.set(px, yM + 0.3, pz);
+
+      const p1Arr = rayLine1.geometry.attributes.position.array;
+      p1Arr[0] = -halfD; p1Arr[1] = 0.35; p1Arr[2] = 0;
+      p1Arr[3] = px; p1Arr[4] = yM + 0.3; p1Arr[5] = pz;
+      rayLine1.geometry.attributes.position.needsUpdate = true;
+      rayLine1.computeLineDistances();
+
+      const p2Arr = rayLine2.geometry.attributes.position.array;
+      p2Arr[0] = halfD; p2Arr[1] = 0.35; p2Arr[2] = 0;
+      p2Arr[3] = px; p2Arr[4] = yM + 0.3; p2Arr[5] = pz;
+      rayLine2.geometry.attributes.position.needsUpdate = true;
+      rayLine2.computeLineDistances();
+
+      const deltaD = Math.abs(d2 - d1);
+      // Bậc giao thoa hiệu dụng: cùng pha (dPhi=0) => k nguyên là cực đại; ngược pha (dPhi=π) => k bán nguyên là cực đại
+      const phaseOrder = (d2 - d1) / Math.max(0.5, params.wavelength) + params.phaseDiff / 360;
+      const distToInt = Math.abs(phaseOrder - Math.round(phaseOrder));
+      const distToHalf = Math.abs(phaseOrder - (Math.floor(phaseOrder) + 0.5));
+      let nodeType = 'Trung gian';
+      if (distToInt <= 0.16) nodeType = 'Cực đại giao thoa';
+      else if (distToHalf <= 0.16) nodeType = 'Cực tiểu giao thoa';
+
+      probeInfo = {
+        x: px.toFixed(1),
+        z: pz.toFixed(1),
+        d1: d1.toFixed(2),
+        d2: d2.toFixed(2),
+        deltaD: deltaD.toFixed(2),
+        kRatio: phaseOrder.toFixed(2),
+        nodeType
+      };
+
+      detail = `M(${probeInfo.x}, ${probeInfo.z}): ${nodeType} (Δd=${probeInfo.deltaD} m)`;
+      statusText = `Giao thoa • d=${params.sourceDist}m • ${nodeType} tại M`;
     }
 
     lastTelemetry = {
       v: waveSpeed.toFixed(2),
       T: period.toFixed(2),
-      lambda: params.wavelength.toFixed(1),
+      lambda: lambdaEff.toFixed(2),
       omega: omega.toFixed(2),
       detail,
+      probeInfo,
       status: statusText
     };
     if (onTelemetry) onTelemetry(lastTelemetry);
@@ -357,11 +419,28 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
   const clock = new THREE.Clock();
   let animId = null;
 
+  // Click trực tiếp lên mặt nước (chế độ Giao thoa) để đặt đầu dò M(x, z)
+  const handleCanvasClick = (ev) => {
+    if (runtime.kind !== 'interference' || !runtime.waterMesh) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointerNdc.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    const hits = raycaster.intersectObject(runtime.waterMesh, false);
+    if (hits.length > 0) {
+      const p = hits[0].point;
+      params.probeX = Math.max(-6.8, Math.min(6.8, p.x));
+      params.probeZ = Math.max(-6.8, Math.min(6.8, p.z));
+      updateWaveFrame(simTime);
+    }
+  };
+  renderer.domElement.addEventListener('click', handleCanvasClick);
+
   function animate() {
     animId = requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     if (isPlaying) {
-      simTime += dt;
+      simTime += dt * timeScale;
       updateWaveFrame(simTime);
     }
     controls.update();
@@ -388,6 +467,13 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
     },
     getParams: () => ({ ...params }),
     getTelemetry: () => ({ ...lastTelemetry }),
+    setTimeScale: (scale) => { timeScale = Math.max(0.1, Number(scale) || 1); },
+    step: (dtSec = 0.05) => {
+      isPlaying = false;
+      simTime += dtSec;
+      updateWaveFrame(simTime);
+    },
+    getCanvas: () => renderer.domElement,
     play: () => { isPlaying = true; },
     pause: () => { isPlaying = false; },
     togglePlay: () => { isPlaying = !isPlaying; return isPlaying; },
@@ -403,6 +489,7 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
     },
     dispose: () => {
       cancelAnimationFrame(animId);
+      renderer.domElement.removeEventListener('click', handleCanvasClick);
       resizeObserver.disconnect();
       controls.dispose();
       renderer.dispose();

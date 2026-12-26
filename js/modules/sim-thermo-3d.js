@@ -16,6 +16,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 export function createThermoSim(container, initialParams = {}, onTelemetry = null) {
   const params = {
     process: 'isochoric', // 'isochoric' | 'isobaric' | 'isothermal' | 'adiabatic' | 'carnot'
+    gasType: 'diatomic',  // 'diatomic' (N2: i=5, γ=1.4) | 'monatomic' (He: i=3, γ=5/3)
     temperature: 360,     // Nhiệt độ T (K) hoặc T_nóng trong chu trình Carnot
     volume: 10,           // Thể tích V (Lít: 4 -> 20 L)
     moles: 1.5,           // Số mol khí n (mol)
@@ -24,7 +25,13 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
   };
 
   const R_GAS = 8.314;
-  const MOLAR_MASS = 0.028; // Khí Nitơ (N2) ~ 28 g/mol = 0.028 kg/mol
+  const GAS_PROPS = {
+    diatomic: { dof: 5, gamma: 1.4, molarMass: 0.028, label: 'N₂ (i=5, γ=1.40)' },
+    monatomic: { dof: 3, gamma: 5 / 3, molarMass: 0.004, label: 'He (i=3, γ=1.67)' }
+  };
+  function getGas() {
+    return GAS_PROPS[params.gasType] || GAS_PROPS.diatomic;
+  }
 
   // 1. Khởi tạo Scene, Camera, Renderer
   const scene = new THREE.Scene();
@@ -35,7 +42,7 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
   const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 150);
   camera.position.set(5.6, 5.2, 8.8);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(w, h);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   container.innerHTML = '';
@@ -192,9 +199,13 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
 
   // Biến trạng thái mô phỏng
   let isPlaying = true;
+  let timeScale = 1;
   let carnotTime = 0;
+  let adiabaticRefT = params.temperature;
+  let adiabaticRefV = params.volume;
   let activeT = params.temperature;
   let activeV = params.volume;
+  let carnotStage = '';
   let pistonY = BASE_TOP_Y + 2.5;
   let lastTelemetry = {};
 
@@ -205,6 +216,20 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
     adiabatic: 'Đoạn nhiệt (Q = 0)',
     carnot: 'Chu trình Carnot (4 kỳ)'
   };
+
+  function getCarnotVertices() {
+    const gas = getGas();
+    const tHot = Math.max(params.temperature, params.coldTemp + 40);
+    const tCold = Math.min(params.coldTemp, tHot - 40);
+    const ratio = Math.pow(tHot / Math.max(80, tCold), 1 / (gas.gamma - 1));
+    // Chọn V1, V2 sao cho cả 4 đỉnh đều nằm gọn trong [4, 20] L
+    const maxV2 = Math.min(18, 20 / Math.max(1.01, ratio));
+    const V1 = Math.max(4, Math.min(params.volume * 0.65, maxV2 * 0.62));
+    const V2 = Math.max(V1 + 1.2, Math.min(20 / Math.max(1.01, ratio), V1 * 1.65));
+    const V3 = Math.min(20, V2 * ratio);
+    const V4 = Math.max(4, Math.min(V3 - 0.8, V1 * ratio));
+    return { tHot, tCold, V1, V2, V3, V4, gamma: gas.gamma };
+  }
 
   /**
    * Ánh xạ nhiệt độ T (100K .. 750K) sang màu sắc vật lý trực quan.
@@ -221,19 +246,47 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
    * Tính trạng thái nhiệt động (p, V, T, U, v_rms) và cập nhật piston + màu phân tử.
    */
   function syncThermodynamics(dt = 0) {
+    const gas = getGas();
+    carnotStage = '';
+
     if (params.process === 'carnot') {
-      if (isPlaying) carnotTime += dt * 0.85;
-      // Chu trình Carnot: Thể tích dao động giữa V_min (0.6*V) và V_max (1.45*V), nhiệt độ giữa T_cold và T_hot
-      const phase = Math.sin(carnotTime);
-      const tempWave = Math.cos(carnotTime);
-      activeV = Math.max(4, Math.min(20, params.volume * (1 + 0.38 * phase)));
-      const tHot = Math.max(params.temperature, params.coldTemp + 40);
-      const tCold = Math.min(params.coldTemp, tHot - 40);
-      activeT = (tHot + tCold) / 2 + ((tHot - tCold) / 2) * tempWave;
+      if (isPlaying) carnotTime += dt * 0.45 * timeScale;
+      const cv = getCarnotVertices();
+      // 4 kỳ tách biệt chính xác theo chu trình Carnot: [0..1) 1→2, [1..2) 2→3, [2..3) 3→4, [3..4) 4→1
+      const cycle = ((carnotTime % 4) + 4) % 4;
+      const stage = Math.floor(cycle);
+      const u = cycle - stage;
+
+      if (stage === 0) {
+        // Giãn đẳng nhiệt (T = T1)
+        activeT = cv.tHot;
+        activeV = cv.V1 + (cv.V2 - cv.V1) * u;
+        carnotStage = '1→2: Giãn đẳng nhiệt (T₁)';
+      } else if (stage === 1) {
+        // Giãn đoạn nhiệt (T·V^(γ-1) = const)
+        activeV = cv.V2 + (cv.V3 - cv.V2) * u;
+        activeT = Math.max(cv.tCold, Math.min(cv.tHot, cv.tHot * Math.pow(cv.V2 / Math.max(1, activeV), cv.gamma - 1)));
+        carnotStage = '2→3: Giãn đoạn nhiệt (Q=0)';
+      } else if (stage === 2) {
+        // Nén đẳng nhiệt (T = T2)
+        activeT = cv.tCold;
+        activeV = cv.V3 + (cv.V4 - cv.V3) * u;
+        carnotStage = '3→4: Nén đẳng nhiệt (T₂)';
+      } else {
+        // Nén đoạn nhiệt (T·V^(γ-1) = const)
+        activeV = cv.V4 + (cv.V1 - cv.V4) * u;
+        activeT = Math.max(cv.tCold, Math.min(cv.tHot, cv.tCold * Math.pow(cv.V4 / Math.max(1, activeV), cv.gamma - 1)));
+        carnotStage = '4→1: Nén đoạn nhiệt (Q=0)';
+      }
     } else if (params.process === 'isobaric') {
       // Định luật Charles: V / T = const (giữ áp suất chuẩn ~ 450 kPa khi n = 1.5 mol)
       activeT = params.temperature;
       activeV = Math.max(4, Math.min(20, (params.moles * R_GAS * activeT) / 450));
+    } else if (params.process === 'adiabatic') {
+      // Quá trình đoạn nhiệt: T · V^(γ - 1) = const (nén nóng lên, giãn lạnh đi)
+      activeV = Math.max(4, Math.min(20, params.volume));
+      const rawT = adiabaticRefT * Math.pow(adiabaticRefV / activeV, gas.gamma - 1);
+      activeT = Math.max(80, Math.min(1200, rawT));
     } else {
       activeT = params.temperature;
       activeV = params.volume;
@@ -246,10 +299,10 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
     pistonGroup.position.y = pistonY + 0.14;
 
     // Phương trình trạng thái khí lý tưởng: p (kPa) = n * R * T / V(L)
-    // Do 1 m³ = 1000 L nên n*R*T / V(L) cho kết quả trực tiếp bằng kPa
     const pressureKpa = (params.moles * R_GAS * activeT) / Math.max(1, activeV);
-    const internalEnergyKj = (1.5 * params.moles * R_GAS * activeT) / 1000;
-    const vRms = Math.sqrt((3 * R_GAS * activeT) / MOLAR_MASS);
+    // Nội năng khí lý tưởng: U = (i / 2) * n * R * T  (i = 5 cho N2 lưỡng nguyên tử, i = 3 cho He đơn nguyên tử)
+    const internalEnergyKj = ((gas.dof / 2) * params.moles * R_GAS * activeT) / 1000;
+    const vRms = Math.sqrt((3 * R_GAS * activeT) / gas.molarMass);
 
     // Cập nhật cột đo áp suất bên trái
     const barH = Math.max(0.2, Math.min(4.2, (pressureKpa / 1400) * 4.2));
@@ -265,13 +318,17 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
     heatLight.color.copy(tempColor);
     heatLight.intensity = 0.8 + Math.min(2.4, activeT / 280);
 
+    const tHotEff = Math.max(params.temperature, params.coldTemp + 40);
+    const tColdEff = Math.min(params.coldTemp, tHotEff - 40);
     const eff = params.process === 'carnot'
-      ? `${(((Math.max(params.temperature, params.coldTemp + 40) - params.coldTemp) / Math.max(params.temperature, params.coldTemp + 40)) * 100).toFixed(1)}%`
+      ? `${(((tHotEff - tColdEff) / tHotEff) * 100).toFixed(1)}%`
       : '—';
 
     let statusText = `${PROCESS_LABELS[params.process] || 'Khí lý tưởng'} • p = ${pressureKpa.toFixed(1)} kPa`;
     if (params.process === 'carnot') {
-      statusText = `Chu trình Carnot • Hiệu suất tối đa H = ${eff}`;
+      statusText = `Carnot (${carnotStage}) • H = ${eff}`;
+    } else if (params.process === 'adiabatic') {
+      statusText = `Đoạn nhiệt (γ=${gas.gamma.toFixed(2)}) • T = ${activeT.toFixed(0)} K`;
     }
 
     lastTelemetry = {
@@ -281,6 +338,13 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
       U: internalEnergyKj.toFixed(2),
       vRms: vRms.toFixed(0),
       efficiency: eff,
+      gamma: gas.gamma,
+      dof: gas.dof,
+      gasLabel: gas.label,
+      carnotStage,
+      pvPoint: { V: activeV, P: pressureKpa },
+      carnotVertices: params.process === 'carnot' ? getCarnotVertices() : null,
+      adiabaticRef: params.process === 'adiabatic' ? { T: adiabaticRefT, V: adiabaticRefV } : null,
       status: statusText
     };
     if (onTelemetry) onTelemetry(lastTelemetry);
@@ -300,12 +364,13 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
     if (isPlaying) {
       // Tốc độ chuyển động phân tử trong 3D tỷ lệ với căn bậc hai của nhiệt độ T
       const speed3D = 0.9 + Math.sqrt(Math.max(50, activeT)) * 0.22;
+      const stepDt = dt * timeScale;
       const minY = BASE_TOP_Y + 0.22;
       const maxY = pistonY - 0.16;
 
       for (let i = 0; i < molecules.length; i++) {
         const m = molecules[i];
-        m.mesh.position.addScaledVector(m.dir, speed3D * dt);
+        m.mesh.position.addScaledVector(m.dir, speed3D * stepDt);
 
         // Phản xạ đàn hồi với đáy xi-lanh và mặt dưới piston
         if (m.mesh.position.y < minY) {
@@ -347,18 +412,54 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
   });
   resizeObserver.observe(container);
 
+  function stepMolecules(stepDt) {
+    const speed3D = 0.9 + Math.sqrt(Math.max(50, activeT)) * 0.22;
+    const minY = BASE_TOP_Y + 0.22;
+    const maxY = pistonY - 0.16;
+    for (let i = 0; i < molecules.length; i++) {
+      const m = molecules[i];
+      m.mesh.position.addScaledVector(m.dir, speed3D * stepDt);
+      if (m.mesh.position.y < minY) { m.mesh.position.y = minY; m.dir.y = Math.abs(m.dir.y); }
+      else if (m.mesh.position.y > maxY) { m.mesh.position.y = maxY; m.dir.y = -Math.abs(m.dir.y); }
+      const r = Math.hypot(m.mesh.position.x, m.mesh.position.z);
+      if (r > innerR) {
+        const nx = m.mesh.position.x / r, nz = m.mesh.position.z / r;
+        m.mesh.position.x = nx * innerR; m.mesh.position.z = nz * innerR;
+        const dot = m.dir.x * nx + m.dir.z * nz;
+        if (dot > 0) { m.dir.x -= 2 * dot * nx; m.dir.z -= 2 * dot * nz; }
+      }
+    }
+  }
+
   return {
     setParams(next) {
+      const switchingToAdiabatic = next.process === 'adiabatic' && params.process !== 'adiabatic';
       Object.assign(params, next);
+      if (switchingToAdiabatic || 'temperature' in next) {
+        adiabaticRefT = params.temperature;
+        adiabaticRefV = Math.max(4, Math.min(20, params.volume));
+      }
       syncThermodynamics(0);
     },
     getParams: () => ({ ...params }),
     getTelemetry: () => ({ ...lastTelemetry }),
+    setTimeScale: (scale) => { timeScale = Math.max(0.1, Number(scale) || 1); },
+    step: (dtSec = 0.05) => {
+      isPlaying = false;
+      const prevPlaying = isPlaying;
+      isPlaying = true;
+      syncThermodynamics(dtSec);
+      stepMolecules(dtSec);
+      isPlaying = prevPlaying;
+    },
+    getCanvas: () => renderer.domElement,
     play: () => { isPlaying = true; },
     pause: () => { isPlaying = false; },
     togglePlay: () => { isPlaying = !isPlaying; return isPlaying; },
     reset: () => {
       carnotTime = 0;
+      adiabaticRefT = params.temperature;
+      adiabaticRefV = params.volume;
       isPlaying = true;
       syncThermodynamics(0);
     },

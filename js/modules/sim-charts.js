@@ -1,0 +1,564 @@
+/**
+ * js/modules/sim-charts.js
+ * Đồ thị Vật lý 2D đồng bộ thời gian thực cho cả 7 động cơ mô phỏng 3D:
+ * - projectile: Biểu đồ năng lượng (Wđ, Wt, W) + Đồ thị vận tốc đứng vy(t)
+ * - thermo:     Giản đồ p–V (có tô diện tích công chu trình Carnot)
+ * - fbd:        So sánh trực quan các lực P, Px, Py, N, Fms_nghỉ_max, Fms_thực
+ * - circuit:    Đường đặc tuyến I(R) theo Ohm + Phân bổ hiệu điện thế (U_đèn, U_R, U_r)
+ * - optics:     Đường cong góc lệch D(i₁) kèm D_min & vùng phản xạ toàn phần
+ * - waves:      Mặt cắt sóng y(x) hoặc thước đo độ lệch đường đi giao thoa d₁, d₂, Δd
+ * - magnetism:  Đường cong R(B) Cyclotron (Lorentz) hoặc B(I) tuyến tính (Solenoid/Nam châm)
+ */
+
+function getThemeColors() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return isDark
+    ? {
+        bg: '#0b1224',
+        grid: 'rgba(148, 163, 184, 0.16)',
+        axis: '#64748b',
+        text: '#e2e8f0',
+        muted: '#94a3b8',
+        primary: '#38bdf8',
+        accent: '#a855f7',
+        good: '#22c55e',
+        warn: '#f59e0b',
+        danger: '#ef4444',
+        orange: '#f97316'
+      }
+    : {
+        bg: '#f8fafc',
+        grid: 'rgba(100, 116, 139, 0.18)',
+        axis: '#64748b',
+        text: '#0f172a',
+        muted: '#475569',
+        primary: '#2563eb',
+        accent: '#7c3aed',
+        good: '#16a34a',
+        warn: '#d97706',
+        danger: '#dc2626',
+        orange: '#ea580c'
+      };
+}
+
+export function createSimChartWidget(canvasEl) {
+  if (!canvasEl) return { update: () => {}, clear: () => {} };
+  const ctx = canvasEl.getContext('2d');
+
+  function ensureSize() {
+    const rect = canvasEl.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(320, Math.round(rect.width || canvasEl.clientWidth || 640));
+    const h = 210;
+    if (canvasEl.width !== w * dpr || canvasEl.height !== h * dpr) {
+      canvasEl.width = w * dpr;
+      canvasEl.height = h * dpr;
+      canvasEl.style.height = `${h}px`;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w, h };
+  }
+
+  function clear() {
+    const { w, h } = ensureSize();
+    const c = getThemeColors();
+    ctx.fillStyle = c.bg;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  function drawAxes(x0, y0, pw, ph, c, xLabel, yLabel) {
+    ctx.strokeStyle = c.axis;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0, y0 + ph);
+    ctx.lineTo(x0 + pw, y0 + ph);
+    ctx.stroke();
+
+    ctx.fillStyle = c.muted;
+    ctx.font = '600 10px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(xLabel, x0 + pw, y0 + ph + 15);
+    ctx.textAlign = 'left';
+    ctx.fillText(yLabel, x0 + 4, y0 - 5);
+  }
+
+  function drawProjectile(w, h, c, params, tel, extra) {
+    // Nửa trái: Cột năng lượng Wđ, Wt, W (m = 1 kg)
+    const splitX = Math.round(w * 0.44);
+    const Ek = Number(tel.Ek || 0);
+    const Ep = Number(tel.Ep || 0);
+    const Et = Number(tel.Etot || 0);
+    const maxE = Math.max(10, Number(tel.E0 || Et || 10) * 1.15);
+
+    ctx.fillStyle = c.text;
+    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Biểu đồ Năng lượng (m = 1 kg)', 14, 18);
+
+    const bars = [
+      { label: 'Wđ', val: Ek, color: c.orange },
+      { label: 'Wt', val: Ep, color: c.good },
+      { label: 'Cơ năng W', val: Et, color: c.primary }
+    ];
+    const barBaseY = h - 32;
+    const barMaxH = h - 68;
+    const colW = Math.max(28, (splitX - 58) / 3 - 10);
+
+    bars.forEach((b, i) => {
+      const bx = 24 + i * (colW + 18);
+      const bh = Math.max(2, Math.min(barMaxH, (b.val / maxE) * barMaxH));
+      ctx.fillStyle = c.grid;
+      ctx.fillRect(bx, barBaseY - barMaxH, colW, barMaxH);
+      ctx.fillStyle = b.color;
+      ctx.fillRect(bx, barBaseY - bh, colW, bh);
+
+      ctx.fillStyle = c.text;
+      ctx.font = '700 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${b.val.toFixed(0)}J`, bx + colW / 2, barBaseY - bh - 5);
+      ctx.fillStyle = c.muted;
+      ctx.font = '600 10px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(b.label, bx + colW / 2, barBaseY + 14);
+    });
+
+    // Nửa phải: Đồ thị vy(t)
+    const gx = splitX + 34;
+    const gy = 30;
+    const gw = Math.max(120, w - gx - 18);
+    const gh = h - 62;
+    const samples = extra?.samples || [];
+
+    ctx.fillStyle = c.text;
+    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Đồ thị vận tốc đứng v_y(t)', gx, 18);
+
+    const Tmax = Math.max(0.5, Number(tel.flightTime || 1));
+    const maxVy = Math.max(5, params.v0 * 1.05);
+    const zeroY = gy + gh / 2;
+
+    // Đường v_y = 0 (đỉnh quỹ đạo)
+    ctx.strokeStyle = c.grid;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(gx, zeroY);
+    ctx.lineTo(gx + gw, zeroY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    drawAxes(gx, gy, gw, gh, c, 't (s)', 'v_y (m/s)');
+
+    if (samples.length > 1) {
+      ctx.strokeStyle = c.good;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      samples.forEach((s, i) => {
+        const px = gx + (s.t / Tmax) * gw;
+        const py = zeroY - (s.vy / maxVy) * (gh * 0.46);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+    }
+
+    // Điểm tức thời
+    const tCur = Math.min(Tmax, Number(tel.tNum ?? tel.t ?? 0));
+    const vyCur = Number(tel.vyNum ?? tel.vy ?? 0);
+    const cx = gx + (tCur / Tmax) * gw;
+    const cy = zeroY - (vyCur / maxVy) * (gh * 0.46);
+    ctx.fillStyle = c.warn;
+    ctx.beginPath();
+    ctx.arc(cx, Math.max(gy, Math.min(gy + gh, cy)), 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawThermo(w, h, c, params, tel) {
+    const gx = 54;
+    const gy = 28;
+    const gw = w - gx - 24;
+    const gh = h - 60;
+    const R = 8.314;
+    const n = params.moles || 1.5;
+    const gamma = tel.gamma || 1.4;
+
+    ctx.fillStyle = c.text;
+    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`Giản đồ p–V (${tel.gasLabel || 'N₂'})`, gx, 16);
+
+    const Vmin = 3.5, Vmax = 20.5;
+    const Pmax = 1200;
+    const mapX = (v) => gx + ((v - Vmin) / (Vmax - Vmin)) * gw;
+    const mapY = (p) => gy + gh - Math.min(1, Math.max(0, p / Pmax)) * gh;
+
+    // Lưới nhẹ
+    ctx.strokeStyle = c.grid;
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 4; i++) {
+      const ly = gy + (gh * i) / 4;
+      ctx.beginPath(); ctx.moveTo(gx, ly); ctx.lineTo(gx + gw, ly); ctx.stroke();
+    }
+    drawAxes(gx, gy, gw, gh, c, 'V (L)', 'p (kPa)');
+
+    // Vẽ đường quá trình
+    if (params.process === 'carnot' && tel.carnotVertices) {
+      const { tHot, tCold, V1, V2, V3, V4 } = tel.carnotVertices;
+      const pts = [];
+      const steps = 20;
+      for (let i = 0; i <= steps; i++) {
+        const v = V1 + ((V2 - V1) * i) / steps;
+        pts.push([v, (n * R * tHot) / v]);
+      }
+      for (let i = 1; i <= steps; i++) {
+        const v = V2 + ((V3 - V2) * i) / steps;
+        const t = tHot * Math.pow(V2 / v, gamma - 1);
+        pts.push([v, (n * R * t) / v]);
+      }
+      for (let i = 1; i <= steps; i++) {
+        const v = V3 + ((V4 - V3) * i) / steps;
+        pts.push([v, (n * R * tCold) / v]);
+      }
+      for (let i = 1; i <= steps; i++) {
+        const v = V4 + ((V1 - V4) * i) / steps;
+        const t = tCold * Math.pow(V4 / v, gamma - 1);
+        pts.push([v, (n * R * t) / v]);
+      }
+
+      // Tô diện tích công sinh ra A = ∮ p dV
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.22)';
+      ctx.beginPath();
+      pts.forEach(([v, p], i) => {
+        if (i === 0) ctx.moveTo(mapX(v), mapY(p));
+        else ctx.lineTo(mapX(v), mapY(p));
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = c.orange;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.fillStyle = c.muted;
+      ctx.font = '600 10px monospace';
+      ctx.fillText('W > 0', mapX((V1 + V3) / 2) - 16, mapY((n * R * (tHot + tCold) / 2) / ((V1 + V3) / 2)));
+    } else if (params.process === 'isothermal') {
+      ctx.strokeStyle = c.primary;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let v = 4; v <= 20; v += 0.4) {
+        const p = (n * R * params.temperature) / v;
+        if (v === 4) ctx.moveTo(mapX(v), mapY(p));
+        else ctx.lineTo(mapX(v), mapY(p));
+      }
+      ctx.stroke();
+    } else if (params.process === 'adiabatic' && tel.adiabaticRef) {
+      const { T: t0, V: v0 } = tel.adiabaticRef;
+      ctx.strokeStyle = c.accent;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let v = 4; v <= 20; v += 0.4) {
+        const t = t0 * Math.pow(v0 / v, gamma - 1);
+        const p = (n * R * t) / v;
+        if (v === 4) ctx.moveTo(mapX(v), mapY(p));
+        else ctx.lineTo(mapX(v), mapY(p));
+      }
+      ctx.stroke();
+    } else if (params.process === 'isobaric') {
+      ctx.strokeStyle = c.good;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(mapX(4), mapY(450));
+      ctx.lineTo(mapX(20), mapY(450));
+      ctx.stroke();
+    } else if (params.process === 'isochoric') {
+      ctx.strokeStyle = c.orange;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(mapX(params.volume), mapY(60));
+      ctx.lineTo(mapX(params.volume), mapY(1120));
+      ctx.stroke();
+    }
+
+    // Điểm trạng thái hiện tại (V, p)
+    const curV = Number(tel.pvPoint?.V ?? tel.V ?? params.volume);
+    const curP = Number(tel.pvPoint?.P ?? tel.P ?? 400);
+    ctx.fillStyle = c.danger;
+    ctx.beginPath();
+    ctx.arc(mapX(curV), mapY(curP), 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = c.text;
+    ctx.font = '700 10px monospace';
+    ctx.fillText(`(${curV.toFixed(1)}L, ${curP.toFixed(0)}kPa)`, Math.min(w - 110, mapX(curV) + 9), Math.max(36, mapY(curP) - 6));
+  }
+
+  function drawFbd(w, h, c, params, tel) {
+    const items = [
+      { label: 'Trọng lực P', val: Number(tel.P || 0), color: c.danger },
+      { label: 'Phản lực N', val: Number(tel.N || 0), color: c.good },
+      { label: 'Thành phần Px', val: Number(tel.Px || 0), color: c.orange },
+      { label: 'Nghỉ cực đại μs·N', val: Number(tel.FmsMax || 0), color: c.warn },
+      { label: 'Ma sát thực Fms', val: Number(tel.Fms || 0), color: c.accent }
+    ];
+    const maxVal = Math.max(10, ...items.map(i => i.val)) * 1.15;
+    ctx.fillStyle = c.text;
+    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('So sánh độ lớn các lực (N) — Trượt khi Px > μs·N', 16, 18);
+
+    const startX = 128;
+    const barW = w - startX - 64;
+    items.forEach((it, idx) => {
+      const y = 38 + idx * 32;
+      ctx.fillStyle = c.muted;
+      ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(it.label, startX - 10, y + 14);
+
+      ctx.fillStyle = c.grid;
+      ctx.fillRect(startX, y + 2, barW, 18);
+      const fillW = Math.max(2, (it.val / maxVal) * barW);
+      ctx.fillStyle = it.color;
+      ctx.fillRect(startX, y + 2, fillW, 18);
+
+      ctx.fillStyle = c.text;
+      ctx.font = '700 10px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${it.val.toFixed(1)} N`, startX + Math.min(barW + 6, fillW + 6), y + 15);
+    });
+  }
+
+  function drawCircuit(w, h, c, params, tel) {
+    const splitX = Math.round(w * 0.56);
+    const gx = 42, gy = 28, gw = splitX - 58, gh = h - 60;
+    const U = params.voltage || 12;
+    const Rb = params.bulbResistance || 6;
+    const r = Number(params.internalR) || 0;
+    const isPar = params.topology === 'parallel';
+
+    ctx.fillStyle = c.text;
+    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Đặc tuyến I(R) theo Định luật Ohm', gx, 16);
+
+    const maxI = Math.max(2, U / Math.max(1, isPar ? 1.2 : Rb + r) * 1.1);
+    drawAxes(gx, gy, gw, gh, c, 'R (Ω)', 'I (A)');
+
+    ctx.strokeStyle = c.primary;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let R = 1; R <= 40; R += 1) {
+      const Rext = isPar ? (R * Rb) / (R + Rb) : R + Rb;
+      const I = U / (Rext + r);
+      const px = gx + ((R - 1) / 39) * gw;
+      const py = gy + gh - Math.min(1, I / maxI) * gh;
+      if (R === 1) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    const curI = Number(tel.I || 0);
+    const dotX = gx + ((Math.max(1, Math.min(40, params.resistance)) - 1) / 39) * gw;
+    const dotY = gy + gh - Math.min(1, curI / maxI) * gh;
+    ctx.fillStyle = c.warn;
+    ctx.beginPath(); ctx.arc(dotX, dotY, 5.5, 0, Math.PI * 2); ctx.fill();
+
+    // Nửa phải: Phân bổ sụt áp
+    const vx = splitX + 18;
+    const vw = w - vx - 18;
+    ctx.fillStyle = c.text;
+    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('Phân bổ Hiệu điện thế (V)', vx, 16);
+
+    const uItems = [
+      { label: 'U_đèn', val: Number(tel.Ubulb || 0), color: c.warn },
+      { label: 'U_R', val: Number(tel.Ures || 0), color: c.primary },
+      { label: 'Sụt áp trong U_r', val: Number(tel.Uinternal || 0), color: c.danger }
+    ];
+    const uMax = Math.max(1, U);
+    uItems.forEach((it, idx) => {
+      const y = 44 + idx * 46;
+      ctx.fillStyle = c.muted;
+      ctx.font = '600 10px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(`${it.label}: ${it.val.toFixed(2)} V`, vx, y);
+      ctx.fillStyle = c.grid;
+      ctx.fillRect(vx, y + 6, vw, 18);
+      ctx.fillStyle = it.color;
+      ctx.fillRect(vx, y + 6, Math.max(1, (it.val / uMax) * vw), 18);
+    });
+  }
+
+  function drawOptics(w, h, c, params, tel) {
+    const gx = 48, gy = 28, gw = w - gx - 24, gh = h - 60;
+    const n = params.ior;
+    const A = (params.apexAngle * Math.PI) / 180;
+    ctx.fillStyle = c.text;
+    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`Góc lệch D(i₁) — Góc lệch cực tiểu D_min = ${tel.minDeviation}° (tại i₁ = ${tel.i1MinDev}°)`, gx, 16);
+    drawAxes(gx, gy, gw, gh, c, 'i₁ (°)', 'D (°)');
+
+    ctx.strokeStyle = c.accent;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    let started = false;
+    for (let deg = 10; deg <= 80; deg += 1) {
+      const i1 = (deg * Math.PI) / 180;
+      const r1 = Math.asin(Math.min(1, Math.sin(i1) / n));
+      const r2 = A - r1;
+      const sinI2 = n * Math.sin(r2);
+      if (Math.abs(sinI2) <= 1 && r2 >= 0) {
+        const i2 = Math.asin(sinI2);
+        const D = deg + (i2 * 180) / Math.PI - params.apexAngle;
+        const px = gx + ((deg - 10) / 70) * gw;
+        const py = gy + gh - Math.max(0, Math.min(1, D / 85)) * gh;
+        if (!started) { ctx.moveTo(px, py); started = true; }
+        else ctx.lineTo(px, py);
+      } else {
+        started = false;
+      }
+    }
+    ctx.stroke();
+
+    if (tel.deviationNum !== null && tel.deviationNum !== undefined) {
+      const px = gx + ((params.incidence - 10) / 70) * gw;
+      const py = gy + gh - Math.max(0, Math.min(1, tel.deviationNum / 85)) * gh;
+      ctx.fillStyle = c.good;
+      ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+    } else if (tel.tir) {
+      ctx.fillStyle = c.danger;
+      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Đang xảy ra Phản xạ toàn phần tại mặt 2!', gx + 12, gy + 26);
+    }
+  }
+
+  function drawWaves(w, h, c, params, tel) {
+    if (params.mode === 'interference' && tel.probeInfo) {
+      const p = tel.probeInfo;
+      ctx.fillStyle = c.text;
+      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(`Đầu dò giao thoa M(${p.x}, ${p.z}) — Click mặt nước để dời đầu dò`, 16, 18);
+
+      const items = [
+        { label: 'Khoảng cách d₁ (S₁M)', val: Number(p.d1), color: c.warn },
+        { label: 'Khoảng cách d₂ (S₂M)', val: Number(p.d2), color: '#f472b6' },
+        { label: 'Hiệu đường đi Δd = |d₂−d₁|', val: Number(p.deltaD), color: c.primary }
+      ];
+      const maxD = Math.max(8, Number(p.d1), Number(p.d2)) * 1.1;
+      items.forEach((it, idx) => {
+        const y = 38 + idx * 36;
+        ctx.fillStyle = c.muted;
+        ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(`${it.label}: ${it.val.toFixed(2)} m`, 16, y);
+        ctx.fillStyle = c.grid;
+        ctx.fillRect(16, y + 6, w - 32, 16);
+        ctx.fillStyle = it.color;
+        ctx.fillRect(16, y + 6, Math.max(2, (it.val / maxD) * (w - 32)), 16);
+      });
+
+      const isMax = p.nodeType.includes('Cực đại');
+      const isMin = p.nodeType.includes('Cực tiểu');
+      ctx.fillStyle = isMax ? c.good : isMin ? c.danger : c.primary;
+      ctx.font = '700 12px monospace';
+      ctx.fillText(`Bậc hiệu dụng k = ${p.kRatio}  →  ${p.nodeType.toUpperCase()}`, 16, h - 22);
+      return;
+    }
+
+    const gx = 44, gy = 28, gw = w - gx - 20, gh = h - 56;
+    const midY = gy + gh / 2;
+    ctx.fillStyle = c.text;
+    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`Mặt cắt sóng y(x) — λ = ${tel.lambda} m, v = ${tel.v} m/s`, gx, 16);
+    drawAxes(gx, gy, gw, gh, c, 'x (m)', 'y');
+
+    ctx.strokeStyle = c.grid;
+    ctx.beginPath(); ctx.moveTo(gx, midY); ctx.lineTo(gx + gw, midY); ctx.stroke();
+
+    const lam = Math.max(0.5, Number(tel.lambda) || params.wavelength);
+    ctx.strokeStyle = c.primary;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    const tNow = performance.now() / 1000;
+    const omega = 2 * Math.PI * (params.frequency || 1);
+    for (let i = 0; i <= 120; i++) {
+      const u = i / 120;
+      const x = u * 12;
+      const yVal = params.mode === 'standing'
+        ? Math.sin((params.harmonic * Math.PI * x) / 12) * Math.cos(omega * tNow * 0.4)
+        : Math.sin((2 * Math.PI * x) / lam - omega * tNow * 0.4);
+      const px = gx + u * gw;
+      const py = midY - yVal * (gh * 0.42);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  function drawMagnetism(w, h, c, params, tel) {
+    const gx = 50, gy = 28, gw = w - gx - 24, gh = h - 60;
+    if (params.mode === 'lorentz') {
+      ctx.fillStyle = c.text;
+      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Bán kính quỹ đạo Cyclotron R(B) = mv⊥ / (|q|B)', gx, 16);
+      drawAxes(gx, gy, gw, gh, c, 'B (T)', 'R (m)');
+      const vPerp = (params.speedV || 6) * Math.cos(((params.pitchAngle || 0) * Math.PI) / 180);
+      ctx.strokeStyle = c.primary;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let b = 0.4; b <= 2.5; b += 0.05) {
+        const R = Math.min(4.0, (0.55 * vPerp) / b);
+        const px = gx + ((b - 0.4) / 2.1) * gw;
+        const py = gy + gh - (R / 4.2) * gh;
+        if (b === 0.4) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      const curR = Math.min(4.0, (0.55 * vPerp) / Math.max(0.4, params.fieldB));
+      ctx.fillStyle = c.warn;
+      ctx.beginPath();
+      ctx.arc(gx + ((params.fieldB - 0.4) / 2.1) * gw, gy + gh - (curR / 4.2) * gh, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = c.text;
+      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Cảm ứng từ trong lòng Solenoid B(I) = μ₀·(N/L)·I', gx, 16);
+      drawAxes(gx, gy, gw, gh, c, 'I (A)', 'B (mT)');
+      const mu0 = 4 * Math.PI * 1e-7;
+      const turns = params.turnsN || 12;
+      const maxB = mu0 * (turns / 0.2) * 15 * 1000 * 1.1;
+      ctx.strokeStyle = c.good;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let I = 0; I <= 15; I += 1) {
+        const B = mu0 * (turns / 0.2) * I * 1000;
+        const px = gx + (I / 15) * gw;
+        const py = gy + gh - (B / maxB) * gh;
+        if (I === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      const curI = Math.min(15, Math.abs(params.currentI || 0));
+      const curB = mu0 * (turns / 0.2) * curI * 1000;
+      ctx.fillStyle = c.warn;
+      ctx.beginPath();
+      ctx.arc(gx + (curI / 15) * gw, gy + gh - (curB / maxB) * gh, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function update(type, params, telemetry, extra = {}) {
+    if (!canvasEl.offsetParent) return;
+    const { w, h } = ensureSize();
+    const c = getThemeColors();
+    ctx.fillStyle = c.bg;
+    ctx.fillRect(0, 0, w, h);
+    if (!telemetry) return;
+
+    if (type === 'projectile') drawProjectile(w, h, c, params, telemetry, extra);
+    else if (type === 'thermo') drawThermo(w, h, c, params, telemetry);
+    else if (type === 'fbd') drawFbd(w, h, c, params, telemetry);
+    else if (type === 'circuit') drawCircuit(w, h, c, params, telemetry);
+    else if (type === 'optics') drawOptics(w, h, c, params, telemetry);
+    else if (type === 'waves') drawWaves(w, h, c, params, telemetry);
+    else if (type === 'magnetism') drawMagnetism(w, h, c, params, telemetry);
+  }
+
+  return { update, clear };
+}

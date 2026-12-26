@@ -17,7 +17,10 @@
         <h1 class="page-title">Quản lý Bài tập, Đề thi & Chấm bài</h1>
         <p class="page-desc">Tạo đề từ ngân hàng câu hỏi, cài đặt hạn nộp và chấm điểm – gửi nhận xét phản hồi cho từng bài nộp của sinh viên.</p>
       </div>
-      <button class="btn btn-primary" id="btn-open-new-asg">+ Tạo bài kiểm tra mới</button>
+      <div class="flex gap-2 flex-wrap">
+        <button class="btn btn-secondary" id="btn-open-new-q">+ Thêm câu hỏi mới</button>
+        <button class="btn btn-primary" id="btn-open-new-asg">+ Tạo bài kiểm tra mới</button>
+      </div>
     </div>
   </section>
 
@@ -186,6 +189,93 @@
     </div>
   </div>
 
+  <!-- Modal Thêm câu hỏi mới (MCQ hoặc Tự nhập số + đơn vị) -->
+  <div class="modal-backdrop" id="question-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>➕ Thêm câu hỏi vào ngân hàng</h3>
+        <button class="btn btn-ghost btn-sm" id="btn-close-q">✕</button>
+      </div>
+      <form id="question-form" novalidate>
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Loại câu hỏi</label>
+              <select class="form-select" id="q-type" name="type">
+                <option value="mcq">Trắc nghiệm 4 lựa chọn (MCQ)</option>
+                <option value="numeric">Tự nhập số + đơn vị (± sai số %)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Chuyên đề</label>
+              <select class="form-select" id="q-topic" name="topicId"></select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Độ khó</label>
+              <select class="form-select" id="q-diff" name="difficulty">
+                <option value="Cơ bản">Cơ bản</option>
+                <option value="Trung bình">Trung bình</option>
+                <option value="Nâng cao">Nâng cao</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Nhãn khái niệm / Lỗi hiểu nhầm</label>
+              <input class="form-control" id="q-tag" name="misconceptionTag" placeholder="VD: Định luật Newton II" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Nội dung câu hỏi</label>
+            <textarea class="form-textarea" id="q-text" name="question" rows="2" placeholder="Nhập đề bài..."></textarea>
+            <div class="form-error"></div>
+          </div>
+
+          <div id="q-mcq-fields">
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Đáp án A</label><input class="form-control" id="q-opt-0" placeholder="Lựa chọn A" /></div>
+              <div class="form-group"><label class="form-label">Đáp án B</label><input class="form-control" id="q-opt-1" placeholder="Lựa chọn B" /></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Đáp án C</label><input class="form-control" id="q-opt-2" placeholder="Lựa chọn C" /></div>
+              <div class="form-group"><label class="form-label">Đáp án D</label><input class="form-control" id="q-opt-3" placeholder="Lựa chọn D" /></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Đáp án đúng</label>
+              <select class="form-select" id="q-correct">
+                <option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="q-numeric-fields" style="display:none;">
+            <div class="form-row" style="grid-template-columns:1fr 1fr 1fr;">
+              <div class="form-group"><label class="form-label">Đáp án số</label><input class="form-control mono" type="number" step="any" id="q-num-ans" placeholder="VD: 9.81" /></div>
+              <div class="form-group"><label class="form-label">Đơn vị</label><input class="form-control" id="q-num-unit" placeholder="VD: m/s², N, W" /></div>
+              <div class="form-group"><label class="form-label">Sai số (%)</label><input class="form-control mono" type="number" step="0.5" min="0.5" max="20" id="q-num-tol" value="3" /></div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Giải thích lời giải</label>
+            <textarea class="form-textarea" id="q-explain" name="explanation" rows="2" placeholder="Giải thích ngắn gọn giúp sinh viên hiểu bản chất..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Thí nghiệm 3D liên kết (tùy chọn)</label>
+            <select class="form-select" id="q-sim-id"></select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-q">Hủy</button>
+          <button type="submit" class="btn btn-primary">💾 Lưu câu hỏi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <footer id="app-footer"></footer>
 
   <script type="module">
@@ -196,14 +286,20 @@
     const ok = await initApp({ allowedRoles: ['teacher', 'admin'] });
     if (ok) {
       const user = getCurrentUser();
-      const [topics, questions, users] = await Promise.all([
+      const [topics, initialQuestions, users, sims] = await Promise.all([
         api.getAll('topics'),
         api.getAll('questions'),
-        api.getAll('users')
+        api.getAll('users'),
+        api.getAll('simulations')
       ]);
+      let questions = [...initialQuestions];
       const userMap = Object.fromEntries(users.map(u => [u.id, u]));
 
-      document.getElementById('asg-topic').innerHTML = topics.map(t => `<option value="${t.id}">${t.icon} ${escapeHtml(t.name)}</option>`).join('');
+      const topicOptionsHtml = topics.map(t => `<option value="${t.id}">${t.icon} ${escapeHtml(t.name)}</option>`).join('');
+      document.getElementById('asg-topic').innerHTML = topicOptionsHtml;
+      document.getElementById('q-topic').innerHTML = topicOptionsHtml;
+      document.getElementById('q-sim-id').innerHTML = `<option value="">-- Không liên kết --</option>` +
+        sims.map(s => `<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('');
 
       const pickerEl = document.getElementById('question-picker');
       const countEl = document.getElementById('selected-q-count');
@@ -490,6 +586,68 @@
 
       document.getElementById('btn-open-new-asg').addEventListener('click', resetForm);
       document.getElementById('btn-reset-asg').addEventListener('click', resetForm);
+
+      // Modal Thêm câu hỏi mới
+      const qModal = document.getElementById('question-modal');
+      const qForm = document.getElementById('question-form');
+      const qTypeSel = document.getElementById('q-type');
+      const qMcqBox = document.getElementById('q-mcq-fields');
+      const qNumBox = document.getElementById('q-numeric-fields');
+
+      qTypeSel.addEventListener('change', () => {
+        const isNum = qTypeSel.value === 'numeric';
+        qMcqBox.style.display = isNum ? 'none' : 'block';
+        qNumBox.style.display = isNum ? 'block' : 'none';
+      });
+      document.getElementById('btn-open-new-q').addEventListener('click', () => {
+        qForm.reset();
+        qMcqBox.style.display = 'block';
+        qNumBox.style.display = 'none';
+        qModal.classList.add('open');
+      });
+      document.getElementById('btn-close-q').addEventListener('click', () => qModal.classList.remove('open'));
+      document.getElementById('btn-cancel-q').addEventListener('click', () => qModal.classList.remove('open'));
+
+      qForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const isNum = qTypeSel.value === 'numeric';
+        const qText = document.getElementById('q-text').value.trim();
+        if (qText.length < 5) { showToast('Vui lòng nhập nội dung câu hỏi rõ ràng.', 'warning'); return; }
+
+        const payload = {
+          topicId: document.getElementById('q-topic').value,
+          difficulty: document.getElementById('q-diff').value,
+          question: qText,
+          explanation: document.getElementById('q-explain').value.trim() || 'Áp dụng công thức cơ bản của chuyên đề.',
+          simId: document.getElementById('q-sim-id').value || undefined,
+          misconceptionTag: document.getElementById('q-tag').value.trim() || 'Khái niệm trọng tâm'
+        };
+
+        if (isNum) {
+          const ansNum = Number(document.getElementById('q-num-ans').value);
+          if (!Number.isFinite(ansNum)) { showToast('Vui lòng nhập đáp án số hợp lệ.', 'warning'); return; }
+          payload.type = 'numeric';
+          payload.numericAnswer = ansNum;
+          payload.unit = document.getElementById('q-num-unit').value.trim();
+          payload.tolerancePct = Number(document.getElementById('q-num-tol').value) || 3;
+          payload.options = [];
+          payload.correctIndex = 0;
+        } else {
+          const opts = [0, 1, 2, 3].map(i => document.getElementById(`q-opt-${i}`).value.trim());
+          if (opts.some(o => !o)) { showToast('Vui lòng nhập đủ 4 đáp án A–D.', 'warning'); return; }
+          payload.type = 'mcq';
+          payload.options = opts;
+          payload.correctIndex = Number(document.getElementById('q-correct').value) || 0;
+        }
+
+        const created = await api.create('questions', payload);
+        questions.push(created);
+        const curSelected = [...pickerEl.querySelectorAll('.q-check:checked')].map(cb => cb.value);
+        curSelected.push(created.id);
+        renderQuestionPicker(curSelected);
+        qModal.classList.remove('open');
+        showToast('Đã thêm câu hỏi mới vào ngân hàng!', 'success');
+      });
 
       renderQuestionPicker(['q-1', 'q-2', 'q-3', 'q-4']);
       await loadData();

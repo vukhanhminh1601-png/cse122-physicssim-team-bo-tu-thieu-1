@@ -9,7 +9,7 @@
 ```text
 PhysicsSim/
 ├── index.html                    # Trang chủ + Hero 3D (Nguyên tử Bohr / Con lắc Newton)
-├── db.json                       # Dữ liệu mẫu (5 chương, 25 mô phỏng 3D, bài giảng, đề thi, thông báo)
+├── db.json                       # Dữ liệu mẫu (6 chương, 30 mô phỏng 3D, bài giảng, đề thi, thông báo)
 ├── README.md                     # Hướng dẫn chạy & tài khoản demo
 ├── docs/                         # Tài liệu kiểm kê & báo cáo BTL-04
 │   ├── project-proposal.md       # Đề xuất dự án (P1-P4, O1-O6)

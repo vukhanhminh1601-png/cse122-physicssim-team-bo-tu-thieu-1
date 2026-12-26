@@ -8,6 +8,7 @@
  */
 
 import { api } from './api.js';
+import { togglePhysicsToolkit } from './modules/physics-toolkit.js';
 
 const AUTH_KEY = 'physicssim_current_user';
 const THEME_KEY = 'physicssim_theme';
@@ -302,6 +303,7 @@ function renderNavbar() {
           </select>
         </label>
 
+        <button class="theme-toggle" id="toolkit-toggle-btn" title="Sổ tay Hằng số & Đổi đơn vị Vật lý" aria-label="Sổ tay Vật lý">📐</button>
         <a class="theme-toggle" href="${resolvePath('pages/notifications.html')}" title="Trung tâm thông báo" aria-label="Thông báo">🔔</a>
         <button class="theme-toggle" id="theme-toggle-btn" aria-label="Đổi giao diện Sáng/Tối">🌙</button>
 
@@ -313,6 +315,7 @@ function renderNavbar() {
   `;
 
   // Gắn sự kiện tương tác Navbar
+  document.getElementById('toolkit-toggle-btn')?.addEventListener('click', togglePhysicsToolkit);
   document.getElementById('theme-toggle-btn')?.addEventListener('click', toggleTheme);
   document.getElementById('btn-logout')?.addEventListener('click', logoutUser);
 

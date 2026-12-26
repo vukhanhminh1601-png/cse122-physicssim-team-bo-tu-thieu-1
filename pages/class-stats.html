@@ -48,6 +48,16 @@
       </section>
     </div>
 
+    <section class="card mb-4">
+      <div class="flex-between flex-wrap gap-2 mb-3">
+        <div>
+          <h3>🧠 Phân tích Lỗi hiểu nhầm phổ biến (Misconception Analytics)</h3>
+          <p class="text-xs text-muted">Tổng hợp các khái niệm trọng tâm theo độ chính xác bài nộp, kèm đường dẫn mở nhanh Lab 3D để giảng lại trên lớp.</p>
+        </div>
+      </div>
+      <div class="grid-2" id="misconception-grid" style="gap:10px;"></div>
+    </section>
+
     <section class="card">
       <div class="flex-between flex-wrap mb-3">
         <h3>👥 Bảng tổng hợp điểm từng sinh viên</h3>
@@ -187,6 +197,38 @@
           </div>
         `;
       }).join('');
+
+      // Phân tích lỗi hiểu nhầm phổ biến dựa trên nhãn misconceptionTag & simId
+      const misGrid = document.getElementById('misconception-grid');
+      const misRows = questions
+        .filter(q => q.misconceptionTag)
+        .map(q => {
+          const relAsgIds = new Set(assignments.filter(a => (a.questionIds || []).includes(q.id)).map(a => a.id));
+          const relSubs = submissions.filter(s => relAsgIds.has(s.assignmentId));
+          const acc = relSubs.length
+            ? Math.round((relSubs.reduce((acc2, s) => acc2 + s.correctCount, 0) / Math.max(1, relSubs.reduce((acc2, s) => acc2 + s.totalQuestions, 0))) * 100)
+            : null;
+          return { q, acc, count: relSubs.length };
+        })
+        .sort((a, b) => (a.acc ?? 101) - (b.acc ?? 101))
+        .slice(0, 8);
+
+      misGrid.innerHTML = misRows.length
+        ? misRows.map(({ q, acc }) => `
+            <div class="flex-between flex-wrap gap-2" style="padding:10px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm);">
+              <div style="flex:1; min-width:180px;">
+                <strong class="text-sm">${escapeHtml(q.misconceptionTag)}</strong>
+                <div class="text-xs text-muted">${escapeHtml(q.difficulty || 'Cơ bản')} • ${escapeHtml(q.question.slice(0, 62))}...</div>
+              </div>
+              <div class="flex gap-2" style="align-items:center;">
+                <span class="badge ${acc === null ? 'badge-gray' : acc >= 75 ? 'badge-green' : acc >= 55 ? 'badge-yellow' : 'badge-red'} mono">
+                  ${acc === null ? 'Mới' : `${acc}% đúng`}
+                </span>
+                ${q.simId ? `<a class="btn btn-outline btn-sm" href="./simulation.html?id=${encodeURIComponent(q.simId)}">🔬 3D</a>` : ''}
+              </div>
+            </div>
+          `).join('')
+        : `<div class="empty-state">Chưa có nhãn lỗi hiểu nhầm trong ngân hàng câu hỏi.</div>`;
 
       const filterEl = document.getElementById('filter-asg');
       assignments.forEach(a => {

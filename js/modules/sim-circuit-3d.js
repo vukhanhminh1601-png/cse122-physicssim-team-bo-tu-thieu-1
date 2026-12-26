@@ -16,9 +16,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 export function createCircuitSim(container, initialParams = {}, onTelemetry = null) {
   const params = {
-    voltage: 12,            // Hiệu điện thế nguồn U (V)
+    voltage: 12,            // Suất điện động nguồn E / U (V)
     resistance: 8,          // Biến trở R (Ω)
     bulbResistance: 6,      // Điện trở dây tóc bóng đèn R_đèn (Ω)
+    internalR: 0,           // Điện trở trong của nguồn pin r (Ω)
+    topology: 'series',     // 'series' (nối tiếp) | 'parallel' (song song)
     switchClosed: true,     // Trạng thái công tắc K (true = Đóng, false = Ngắt)
     showConventional: false,// false: chiều electron (- sang +), true: chiều dòng quy ước (+ sang -)
     ...initialParams
@@ -33,7 +35,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
   const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 150);
   camera.position.set(0, 8.8, 10.2);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(w, h);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -177,17 +179,72 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
   resBody.rotation.x = Math.PI / 2;
   resistorGroup.add(resBody);
 
-  const bandColors = [0xef4444, 0xa855f7, 0xf97316, 0xfacc15];
-  bandColors.forEach((col, i) => {
+  // Bảng màu chuẩn IEC 60062 cho 4 vạch màu điện trở (0..9)
+  const IEC_COLORS = [
+    0x111827, // 0 Đen
+    0x78350f, // 1 Nâu
+    0xef4444, // 2 Đỏ
+    0xf97316, // 3 Cam
+    0xeab308, // 4 Vàng
+    0x22c55e, // 5 Lục
+    0x3b82f6, // 6 Lam
+    0xa855f7, // 7 Tím
+    0x64748b, // 8 Xám
+    0xf8fafc  // 9 Trắng
+  ];
+  const resistorBands = [];
+  for (let i = 0; i < 4; i++) {
     const band = new THREE.Mesh(
       new THREE.CylinderGeometry(0.395, 0.395, 0.14, 20),
-      new THREE.MeshStandardMaterial({ color: col, roughness: 0.3 })
+      new THREE.MeshStandardMaterial({ color: IEC_COLORS[i + 1], roughness: 0.3 })
     );
     band.rotation.x = Math.PI / 2;
     band.position.z = -0.6 + i * 0.4;
     resistorGroup.add(band);
-  });
+    resistorBands.push(band);
+  }
   scene.add(resistorGroup);
+
+  // Nhánh dây song song (chỉ hiện khi topology === 'parallel')
+  const parallelGroup = new THREE.Group();
+  const parCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-4.2, 0.35, -0.3),
+    new THREE.Vector3(0, 0.35, -0.3),
+    new THREE.Vector3(4.2, 0.35, -0.3)
+  ]);
+  const parWire = new THREE.Mesh(
+    new THREE.TubeGeometry(parCurve, 32, 0.065, 10, false),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.7, roughness: 0.3 })
+  );
+  parallelGroup.add(parWire);
+  const parLoopCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-4.2, 0.35, 2.6),
+    new THREE.Vector3(-4.2, 0.35, -0.3),
+    new THREE.Vector3(0, 0.35, -0.3),
+    new THREE.Vector3(4.2, 0.35, -0.3),
+    new THREE.Vector3(4.2, 0.35, 2.6),
+    new THREE.Vector3(0, 0.35, 2.6)
+  ], true, 'catmullrom', 0.15);
+  scene.add(parallelGroup);
+  parallelGroup.visible = false;
+
+  // Cập nhật 4 vạch màu theo giá trị điện trở R (Ω) thực tế
+  function syncResistorColorBands(ohmVal) {
+    const val = Math.max(1, Math.min(99, Math.round(ohmVal)));
+    const tens = Math.floor(val / 10);
+    const ones = val % 10;
+    // Nếu R < 10Ω thì dùng vạch vàng (nhân 0.1), còn ≥ 10Ω dùng vạch đen (nhân 1)
+    if (val < 10) {
+      resistorBands[0].material.color.setHex(IEC_COLORS[ones]);
+      resistorBands[1].material.color.setHex(IEC_COLORS[0]);
+      resistorBands[2].material.color.setHex(0xfacc15); // x0.1 (vàng kim)
+    } else {
+      resistorBands[0].material.color.setHex(IEC_COLORS[tens]);
+      resistorBands[1].material.color.setHex(IEC_COLORS[ones]);
+      resistorBands[2].material.color.setHex(IEC_COLORS[0]); // x1 (đen)
+    }
+    resistorBands[3].material.color.setHex(0xd97706); // ±5% (nhũ vàng)
+  }
 
   // 8. Công tắc gạt K (đặt ở cạnh dưới z = 2.6)
   const switchGroup = new THREE.Group();
@@ -228,20 +285,47 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
 
   // Trạng thái mạch điện
   let isPlaying = true;
-  let circuitState = { I: 0, Rtotal: 14, Pbulb: 0, Ubulb: 0, Ures: 0 };
+  let timeScale = 1;
+  let circuitState = { I: 0, Ibulb: 0, Ires: 0, Rtotal: 14, Uout: 12, Uinternal: 0, Pbulb: 0, Ubulb: 0, Ures: 0 };
 
   /**
-   * Tính toán mạch điện theo Định luật Ohm & cập nhật trực quan đèn + công tắc.
+   * Tính toán mạch điện theo Định luật Ohm cho toàn mạch (có xét r & nối tiếp / song song).
    */
   function updateCircuitPhysics() {
-    const Rtotal = Math.max(0.5, params.resistance + params.bulbResistance);
+    const R = Math.max(0.5, params.resistance);
+    const Rb = Math.max(0.5, params.bulbResistance);
+    const r = Math.max(0, Number(params.internalR) || 0);
+    const isPar = params.topology === 'parallel';
+
+    const Rext = isPar ? (R * Rb) / (R + Rb) : R + Rb;
+    const Rtotal = Rext + r;
     const I = params.switchClosed ? params.voltage / Rtotal : 0;
-    const Pbulb = I * I * params.bulbResistance;
-    const Ubulb = I * params.bulbResistance;
-    const Ures = I * params.resistance;
+    const Uinternal = I * r;
+    const Uout = params.switchClosed ? params.voltage - Uinternal : params.voltage;
+
+    let Ibulb = 0, Ires = 0, Ubulb = 0, Ures = 0;
+    if (params.switchClosed) {
+      if (isPar) {
+        Ubulb = Uout;
+        Ures = Uout;
+        Ibulb = Ubulb / Rb;
+        Ires = Ures / R;
+      } else {
+        Ibulb = I;
+        Ires = I;
+        Ubulb = I * Rb;
+        Ures = I * R;
+      }
+    }
+
+    const Pbulb = Ibulb * Ibulb * Rb;
     const Ptotal = params.voltage * I;
 
-    circuitState = { I, Rtotal, Pbulb, Ubulb, Ures, Ptotal };
+    circuitState = { I, Ibulb, Ires, Rext, Rtotal, Uout, Uinternal, Pbulb, Ubulb, Ures, Ptotal };
+
+    // Bật/tắt nhánh dây song song và đồng bộ vạch màu điện trở
+    parallelGroup.visible = isPar;
+    syncResistorColorBands(R);
 
     // Góc đóng/mở của cần công tắc K
     bladePivot.rotation.z = params.switchClosed ? 0 : 0.68;
@@ -265,12 +349,21 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
     if (onTelemetry) {
       onTelemetry({
         I: I.toFixed(2),
-        Rtotal: Rtotal.toFixed(1),
+        Ibulb: Ibulb.toFixed(2),
+        Ires: Ires.toFixed(2),
+        Rtotal: Rtotal.toFixed(2),
+        Rext: Rext.toFixed(2),
+        Uout: Uout.toFixed(2),
+        Uinternal: Uinternal.toFixed(2),
         Pbulb: Pbulb.toFixed(2),
         Ubulb: Ubulb.toFixed(2),
         Ures: Ures.toFixed(2),
         brightness: Math.round(glowFactor * 100),
-        status: params.switchClosed ? 'Mạch kín (Đang dẫn điện)' : 'Mạch hở (Công tắc ngắt)'
+        topology: isPar ? 'parallel' : 'series',
+        internalR: r.toFixed(1),
+        status: params.switchClosed
+          ? `${isPar ? 'Mạch song song' : 'Mạch nối tiếp'} (Đang dẫn điện)`
+          : 'Mạch hở (Công tắc ngắt)'
       });
     }
   }
@@ -280,21 +373,29 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
   const clock = new THREE.Clock();
   let animId = null;
 
+  function stepCharges(stepDt) {
+    const direction = params.showConventional ? 1 : -1;
+    const driftSpeed = params.switchClosed ? Math.min(0.85, circuitState.I * 0.14) : 0;
+    const isPar = params.topology === 'parallel';
+
+    for (let i = 0; i < particles.length; i++) {
+      const item = particles[i];
+      const useParLoop = isPar && (i % 2 === 1);
+      const curveRef = useParLoop ? parLoopCurve : loopCurve;
+      const speedMul = useParLoop
+        ? Math.max(0.25, circuitState.Ires / Math.max(0.1, circuitState.I))
+        : (isPar ? Math.max(0.25, circuitState.Ibulb / Math.max(0.1, circuitState.I)) : 1);
+      item.u = (item.u + direction * driftSpeed * speedMul * stepDt + 1) % 1;
+      item.mesh.position.copy(curveRef.getPointAt(item.u));
+    }
+  }
+
   function animate() {
     animId = requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
 
-    // Tốc độ trôi hạt tỉ lệ thuận với cường độ dòng điện I
-    // Chiều curve: đi qua cực dương (-Z) -> đèn -> điện trở -> công tắc -> cực âm (+Z) là chiều quy ước (+1)
-    // Chiều electron thực tế đi ngược lại (-1) từ cực âm sang cực dương ở mạch ngoài
-    const direction = params.showConventional ? 1 : -1;
-    const driftSpeed = isPlaying && params.switchClosed ? Math.min(0.85, circuitState.I * 0.14) : 0;
-
-    for (let i = 0; i < particles.length; i++) {
-      const item = particles[i];
-      item.u = (item.u + direction * driftSpeed * dt + 1) % 1;
-      const pt = loopCurve.getPointAt(item.u);
-      item.mesh.position.copy(pt);
+    if (isPlaying) {
+      stepCharges(dt * timeScale);
     }
 
     controls.update();
@@ -320,10 +421,24 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
     getParams: () => ({ ...params }),
     getTelemetry: () => ({
       I: circuitState.I.toFixed(2),
-      Rtotal: circuitState.Rtotal.toFixed(1),
+      Ibulb: circuitState.Ibulb.toFixed(2),
+      Ires: circuitState.Ires.toFixed(2),
+      Rtotal: circuitState.Rtotal.toFixed(2),
+      Uout: circuitState.Uout.toFixed(2),
+      Uinternal: circuitState.Uinternal.toFixed(2),
       Pbulb: circuitState.Pbulb.toFixed(2),
-      Ubulb: circuitState.Ubulb.toFixed(2)
+      Ubulb: circuitState.Ubulb.toFixed(2),
+      Ures: circuitState.Ures.toFixed(2),
+      brightness: Math.round(Math.min(1, circuitState.Pbulb / 24) * 100),
+      topology: params.topology,
+      internalR: (Number(params.internalR) || 0).toFixed(1)
     }),
+    setTimeScale: (scale) => { timeScale = Math.max(0.1, Number(scale) || 1); },
+    step: (dtSec = 0.05) => {
+      isPlaying = false;
+      stepCharges(dtSec);
+    },
+    getCanvas: () => renderer.domElement,
     play: () => { isPlaying = true; },
     pause: () => { isPlaying = false; },
     togglePlay: () => { isPlaying = !isPlaying; return isPlaying; },

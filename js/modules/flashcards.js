@@ -25,14 +25,16 @@ function saveMasteredSet(set) {
  */
 export function initFlashcardsWidget(container, allCards = []) {
   let activeTopic = 'all';
+  let onlyUnmastered = false;
   let cards = [...allCards];
   let currentIndex = 0;
   let isFlipped = false;
   const mastered = getMasteredSet();
 
   function getFiltered() {
-    if (activeTopic === 'all') return cards;
-    return cards.filter(c => c.topicId === activeTopic);
+    let base = activeTopic === 'all' ? cards : cards.filter(c => c.topicId === activeTopic);
+    if (onlyUnmastered) base = base.filter(c => !mastered.has(c.id));
+    return base;
   }
 
   function render() {
@@ -62,8 +64,13 @@ export function initFlashcardsWidget(container, allCards = []) {
             </button>
           `).join('')}
         </div>
-        <div class="text-sm text-secondary">
-          Đã thuộc: <strong>${masteredCount}/${list.length}</strong> thẻ (${pct}%)
+        <div class="flex gap-2" style="align-items:center;">
+          <button type="button" class="btn btn-sm ${onlyUnmastered ? 'btn-primary' : 'btn-outline'}" id="fc-filter-unmastered">
+            ${onlyUnmastered ? '📌 Đang lọc thẻ chưa thuộc' : '📌 Chỉ ôn thẻ chưa thuộc'}
+          </button>
+          <span class="text-sm text-secondary">
+            Đã thuộc: <strong>${masteredCount}/${list.length}</strong> thẻ (${pct}%)
+          </span>
         </div>
       </div>
 
@@ -131,6 +138,13 @@ export function initFlashcardsWidget(container, allCards = []) {
     `;
 
     // Gắn sự kiện tương tác
+    container.querySelector('#fc-filter-unmastered')?.addEventListener('click', () => {
+      onlyUnmastered = !onlyUnmastered;
+      currentIndex = 0;
+      isFlipped = false;
+      render();
+    });
+
     container.querySelectorAll('[data-fc-topic]').forEach(btn => {
       btn.addEventListener('click', () => {
         activeTopic = btn.dataset.fcTopic;
@@ -311,6 +325,7 @@ export function initQuickQuizWidget(container, allQuestions = []) {
           <div class="formula-box mt-4">
             <strong>${selectedOption === q.correctIndex ? '✅ Chính xác!' : '❌ Chưa chính xác.'}</strong>
             ${escapeHtml(q.explanation)}
+            ${q.simId ? `<div class="mt-2"><a class="btn btn-outline btn-sm" href="./simulation.html?id=${encodeURIComponent(q.simId)}">🔬 Kiểm chứng bằng Lab 3D</a></div>` : ''}
           </div>
           <div class="flex-between mt-4">
             <span></span>

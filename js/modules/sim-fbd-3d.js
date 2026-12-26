@@ -14,14 +14,18 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 export function createFbdSim(container, initialParams = {}, onTelemetry = null) {
+  const baseMu = initialParams.muStatic ?? initialParams.mu ?? 0.25;
   const params = {
     angle: 30,            // Góc nghiêng mặt phẳng α (độ)
     mass: 5,              // Khối lượng vật m (kg)
-    mu: 0.25,             // Hệ số ma sát μ
+    mu: baseMu,           // Alias giữ tương thích ngược với db.json cũ
+    muStatic: baseMu,     // Hệ số ma sát nghỉ μ_s
+    muKinetic: initialParams.muKinetic ?? Number((baseMu * 0.75).toFixed(2)), // Hệ số ma sát trượt μ_k < μ_s
     g: 9.81,              // Gia tốc trọng trường (m/s^2)
     showComponents: true, // Bật/tắt 2 thành phần phân tích Px, Py
     ...initialParams
   };
+  if (params.muKinetic > params.muStatic) params.muKinetic = params.muStatic;
 
   // 1. Khởi tạo Scene, Camera, Renderer
   const scene = new THREE.Scene();
@@ -32,7 +36,7 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
   const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 150);
   camera.position.set(3.5, 6.5, 13.5);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(w, h);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -102,11 +106,13 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
   // Biến động lực học
   let slideDist = 0;      // Quãng đường đã trượt dọc mặt nghiêng (m)
   let velocity = 0;       // Vận tốc tức thời dọc dốc (m/s)
+  let timeScale = 1;
   let isPlaying = true;
   let physicsState = {};
 
   /**
    * Tính các đại lượng lực theo định luật Newton trên mặt phẳng nghiêng.
+   * Phân biệt rõ ma sát nghỉ cực đại (μ_s·N) và ma sát trượt (μ_k·N).
    */
   function computePhysics() {
     const rad = (params.angle * Math.PI) / 180;
@@ -114,23 +120,26 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
     const Px = P * Math.sin(rad);
     const Py = P * Math.cos(rad);
     const N = Py;
-    const FmsMax = params.mu * N;
+    const muS = Math.max(0, Number(params.muStatic));
+    const muK = Math.max(0, Math.min(muS, Number(params.muKinetic)));
+    const FmsMax = muS * N;
 
     let Fms = 0;
     let a = 0;
     let status = 'Cân bằng tĩnh (Đứng yên)';
 
-    // Điều kiện để vật trượt xuống: Px > Fms_max ⇔ tan(α) > μ
+    // Điều kiện thắng ma sát nghỉ: Px > μ_s * N; khi trượt ma sát giảm xuống μ_k * N
     if (Px > FmsMax + 1e-4) {
-      Fms = FmsMax;
-      a = (Px - Fms) / params.mass;
-      status = 'Đang trượt nhanh dần đều';
+      Fms = muK * N;
+      a = Math.max(0, (Px - Fms) / params.mass);
+      status = `Đang trượt (μ_k=${muK.toFixed(2)} < μ_s=${muS.toFixed(2)})`;
     } else {
       Fms = Px; // Ma sát nghỉ tự điều chỉnh cân bằng đúng với Px
       a = 0;
+      status = `Cân bằng tĩnh (Px ≤ μ_s·N = ${FmsMax.toFixed(1)} N)`;
     }
 
-    physicsState = { rad, P, Px, Py, N, Fms, FmsMax, a, status };
+    physicsState = { rad, P, Px, Py, N, Fms, FmsMax, muS, muK, a, status };
 
     // Cập nhật góc xoay mặt phẳng nghiêng (nghiêng xuống về bên phải)
     rampPivot.rotation.z = -rad;
@@ -218,6 +227,9 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
         Py: Py.toFixed(2),
         N: N.toFixed(2),
         Fms: Fms.toFixed(2),
+        FmsMax: physicsState.FmsMax.toFixed(2),
+        muStatic: physicsState.muS.toFixed(2),
+        muKinetic: physicsState.muK.toFixed(2),
         a: a.toFixed(2),
         v: velocity.toFixed(2),
         status
@@ -236,9 +248,10 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
     const dt = Math.min(clock.getDelta(), 0.05);
 
     if (isPlaying && physicsState.a > 0) {
+      const stepDt = dt * timeScale;
       // Phương trình động học trượt đều có gia tốc: v = v + a*dt ; s = s + v*dt
-      velocity += physicsState.a * dt;
-      slideDist += velocity * dt * 0.45;
+      velocity += physicsState.a * stepDt;
+      slideDist += velocity * stepDt * 0.45;
       const maxSlide = RAMP_LEN - 3.0;
       if (slideDist >= maxSlide) {
         slideDist = 0;
@@ -264,7 +277,15 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
 
   return {
     setParams(next) {
+      if ('mu' in next && !('muStatic' in next)) {
+        next.muStatic = next.mu;
+        if (!('muKinetic' in next)) next.muKinetic = Number((next.mu * 0.75).toFixed(2));
+      }
       Object.assign(params, next);
+      if ('muStatic' in next) {
+        params.mu = params.muStatic;
+        if (params.muKinetic > params.muStatic) params.muKinetic = params.muStatic;
+      }
       slideDist = 0;
       velocity = 0;
       computePhysics();
@@ -274,11 +295,27 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
     getTelemetry: () => ({
       P: physicsState.P.toFixed(2),
       Px: physicsState.Px.toFixed(2),
+      Py: physicsState.Py.toFixed(2),
       N: physicsState.N.toFixed(2),
       Fms: physicsState.Fms.toFixed(2),
+      FmsMax: physicsState.FmsMax.toFixed(2),
+      muStatic: physicsState.muS.toFixed(2),
+      muKinetic: physicsState.muK.toFixed(2),
       a: physicsState.a.toFixed(2),
+      v: velocity.toFixed(2),
       status: physicsState.status
     }),
+    setTimeScale: (scale) => { timeScale = Math.max(0.1, Number(scale) || 1); },
+    step: (dtSec = 0.05) => {
+      isPlaying = false;
+      if (physicsState.a > 0) {
+        velocity += physicsState.a * dtSec;
+        slideDist += velocity * dtSec * 0.45;
+        if (slideDist >= RAMP_LEN - 3.0) { slideDist = 0; velocity = 0; }
+        syncBlockAndVectors();
+      }
+    },
+    getCanvas: () => renderer.domElement,
     play: () => { isPlaying = true; },
     pause: () => { isPlaying = false; },
     togglePlay: () => { isPlaying = !isPlaying; return isPlaying; },

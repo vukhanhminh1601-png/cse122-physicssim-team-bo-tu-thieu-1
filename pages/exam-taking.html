@@ -152,7 +152,18 @@
             <h3 style="font-size:1.15rem; margin-bottom:20px;">${escapeHtml(q.question)}</h3>
 
             <div>
-              ${q.options.map((opt, idx) => `
+              ${q.type === 'numeric' ? `
+                <div class="card" style="padding:16px; background:var(--bg-surface-2);">
+                  <label class="form-label">Nhập đáp án số ${q.unit ? `(đơn vị: <strong>${escapeHtml(q.unit)}</strong>)` : ''}</label>
+                  <div class="flex gap-2" style="align-items:center;">
+                    <input type="number" step="any" class="form-control mono" id="numeric-ans-input"
+                      value="${answers[q.id] !== undefined ? escapeHtml(answers[q.id]) : ''}"
+                      placeholder="VD: 12.5" style="max-width:220px;" />
+                    <span class="badge badge-blue">${escapeHtml(q.unit || 'SI')}</span>
+                    <span class="text-xs text-muted">Sai số cho phép ±${q.tolerancePct || 3}%</span>
+                  </div>
+                </div>
+              ` : q.options.map((opt, idx) => `
                 <button type="button" class="option-item ${answers[q.id] === idx ? 'selected' : ''}" data-pick="${idx}" style="width:100%; text-align:left;">
                   <span class="badge badge-gray">${String.fromCharCode(65 + idx)}</span>
                   <span>${escapeHtml(opt)}</span>
@@ -190,6 +201,15 @@
         });
       });
 
+      const numInput = document.getElementById('numeric-ans-input');
+      if (numInput) {
+        numInput.addEventListener('input', () => {
+          const val = numInput.value.trim();
+          if (val === '') delete answers[q.id];
+          else answers[q.id] = val;
+        });
+      }
+
       root.querySelectorAll('[data-jump]').forEach(btn => {
         btn.addEventListener('click', () => {
           currentQ = Number(btn.dataset.jump);
@@ -204,13 +224,25 @@
       document.getElementById('btn-cancel-exam')?.addEventListener('click', renderExamList);
     }
 
+    function isQuestionCorrect(q, picked) {
+      if (q.type === 'numeric') {
+        if (picked === undefined || picked === '') return false;
+        const userVal = Number(picked);
+        const expected = Number(q.numericAnswer);
+        if (!Number.isFinite(userVal) || !Number.isFinite(expected)) return false;
+        const tol = Math.max(1e-6, Math.abs(expected) * ((q.tolerancePct || 3) / 100));
+        return Math.abs(userVal - expected) <= tol;
+      }
+      return picked === q.correctIndex;
+    }
+
     async function submitExam() {
       clearInterval(timerId);
       const timeSpentSec = Math.max(1, Math.round((Date.now() - startTimeMs) / 1000));
       let correctCount = 0;
 
       examQuestions.forEach(q => {
-        if (answers[q.id] === q.correctIndex) correctCount++;
+        if (isQuestionCorrect(q, answers[q.id])) correctCount++;
       });
 
       const score = Number(((correctCount / examQuestions.length) * (activeExam.maxScore || 10)).toFixed(1));
@@ -250,7 +282,13 @@
         <div class="flex" style="flex-direction:column; gap:14px;">
           ${examQuestions.map((q, idx) => {
             const picked = answers[q.id];
-            const ok = picked === q.correctIndex;
+            const ok = isQuestionCorrect(q, picked);
+            const userText = q.type === 'numeric'
+              ? (picked !== undefined && picked !== '' ? `${picked} ${q.unit || ''}` : 'Chưa nhập')
+              : (picked !== undefined ? q.options[picked] : 'Chưa chọn');
+            const correctText = q.type === 'numeric'
+              ? `${q.numericAnswer} ${q.unit || ''} (±${q.tolerancePct || 3}%)`
+              : q.options[q.correctIndex];
             return `
               <div class="card">
                 <div class="flex-between mb-2">
@@ -258,10 +296,13 @@
                   <span class="badge ${ok ? 'badge-green' : 'badge-red'}">${ok ? '✓ Đúng' : '✕ Sai'}</span>
                 </div>
                 <div class="text-sm text-secondary mb-2">
-                  Bạn chọn: <strong>${picked !== undefined ? escapeHtml(q.options[picked]) : 'Chưa chọn'}</strong> •
-                  Đáp án đúng: <strong style="color:var(--success);">${escapeHtml(q.options[q.correctIndex])}</strong>
+                  Bạn chọn: <strong>${escapeHtml(userText)}</strong> •
+                  Đáp án đúng: <strong style="color:var(--success);">${escapeHtml(correctText)}</strong>
                 </div>
-                <div class="formula-box text-xs">💡 Giải thích: ${escapeHtml(q.explanation)}</div>
+                <div class="formula-box text-xs">
+                  💡 Giải thích: ${escapeHtml(q.explanation)}
+                  ${q.simId ? `<div class="mt-2"><a class="btn btn-outline btn-sm" href="./simulation.html?id=${encodeURIComponent(q.simId)}">🔬 Mở thí nghiệm 3D kiểm chứng</a></div>` : ''}
+                </div>
               </div>
             `;
           }).join('')}

@@ -1098,7 +1098,7 @@
         "mode": "transverse",
         "amplitude": 1.2,
         "frequency": 1.2,
-        "wavelength": 4.0,
+        "wavelength": 4,
         "harmonic": 3,
         "sourceDist": 4.5,
         "phaseDiff": 0
@@ -1117,8 +1117,8 @@
       "formulaText": "u(x,t) = A·sin(kx − ωt)  (Phần tử ∥ Phương truyền)",
       "defaultParams": {
         "mode": "longitudinal",
-        "amplitude": 1.0,
-        "frequency": 1.0,
+        "amplitude": 1,
+        "frequency": 1,
         "wavelength": 4.5,
         "harmonic": 3,
         "sourceDist": 4.5,
@@ -1140,7 +1140,7 @@
         "mode": "standing",
         "amplitude": 1.1,
         "frequency": 1.4,
-        "wavelength": 4.0,
+        "wavelength": 4,
         "harmonic": 3,
         "sourceDist": 4.5,
         "phaseDiff": 0
@@ -1159,9 +1159,9 @@
       "formulaText": "d₂ − d₁ = k·λ (Cực đại)  |  Δφ = 0°",
       "defaultParams": {
         "mode": "interference",
-        "amplitude": 1.0,
+        "amplitude": 1,
         "frequency": 1.4,
-        "wavelength": 2.0,
+        "wavelength": 2,
         "harmonic": 3,
         "sourceDist": 4.5,
         "phaseDiff": 0
@@ -1180,9 +1180,9 @@
       "formulaText": "Δφ = π (180°) ⇒ Đường trung trực là Cực tiểu",
       "defaultParams": {
         "mode": "interference",
-        "amplitude": 1.0,
+        "amplitude": 1,
         "frequency": 1.4,
-        "wavelength": 2.0,
+        "wavelength": 2,
         "harmonic": 3,
         "sourceDist": 4.5,
         "phaseDiff": 180
@@ -1399,7 +1399,9 @@
       ],
       "correctIndex": 1,
       "explanation": "Áp dụng R = (v₀² · sin(2θ)) / g = (400 · sin 90°) / 10 = 40 m.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-mech-1",
+      "misconceptionTag": "Công thức tầm xa ném xiên"
     },
     {
       "id": "q-2",
@@ -1413,7 +1415,9 @@
       ],
       "correctIndex": 2,
       "explanation": "Tại đỉnh quỹ đạo, thành phần v_y triệt tiêu nhưng vật vẫn có vận tốc ngang không đổi v_x = v₀·cos(θ) và gia tốc luôn bằng g hướng xuống.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-mech-1",
+      "misconceptionTag": "Trọng lực g tại đỉnh quỹ đạo"
     },
     {
       "id": "q-3",
@@ -1427,7 +1431,9 @@
       ],
       "correctIndex": 1,
       "explanation": "Không có ma sát (μ = 0) nên a = g · sin(30°) = 10 · 0.5 = 5.0 m/s².",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-mech-4",
+      "misconceptionTag": "Phân tích lực mặt nghiêng"
     },
     {
       "id": "q-4",
@@ -1441,7 +1447,9 @@
       ],
       "correctIndex": 2,
       "explanation": "Điều kiện đứng yên: tan(α) ≤ μ. Với α = 45°, tan(45°) = 1 nên cần μ ≥ 1.0.",
-      "difficulty": "Trung bình"
+      "difficulty": "Trung bình",
+      "simId": "sim-mech-5",
+      "misconceptionTag": "Điều kiện cân bằng ma sát nghỉ"
     },
     {
       "id": "q-5",
@@ -1455,7 +1463,9 @@
       ],
       "correctIndex": 1,
       "explanation": "H = 1 − T₂ / T₁ = 1 − 300 / 600 = 0.5 = 50%.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-thermo-5",
+      "misconceptionTag": "Hiệu suất chu trình Carnot"
     },
     {
       "id": "q-6",
@@ -1469,7 +1479,9 @@
       ],
       "correctIndex": 2,
       "explanation": "Quá trình đẳng tích không sinh công (A = 0). Theo Nguyên lý I: ΔU = Q = 500 J.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-thermo-1",
+      "misconceptionTag": "Quá trình đẳng tích"
     },
     {
       "id": "q-7",
@@ -1483,7 +1495,9 @@
       ],
       "correctIndex": 2,
       "explanation": "Từ pV = nRT, khi V và n không đổi thì áp suất p tỉ lệ thuận với nhiệt độ tuyệt đối T.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-thermo-1",
+      "misconceptionTag": "Liên hệ nhiệt độ và áp suất"
     },
     {
       "id": "q-8",
@@ -1497,7 +1511,9 @@
       ],
       "correctIndex": 2,
       "explanation": "Theo thuyết động học phân tử: E_đ = (3/2)·k_B·T, chỉ phụ thuộc vào nhiệt độ tuyệt đối T.",
-      "difficulty": "Trung bình"
+      "difficulty": "Trung bình",
+      "simId": "sim-thermo-1",
+      "misconceptionTag": "Động năng phân tử theo T"
     },
     {
       "id": "q-9",
@@ -1511,7 +1527,9 @@
       ],
       "correctIndex": 1,
       "explanation": "R_tđ = 4 + 8 = 12 Ω ⇒ I = U / R_tđ = 12 / 12 = 1.0 A.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-elec-1",
+      "misconceptionTag": "Định luật Ohm mạch nối tiếp"
     },
     {
       "id": "q-10",
@@ -1525,7 +1543,9 @@
       ],
       "correctIndex": 1,
       "explanation": "Công suất trên đèn: P = I² · R_đèn = 1² · 8 = 8 W.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-elec-1",
+      "misconceptionTag": "Công suất tiêu thụ P = I²R"
     },
     {
       "id": "q-11",
@@ -1539,7 +1559,9 @@
       ],
       "correctIndex": 1,
       "explanation": "Electron mang điện tích âm bị cực âm đẩy và cực dương hút nên chạy từ cực âm sang cực dương ở mạch ngoài.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-elec-5",
+      "misconceptionTag": "Chiều electron vs dòng quy ước"
     },
     {
       "id": "q-12",
@@ -1553,7 +1575,9 @@
       ],
       "correctIndex": 1,
       "explanation": "Giảm R làm giảm tổng trở R_tđ, do đó I = U/R_tđ tăng lên và công suất đèn P = I²R_đèn tăng.",
-      "difficulty": "Trung bình"
+      "difficulty": "Trung bình",
+      "simId": "sim-elec-2",
+      "misconceptionTag": "Ảnh hưởng biến trở lên độ sáng"
     },
     {
       "id": "q-13",
@@ -1567,7 +1591,9 @@
       ],
       "correctIndex": 0,
       "explanation": "Theo định luật Snell: sin(r) = (n₁ / n₂)·sin(i) = (1 / 1.5)·0.5 ≈ 0.333.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-opt-1",
+      "misconceptionTag": "Định luật khúc xạ Snell"
     },
     {
       "id": "q-14",
@@ -1581,7 +1607,9 @@
       ],
       "correctIndex": 1,
       "explanation": "Mỗi ánh sáng đơn sắc có bước sóng khác nhau nên chịu chiết suất n(λ) khác nhau trong thủy tinh, dẫn đến góc lệch khác nhau.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-opt-2",
+      "misconceptionTag": "Tán sắc ánh sáng theo bước sóng"
     },
     {
       "id": "q-15",
@@ -1595,7 +1623,9 @@
       ],
       "correctIndex": 0,
       "explanation": "sin(i_gh) = n₀ / n = 1 / 2 = 0.5 ⇒ i_gh = 30°.",
-      "difficulty": "Trung bình"
+      "difficulty": "Trung bình",
+      "simId": "sim-opt-3",
+      "misconceptionTag": "Góc giới hạn phản xạ toàn phần"
     },
     {
       "id": "q-16",
@@ -1609,7 +1639,9 @@
       ],
       "correctIndex": 2,
       "explanation": "Bước sóng càng ngắn thì chiết suất n càng lớn, nên tia tím (420 nm) bị bẻ lệch về phía đáy lăng kính mạnh hơn tia đỏ.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-opt-2",
+      "misconceptionTag": "Góc lệch tia đỏ vs tia tím"
     },
     {
       "id": "q-17",
@@ -1623,7 +1655,9 @@
       ],
       "correctIndex": 1,
       "explanation": "Theo quy tắc nắm tay phải, đảo chiều dòng điện I làm vector cảm ứng từ B⃗ đảo ngược 180°, hoán đổi hai cực Bắc–Nam.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-mag-5",
+      "misconceptionTag": "Quy tắc nắm tay phải Solenoid"
     },
     {
       "id": "q-18",
@@ -1637,7 +1671,9 @@
       ],
       "correctIndex": 2,
       "explanation": "Theo R = m·v / (|q|·B), bán kính R tỷ lệ nghịch với cảm ứng từ B nên khi B tăng 2 lần thì R giảm 2 lần.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-mag-3",
+      "misconceptionTag": "Bán kính quỹ đạo Lorentz"
     },
     {
       "id": "q-19",
@@ -1651,7 +1687,9 @@
       ],
       "correctIndex": 3,
       "explanation": "Thành phần v_⊥ gây chuyển động tròn đều kết hợp với thành phần v_∥ tịnh tiến dọc theo B⃗ tạo nên quỹ đạo xoắn ốc 3D.",
-      "difficulty": "Trung bình"
+      "difficulty": "Trung bình",
+      "simId": "sim-mag-4",
+      "misconceptionTag": "Quỹ đạo xoắn ốc trong từ trường"
     },
     {
       "id": "q-20",
@@ -1665,7 +1703,9 @@
       ],
       "correctIndex": 1,
       "explanation": "Trong hệ đo lường quốc tế SI, cảm ứng từ B có đơn vị là Tesla (T), còn Weber là đơn vị từ thông.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-mag-1",
+      "misconceptionTag": "Đơn vị SI cảm ứng từ"
     },
     {
       "id": "q-21",
@@ -1679,7 +1719,9 @@
       ],
       "correctIndex": 1,
       "explanation": "Áp dụng v = λ · f = 0.8 · 5 = 4.0 m/s.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-wave-1",
+      "misconceptionTag": "Hệ thức v = λ·f"
     },
     {
       "id": "q-22",
@@ -1693,7 +1735,9 @@
       ],
       "correctIndex": 1,
       "explanation": "Trong chất khí không có lực đàn hồi trượt nên sóng âm chỉ truyền dưới dạng sóng dọc.",
-      "difficulty": "Cơ bản"
+      "difficulty": "Cơ bản",
+      "simId": "sim-wave-2",
+      "misconceptionTag": "Phân biệt sóng dọc & sóng ngang"
     },
     {
       "id": "q-23",
@@ -1707,7 +1751,9 @@
       ],
       "correctIndex": 2,
       "explanation": "Từ L = n·(λ/2) với n = 3 ⇒ λ = 2L / 3 = 3.0 / 3 = 1.0 m.",
-      "difficulty": "Trung bình"
+      "difficulty": "Trung bình",
+      "simId": "sim-wave-3",
+      "misconceptionTag": "Điều kiện sóng dừng 2 đầu cố định"
     },
     {
       "id": "q-24",
@@ -1721,7 +1767,9 @@
       ],
       "correctIndex": 1,
       "explanation": "Trên đường trung trực d₂ − d₁ = 0. Do hai nguồn ngược pha sẵn nên hai sóng tới luôn ngược pha và triệt tiêu nhau.",
-      "difficulty": "Trung bình"
+      "difficulty": "Trung bình",
+      "simId": "sim-wave-5",
+      "misconceptionTag": "Giao thoa hai nguồn ngược pha"
     }
   ],
   "assignments": [
@@ -1915,7 +1963,7 @@
       "id": "sub-7",
       "assignmentId": "asg-1",
       "userId": "u-sv-3",
-      "score": 5.0,
+      "score": 5,
       "correctCount": 2,
       "totalQuestions": 4,
       "timeSpentSec": 610,

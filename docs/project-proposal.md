@@ -10,7 +10,7 @@
 - **O1:** Xây dựng ứng dụng Web Frontend hoàn chỉnh với hành trình rõ ràng cho 4 vai trò: **Khách, Sinh viên, Giảng viên, Quản trị viên**.
 - **O2:** Đủ toàn bộ 15 màn hình nghiệp vụ bắt buộc và 8 màn hình dùng chung/bổ trợ (tổng **23 màn hình**).
 - **O3:** Thực hiện CRUD đầy đủ qua lớp `js/api.js` (JSON Server + tự động fallback `localStorage` từ `db.json`).
-- **O4:** Bao phủ đầy đủ **5 chương Vật lý đại cương (Cơ – Nhiệt – Điện – Từ – Quang)**, mỗi chương gồm **5 ví dụ & mô hình 3D WebGL (25 thí nghiệm)** dựng hoàn toàn bằng Procedural Geometry Three.js.
+- **O4:** Bao phủ đầy đủ **6 chương Vật lý đại cương (Cơ – Nhiệt – Điện – Từ – Quang – Sóng)**, mỗi chương gồm **5 ví dụ & mô hình 3D WebGL (30 thí nghiệm)** dựng hoàn toàn bằng Procedural Geometry Three.js.
 - **O5:** Đạt cả 4 phương pháp truyền đạt kiến thức trực quan (Mục 11):
   1. Phòng thí nghiệm 3D thời gian thực + Data Logger (`simulation.html`).
   2. Bài tập kéo-thả vẽ Biểu đồ lực FBD tương tác & chấm điểm tự động (`practice.html`).

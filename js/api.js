@@ -5,7 +5,7 @@
  * - Tự động fallback sang localStorage (nạp dữ liệu mẫu từ db.json) khi chạy tĩnh.
  */
 
-const STORAGE_KEY = 'physicssim_db_v4';
+const STORAGE_KEY = 'physicssim_db_v5';
 const DEFAULT_API_BASE = localStorage.getItem('physicssim_api_url') || 'http://localhost:3001';
 
 // Đường dẫn tương đối an toàn tới db.json (hoạt động ở cả index.html và pages/*.html)
