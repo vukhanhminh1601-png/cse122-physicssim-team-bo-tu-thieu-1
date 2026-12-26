@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bảng điều khiển Quản trị — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <section class="page-header">
+    <div class="container page-header-row">
+      <div>
+        <span class="eyebrow">Quản trị hệ thống</span>
+        <h1 class="page-title">Tổng quan Hệ thống PhysicsSim</h1>
+        <p class="page-desc">Giám sát người dùng, học liệu 3D, phân bổ chuyên đề và nhật ký hoạt động toàn hệ thống.</p>
+      </div>
+      <div class="flex gap-2 flex-wrap">
+        <a class="btn btn-secondary" href="./admin-users.html">👥 Quản lý người dùng</a>
+        <a class="btn btn-secondary" href="./admin-topics.html">🏷️ Quản lý chủ đề</a>
+        <button class="btn btn-danger" id="btn-reset-db">↻ Khôi phục dữ liệu mẫu</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="container" style="padding-bottom:48px;">
+    <div class="grid-4 mb-4" id="admin-kpis"></div>
+
+    <div class="grid-2 mb-4" style="align-items:start;">
+      <section class="card">
+        <h3 class="mb-4">📊 Phân bổ học liệu theo chuyên đề</h3>
+        <div class="bar-chart" id="topic-content-chart"></div>
+      </section>
+
+      <section class="card">
+        <h3 class="mb-4">👥 Phân bổ người dùng theo vai trò</h3>
+        <div class="bar-chart" id="role-dist-chart"></div>
+        <div class="mt-4 text-xs text-muted" id="db-mode-info"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h3 class="mb-3">🕒 Nhật ký hoạt động gần đây</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Người thực hiện</th>
+              <th>Hoạt động</th>
+              <th>Phân loại</th>
+              <th>Thời gian</th>
+            </tr>
+          </thead>
+          <tbody id="logs-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, escapeHtml, formatDate, showToast } from '../js/main.js';
+    import { api } from '../js/api.js';
+
+    const ok = await initApp({ allowedRoles: ['admin'] });
+    if (ok) {
+      const [users, topics, courses, lessons, sims, submissions, logs] = await Promise.all([
+        api.getAll('users'),
+        api.getAll('topics'),
+        api.getAll('courses'),
+        api.getAll('lessons'),
+        api.getAll('simulations'),
+        api.getAll('submissions'),
+        api.getAll('activityLogs')
+      ]);
+
+      const totalRuns = sims.reduce((sum, s) => sum + Number(s.runsCount || 0), 0);
+
+      document.getElementById('admin-kpis').innerHTML = `
+        <div class="card kpi-card"><span class="kpi-label">Tổng người dùng</span><span class="kpi-value" style="color:var(--primary);">${users.length}</span><span class="text-xs text-muted">${users.filter(u => u.status === 'active').length} đang hoạt động</span></div>
+        <div class="card kpi-card"><span class="kpi-label">Khóa học & Bài giảng</span><span class="kpi-value">${courses.length} / ${lessons.length}</span><span class="text-xs text-muted">${topics.filter(t => t.status === 'active').length} chuyên đề hoạt động</span></div>
+        <div class="card kpi-card"><span class="kpi-label">Lượt chạy mô phỏng 3D</span><span class="kpi-value" style="color:var(--color-optics);">${totalRuns}</span><span class="text-xs text-muted">Trên ${sims.length} kịch bản 3D</span></div>
+        <div class="card kpi-card"><span class="kpi-label">Lượt nộp bài kiểm tra</span><span class="kpi-value" style="color:var(--success);">${submissions.length}</span><span class="text-xs text-muted">Tự động chấm điểm</span></div>
+      `;
+
+      const maxItems = Math.max(1, ...topics.map(t =>
+        lessons.filter(l => l.topicId === t.id).length + sims.filter(s => s.topicId === t.id).length
+      ));
+
+      document.getElementById('topic-content-chart').innerHTML = topics.map(t => {
+        const lCount = lessons.filter(l => l.topicId === t.id).length;
+        const sCount = sims.filter(s => s.topicId === t.id).length;
+        const total = lCount + sCount;
+        const pct = Math.round((total / maxItems) * 100);
+        return `
+          <div class="bar-row">
+            <span>${t.icon} <strong>${escapeHtml(t.name)}</strong></span>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${t.color};"></div></div>
+            <span class="mono text-xs" style="text-align:right;">${lCount}b / ${sCount}s</span>
+          </div>
+        `;
+      }).join('');
+
+      const roles = [
+        { label: 'Sinh viên', count: users.filter(u => u.role === 'student').length, color: '#3b82f6' },
+        { label: 'Giảng viên', count: users.filter(u => u.role === 'teacher').length, color: '#10b981' },
+        { label: 'Quản trị viên', count: users.filter(u => u.role === 'admin').length, color: '#a855f7' }
+      ];
+      document.getElementById('role-dist-chart').innerHTML = roles.map(r => {
+        const pct = Math.round((r.count / Math.max(1, users.length)) * 100);
+        return `
+          <div class="bar-row">
+            <span>${r.label}</span>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${r.color};"></div></div>
+            <span class="mono" style="text-align:right;">${r.count}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('db-mode-info').textContent =
+        `Nguồn dữ liệu hiện tại: ${api.getMode() === 'json-server' ? 'JSON Server API (http://localhost:3001)' : 'LocalStorage (tự động nạp từ db.json)'}`;
+
+      const tbody = document.getElementById('logs-tbody');
+      tbody.innerHTML = [...logs].reverse().slice(0, 12).map(l => `
+        <tr>
+          <td><strong>${escapeHtml(l.actor)}</strong></td>
+          <td>${escapeHtml(l.action)}</td>
+          <td><span class="badge badge-blue">${escapeHtml(l.type || 'system')}</span></td>
+          <td>${formatDate(l.createdAt)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('btn-reset-db').addEventListener('click', async () => {
+        if (!confirm('Khôi phục toàn bộ dữ liệu mẫu về trạng thái ban đầu từ db.json?')) return;
+        await api.resetDatabase();
+        showToast('Đã khôi phục dữ liệu mẫu thành công!', 'success');
+        setTimeout(() => window.location.reload(), 500);
+      });
+    }
+  </script>
+</body>
+</html>
