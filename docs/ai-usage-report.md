@@ -1,19 +1,79 @@
 # Báo Cáo Sử Dụng Công Cụ AI (AI Usage Disclosure — Mục 14 & 21)
 
+Tài liệu này khai báo minh bạch toàn bộ quá trình nhóm **PhysicsSim (BTL-04 CSE122)** sử dụng công cụ AI, phân định rõ **phần AI sinh**, **phần nhóm tự phát hiện lỗi & chỉnh sửa**, **cách kiểm chứng** và **ranh giới Mock vs Thật**.
+
+---
+
 ## 1. Công cụ AI đã sử dụng
-- Trợ lý lập trình AI hỗ trợ thiết kế cấu trúc module ES6+, phác thảo hình học Three.js Procedural và sinh dữ liệu mẫu `db.json`.
+
+| Công cụ | Mục đích sử dụng chính |
+| :--- | :--- |
+| **Trợ lý lập trình AI (Agentic Coding IDE)** | Phác thảo kiến trúc ES6+ Modules, dựng hình học Three.js Procedural 3D, vẽ đồ thị Canvas 2D, sinh dữ liệu mẫu `db.json`, rà soát lỗi công thức vật lý và hỗ trợ viết script kiểm thử Node.js. |
+| **Tích hợp Figma MCP & Playwright** | Capture 23 màn hình giao diện thực tế lên 1 trang Figma (`28:2`), sắp xếp 5 Section theo vai trò, nối tự động 576 tương tác Prototype và kiểm tra ảnh render đối chiếu. |
+
+---
 
 ## 2. Các nhóm Prompt chính đã sử dụng
-1. **Thiết kế kiến trúc & CSS Tokens:** Xây dựng `css/style.css` và `css/responsive.css` hỗ trợ Dark/Light mode với 3 breakpoints không dùng bundler.
-2. **Dựng mô phỏng 3D Procedural Three.js:** Viết các module `sim-projectile-3d.js`, `sim-fbd-3d.js`, `sim-thermo-3d.js`, `sim-circuit-3d.js`, `sim-magnetism-3d.js`, `sim-optics-3d.js`, `sim-waves-3d.js` trực tiếp từ công thức vật lý.
-3. **Dựng công cụ sư phạm tương tác (Mục 11):** Tạo `fbd-interactive.js` (kéo vẽ vector lực & chấm điểm sai số góc) và `step-visualizer.js` (minh họa tiến/lùi từng bước).
-4. **Dữ liệu Mock API (`db.json`):** Sinh bộ 6 chương (Cơ – Nhiệt – Điện – Từ – Quang – Sóng), 30 ví dụ mô phỏng, 24 flashcards, 24 câu hỏi và bảng chấm bài.
 
-## 3. Lỗi đã phát hiện & Phần nhóm tự chỉnh sửa / kiểm chứng
-- **Lỗi hướng vector trọng lực trong thí nghiệm Ném xiên:** Bản nháp ban đầu dùng màu đỏ/hồng cho thành phần vận tốc đứng $v_y$ khiến mũi tên đỏ hướng lên ở nửa đầu quỹ đạo (dễ nhầm với trọng lực). Nhóm đã sửa lại bằng cách tách riêng **`arrowG` màu đỏ cố định hướng `(0, -1, 0)`** luôn chỉ xuống dưới tỷ lệ với $g$, và đổi $v_y$ sang màu xanh lá.
-- **Mở rộng đủ 6 chương theo ngữ cảnh Mục 03:** Đã bổ sung thêm 3 động cơ 3D độc lập (`sim-thermo-3d.js`, `sim-magnetism-3d.js`, `sim-waves-3d.js`) để mỗi chương đều có đủ 5 ví dụ tương tác thay vì dùng chung mô hình.
-- **Bổ sung luồng nghiệp vụ Giảng viên & Mục 11:** Tự rà soát theo bảng kiểm kê trên hệ thống CSE122 để bổ sung chấm điểm/nhận xét ở `assignment-manager.html`, cảnh báo SV yếu ở `class-stats.html`, lọc học kỳ/Syllabus ở `courses.html`, bài tập vẽ FBD ở `practice.html` và minh họa từng bước ở `lesson-view.html`.
+1. **Kiến trúc & Design System (HTML/CSS/JS thuần):**
+   - Thiết kế bộ Design Tokens `css/style.css` & `css/responsive.css` hỗ trợ Dark/Light mode với 3 breakpoints không dùng bundler.
+   - Thiết kế Navbar động theo 4 vai trò, Role Switcher, Route Guard (`403`/`404`) và lớp `js/api.js` (JSON Server + fallback `localStorage`).
+2. **Dựng 7 động cơ mô phỏng 3D Procedural Three.js:**
+   - Viết `sim-hero-3d.js`, `sim-projectile-3d.js`, `sim-fbd-3d.js`, `sim-thermo-3d.js`, `sim-circuit-3d.js`, `sim-magnetism-3d.js`, `sim-optics-3d.js`, `sim-waves-3d.js` dựng trực tiếp từ phương trình vật lý (không dùng file `.glb/.gltf`).
+3. **Phân tích chuyên sâu từ 3 góc nhìn (Giáo viên / Chuyên gia / Học sinh) & nâng cấp P1–P3:**
+   - Sửa sai lệch vật lý cốt lõi (đoạn nhiệt, Carnot 4 kỳ, Lorentz, sóng dừng, phản xạ toàn phần thứ cấp, RK4, $\mu_s/\mu_k$, mạch song song + $r$).
+   - Xây dựng `sim-charts.js` (đồ thị 2D thời gian thực), `poe-challenges.js` (dự đoán POE), `physics-toolkit.js` (Sổ tay Hằng số & đổi đơn vị), nâng cấp `fbd-interactive.js` (6 bài) và Data Logger (lưu `localStorage`, xuất CSV, vẽ đồ thị thực nghiệm).
+4. **Dữ liệu Mock API & công cụ giảng viên:**
+   - Sinh `db.json` gồm 6 chương (Cơ – Nhiệt – Điện – Từ – Quang – Sóng), 30 ví dụ mô phỏng, 10 bài giảng, 24 flashcards, 24 câu hỏi (gắn `simId` và `misconceptionTag`), 6 đề thi và 8 bài nộp mẫu.
+   - Thêm modal tạo câu hỏi MCQ/Numeric ở `assignment-manager.html` và bảng Misconception Analytics ở `class-stats.html`.
+5. **Đồng bộ Figma, tài liệu & kiểm chứng:**
+   - Capture 23 màn hình lên Figma, nối 576 kết nối Prototype, chụp ảnh kiểm chứng, cập nhật `README.md`, `docs/screen-list.md`, `design/figma-link.txt` và `docs/ai-usage-report.md`.
 
-## 4. Tính năng Mock vs Thật
-- **Chạy thật trên trình duyệt (Client-side):** Toàn bộ tính toán vật lý 3D/2D, render WebGL Three.js, chấm điểm tự động FBD/Quiz/Exam, lọc/tìm kiếm, validation form và xuất CSV.
-- **Mock API (`db.json` + `localStorage`):** Lưu trữ người dùng, khóa học, bài nộp, điểm số, thông báo và gửi mã OTP giả lập trong `forgot-password.html`.
+---
+
+## 3. Phần do AI sinh (AI-generated scaffolding)
+
+- Bộ khung CSS tokens, layout responsive và hiệu ứng lật thẻ 3D CSS (`css/style.css`, `css/responsive.css`).
+- Khung mã nguồn ban đầu cho 7 module mô phỏng Three.js (`js/modules/sim-*-3d.js`) và nguyên mẫu `sim-charts.js`, `poe-challenges.js`, `physics-toolkit.js`.
+- Khung mã nguồn tương tác Canvas 2D cho `fbd-interactive.js` và `step-visualizer.js`.
+- Bộ dữ liệu khởi tạo `db.json` (tài khoản demo, 30 cấu hình tham số, câu hỏi, flashcards, bài nộp mẫu).
+- Kịch bản hỗ trợ capture & nối Prototype tự động trên Figma thông qua Plugin API.
+
+---
+
+## 4. Phần nhóm tự rà soát, phát hiện lỗi & tự chỉnh sửa
+
+| Vấn đề / Lỗi phát hiện | Cách nhóm xử lý & chỉnh sửa |
+| :--- | :--- |
+| **Vector trọng lực trong Ném xiên dễ gây nhầm lẫn** | Bản nháp ban đầu dùng màu đỏ cho $v_y$ khiến mũi tên đỏ hướng lên ở nửa đầu quỹ đạo. Nhóm tách riêng `arrowG` màu đỏ cố định hướng `(0, -1, 0)` tỷ lệ với $g$, và đổi $v_y$ sang xanh lá. |
+| **Quá trình Đoạn nhiệt & Carnot chưa đúng vật lý (`sim-thermo-3d.js`)** | Bản đầu giữ $T$ độc lập với $V$ ở chế độ `adiabatic`, tính nội năng $i=3$ cho khí $N_2$ và vẽ Carnot dạng elip `sin/cos`. Đã sửa theo đúng $T \cdot V^{\gamma-1}=\text{const}$, thêm tùy chọn `N₂ (i=5, γ=1.40)` / `He (i=3, γ=1.67)` và tách đúng 4 kỳ Carnot. |
+| **Dấu tích có hướng Lực Lorentz & lệch đường xoắn ốc (`sim-magnetism-3d.js`)** | Kiểm chứng bằng toán học vector $\vec{v}\times\vec{B}$ trong hệ tay phải Three.js với $\vec{B}=+B\hat{y}$ khẳng định cần $q\omega > 0$ để $\vec{F}_L$ luôn hướng vào tâm (`-6.00 < 0` cho cả Proton & Electron). Đồng thời đồng bộ chung tham số đường xoắn ốc `u` để hạt không lệch khỏi ống `pathTube`. |
+| **Bước sóng Sóng dừng lệch số liệu (`sim-waves-3d.js`)** | Hình vẽ dùng $\lambda = 2L/n$ nhưng telemetry vẫn trả giá trị thanh trượt. Đã sửa trả đúng `lambda = 8.00 m` / `v = 12.00 m/s` (khi $n=3, f=1.5\text{ Hz}$) và thêm đầu dò giao thoa $M(x, z)$. |
+| **Tia phản xạ toàn phần xuyên qua đáy lăng kính (`sim-optics-3d.js`)** | Viết lại phần truy vết tia thứ cấp khi TIR tại mặt bên phải để giao cắt mặt đáy/mặt trái, dựng pháp tuyến thứ 2 và áp dụng Snell tại mặt ló. |
+| **Tích phân Euler trôi năng lượng & thiếu so sánh (`sim-projectile-3d.js`, `sim-fbd-3d.js`, `sim-circuit-3d.js`)** | Nâng Ném xiên lên **RK4** + quỹ đạo bóng mờ chân không + nút ghim so sánh; tách **ma sát nghỉ $\mu_s$ / trượt $\mu_k$**; thêm **mạch song song**, **điện trở trong $r$** và **4 vạch màu IEC 60062** động. |
+| **Gợi ý bài tập FBD lộ sẵn đáp án (`fbd-interactive.js`)** | Ẩn gợi ý sau nút `💡 Xem gợi ý`, bổ sung thêm Bài 5 (kéo lên dốc) & Bài 6 (ép vào tường dọc) kèm chẩn đoán lỗi hiểu nhầm phổ biến. |
+| **KaTeX chặn `DOMContentLoaded` trên `simulation.html`** | Phát hiện khi kiểm thử trình duyệt cục bộ rằng `<link rel="stylesheet">` KaTeX ở `<head>` chặn tải trang khi CDN chậm/offline → chuyển sang hàm `loadKatexAsync()` nạp bất đồng bộ không chặn render. |
+| **Nhãn trục `v_y (m/s)` chạm tiêu đề đồ thị (`sim-charts.js`)** | Phát hiện trực tiếp từ ảnh render Figma (`131:2`) và chỉnh tọa độ nhãn trong commit sửa tại chỗ `0499bdd`. |
+| **Đồng bộ số liệu tài liệu `5 chương / 25` → `6 chương / 30`** | Rà soát và đồng bộ lại toàn bộ `practice.html`, `simulation.html`, `README.md`, `docs/project-proposal.md`, `docs/screen-list.md`, `docs/ai-usage-report.md` và cập nhật tên thật 3 thành viên. |
+
+---
+
+## 5. Cách kiểm chứng & Phân định Mock vs Thật
+
+### 5.1. Phương pháp kiểm chứng đã thực hiện
+1. **Kiểm tra cú pháp & liên kết ES6 Modules:** Chạy `node --check` trên toàn bộ file `js/**/*.js` và kiểm tra cú pháp inline `<script type="module">` + đường dẫn import/named export trên 7 trang HTML trọng tâm → **0 lỗi**.
+2. **Kiểm thử vật lý runtime (`db.json` 30/30 kịch bản):** Chạy kịch bản kiểm thử Node.js nạp cả 7 động cơ 3D với toàn bộ 30 preset → **0 `NaN`**, xác nhận:
+   - Đoạn nhiệt nén `12L → 5L`: nhiệt độ tăng `300 K → 426 K`.
+   - Lorentz: $\vec{F}_L \cdot \hat{r} = -6.00 < 0$ (luôn hướng vào tâm) cho cả Proton và Electron.
+   - Sóng dừng ($n=3, L=12, f=1.5$): $\lambda = 8.00\text{ m}, v = 12.00\text{ m/s}$; giao thoa ngược pha tại trung trực báo đúng `Cực tiểu giao thoa`.
+   - Ném xiên RK4 (`drag=0`): cơ năng bảo toàn `261.6 J` vs `261.6 J` (độ trôi `4.55e-13 J`).
+   - Mạch song song ($E=12\text{ V}, R=8\Omega, R_{\text{đèn}}=6\Omega, r=1\Omega$): $I = 2.71\text{ A}, U_{\text{ng}} = 9.29\text{ V}, P_{\text{đèn}} = 14.39\text{ W}$.
+3. **Kiểm thử trình duyệt thực tế & ảnh render Figma:** Kiểm tra `practice.html`, `assignment-manager.html`, `class-stats.html` và Sổ tay Vật lý (`100°C → 373.15 K`) đạt **0 lỗi console**; kiểm tra trực tiếp trang live GitHub Pages xác nhận đủ `#sim-live-chart`, `#poe-card`, `#toolkit-toggle-btn`, `#btn-snapshot-png`, WebGL canvas và KaTeX; đối chiếu ảnh chụp Figma của `index.html`, `simulation.html` và `class-stats.html`.
+4. **Kiểm thử Git & Prototype:** Audit đọc lại xác nhận **23/23 màn hình** trên Figma đều có kết nối đi ra (tổng **576 tương tác**), `main` và `dev` đồng bộ trên GitHub.
+
+### 5.2. Phân định Tính năng Thật vs Mock
+| Nhóm | Chạy thật (Client-side) | Giả lập (Mock API) |
+| :--- | :--- | :--- |
+| **Mô phỏng & Đồ họa** | Toàn bộ tính toán vật lý (RK4, Snell/Cauchy, Ohm, Carnot/Đoạn nhiệt, Lorentz, sóng), render WebGL Three.js, vẽ đồ thị 2D Canvas, xuất PNG. | — |
+| **Luyện tập & Chấm điểm** | Kéo-vẽ FBD và chấm sai số góc/chẩn đoán lỗi, chấm MCQ & câu hỏi tự nhập số ± sai số %, lọc Flashcards, đổi đơn vị. | Lưu điểm/tiến độ bằng `localStorage` hoặc `json-server`. |
+| **Dữ liệu & Xác thực** | Validate form, lọc/tìm kiếm, phân quyền Route Guard trên client, xuất CSV Data Logger & bảng điểm lớp. | Kho dữ liệu `db.json` + `localStorage` (`physicssim_db_v5`), đăng nhập demo, gửi OTP giả lập ở `forgot-password.html`. |

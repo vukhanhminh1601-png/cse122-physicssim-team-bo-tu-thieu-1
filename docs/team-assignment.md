@@ -2,23 +2,23 @@
 
 ## 1. Phân công theo Vai trò & Trách nhiệm chéo
 
-| Thành viên | Mảng giao diện chính | Trách nhiệm chéo kỹ thuật |
-|---|---|---|
-| **SV1** *(Khách & Sinh viên)* | `index.html`, `courses.html`, `sim-library.html`, `lesson-view.html`, `simulation.html`, `practice.html`, `exam-taking.html`, `my-progress.html` | Hệ thống CSS Responsive (`responsive.css`), các module mô phỏng 3D (`sim-hero-3d.js`, `sim-projectile-3d.js`, `sim-fbd-3d.js`) & `fbd-interactive.js` |
-| **SV2** *(Giảng viên & Dữ liệu)* | `lesson-editor.html`, `sim-editor.html`, `assignment-manager.html`, `class-stats.html`, `profile.html`, `notifications.html` | Lớp Mock API (`api.js`, `db.json`), kiểm tra hợp lệ biểu mẫu (`validation.js`), mô phỏng Nhiệt/Điện/Từ/Quang & review PR |
-| **SV3** *(Quản trị & Tích hợp)* | `admin-users.html`, `admin-topics.html`, `admin-dashboard.html`, `login.html`, `register.html`, `forgot-password.html`, `settings.html`, `403.html`, `404.html` | Design Tokens (`style.css`), Navbar/Role Switcher/Route Guard (`main.js`), tích hợp & phát hành GitHub Pages |
+| Mã SV | Họ và tên | Mảng giao diện chính | Trách nhiệm chéo kỹ thuật |
+| :--- | :--- | :--- | :--- |
+| **SV1** | **Vũ Khánh Minh** *(Khách & Sinh viên)* | `index.html`, `courses.html`, `sim-library.html`, `lesson-view.html`, `simulation.html`, `practice.html`, `exam-taking.html`, `my-progress.html` | Hệ thống CSS Responsive (`responsive.css`), các module `sim-hero-3d.js`, `sim-projectile-3d.js`, `sim-fbd-3d.js`, `fbd-interactive.js` & `sim-charts.js` |
+| **SV2** | **Nguyễn Ngọc Mạnh** *(Giảng viên & Dữ liệu)* | `lesson-editor.html`, `sim-editor.html`, `assignment-manager.html`, `class-stats.html`, `profile.html`, `notifications.html` | Lớp Mock API (`api.js`, `db.json`), kiểm tra hợp lệ biểu mẫu (`validation.js`), các module `sim-thermo-3d.js`, `sim-circuit-3d.js`, `sim-magnetism-3d.js`, `sim-optics-3d.js`, `sim-waves-3d.js` & `poe-challenges.js` |
+| **SV3** | **Lê Hoàng Phúc** *(Quản trị & Tích hợp)* | `admin-users.html`, `admin-topics.html`, `admin-dashboard.html`, `login.html`, `register.html`, `forgot-password.html`, `settings.html`, `403.html`, `404.html` | Design Tokens (`style.css`), Navbar/Role Switcher/Route Guard (`main.js`), `step-visualizer.js`, `flashcards.js`, `physics-toolkit.js`, đồng bộ Figma & phát hành GitHub Pages |
 
 ## 2. Quy trình Git & Quy ước Commit
-- **Nhánh chuẩn:** `main` (ổn định), `dev` (tích hợp), `feature/<ten-chuc-nang>` (từng thành viên phát triển).
+- **Nhánh chuẩn:** `main` (ổn định / triển khai GitHub Pages), `dev` (tích hợp), `feature/<ten-chuc-nang>` (từng thành viên phát triển).
 - **Quy ước commit (Conventional Commits):**
   - `feat: ...` (thêm chức năng/màn hình mới)
   - `fix: ...` (sửa lỗi logic vật lý hoặc UI)
   - `style: ...` (chỉnh CSS/Responsive)
-  - `docs: ...` (cập nhật README, tài liệu `docs/`)
+  - `docs: ...` (cập nhật README, tài liệu `docs/`, liên kết Figma)
   - *Lưu ý:* Không đặt commit chung chung như `update`, `done`, `final`.
 
 ## 3. Quy trình Quay Video OBS Minh chứng
-1. Mở mockup Figma/Canva tương ứng màn hình đang trình bày.
-2. Mở tệp HTML/CSS/JS trong VS Code, giải thích cấu trúc layout, DOM/JS và công thức vật lý (đặc biệt các hàm `sim-*.js`, `fbd-interactive.js`, `step-visualizer.js`).
-3. Thao tác trực tiếp trên trình duyệt + thực hiện một thay đổi nhỏ tại chỗ (sửa filter/style/tham số) và chạy lại kiểm chứng.
-4. Lưu tên file đúng chuẩn `SVx-xx-screen-name.mp4`.
+1. Mở mockup Figma tương ứng (`https://www.figma.com/design/teBHt54kGjxHNUHiaULeYI?node-id=28-2`) và giới thiệu vị trí màn hình trong 5 Section.
+2. Mở tệp HTML/CSS/JS trong VS Code, giải thích cấu trúc layout, DOM/JS và công thức vật lý (đặc biệt các hàm `sim-*.js`, `sim-charts.js`, `fbd-interactive.js`, `step-visualizer.js`, `poe-challenges.js`).
+3. Thao tác trực tiếp trên trình duyệt + thực hiện một thay đổi nhỏ tại chỗ (ví dụ: chỉnh màu/nhãn/filter/tham số) và chạy lại kiểm chứng.
+4. Commit thay đổi nhỏ để chứng minh (ví dụ commit mẫu `0499bdd: fix(charts): prevent y-axis label overlap with chart titles in sim-charts`) và lưu tên file đúng chuẩn `SVx-xx-screen-name.mp4`.
