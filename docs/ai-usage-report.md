@@ -8,8 +8,8 @@ Tài liệu này khai báo minh bạch toàn bộ quá trình nhóm **PhysicsSim
 
 | Công cụ | Mục đích sử dụng chính |
 | :--- | :--- |
-| **Trợ lý lập trình AI (Agentic Coding IDE)** | Phác thảo kiến trúc ES6+ Modules, dựng hình học Three.js Procedural 3D, vẽ đồ thị Canvas 2D, sinh dữ liệu mẫu `db.json`, rà soát lỗi công thức vật lý và hỗ trợ viết script kiểm thử Node.js. |
-| **Tích hợp Figma MCP & Playwright** | Capture 23 màn hình giao diện thực tế lên 1 trang Figma (`28:2`), sắp xếp 5 Section theo vai trò, nối tự động 576 tương tác Prototype và kiểm tra ảnh render đối chiếu. |
+| **Google Gemini** | Lên ý tưởng sản phẩm, phân tích yêu cầu đề bài BTL-04, thiết kế luồng sư phạm và viết **Master Prompt** chi tiết (kiến trúc 4 vai trò, 6 chương / 30 mô phỏng 3D, lộ trình nâng cấp P1–P3). |
+| **Antigravity (Agentic Coding IDE + Figma MCP / Playwright)** | Thực hiện phần **AI sinh** mã nguồn (HTML5/CSS3/ES6+, 7 động cơ Three.js, Canvas 2D, `db.json`), đồng bộ 23 màn hình & 576 kết nối Figma Prototype và hỗ trợ kiểm thử tự động. Trong quá trình sinh mã có phát sinh nhiều lỗi về vật lý, giao diện và kỹ thuật nhưng nhóm đều đã rà soát, kiểm chứng và **khắc phục triệt để** (xem Mục 4). |
 
 ---
 
@@ -77,3 +77,11 @@ Tài liệu này khai báo minh bạch toàn bộ quá trình nhóm **PhysicsSim
 | **Mô phỏng & Đồ họa** | Toàn bộ tính toán vật lý (RK4, Snell/Cauchy, Ohm, Carnot/Đoạn nhiệt, Lorentz, sóng), render WebGL Three.js, vẽ đồ thị 2D Canvas, xuất PNG. | — |
 | **Luyện tập & Chấm điểm** | Kéo-vẽ FBD và chấm sai số góc/chẩn đoán lỗi, chấm MCQ & câu hỏi tự nhập số ± sai số %, lọc Flashcards, đổi đơn vị. | Lưu điểm/tiến độ bằng `localStorage` hoặc `json-server`. |
 | **Dữ liệu & Xác thực** | Validate form, lọc/tìm kiếm, phân quyền Route Guard trên client, xuất CSV Data Logger & bảng điểm lớp. | Kho dữ liệu `db.json` + `localStorage` (`physicssim_db_v5`), đăng nhập demo, gửi OTP giả lập ở `forgot-password.html`. |
+
+---
+
+## 6. Điều nhóm học được (Lessons Learned)
+
+1. **Tư duy viết Master Prompt với Google Gemini:** Chia rõ vai trò, ràng buộc kỹ thuật (HTML/CSS/JS thuần, không bundler), cấu trúc dữ liệu `db.json` và tiêu chí nghiệm thu giúp phần mã do **Antigravity** sinh bám sát yêu cầu BTL-04 ngay từ đầu.
+2. **Không tin mù quáng code AI sinh — luôn kiểm chứng bằng kiến thức Vật lý & test thực tế:** Quá trình AI sinh đã gặp nhiều lỗi thật (mũi tên trọng lực hướng lên, chế độ đoạn nhiệt không đổi nhiệt độ theo thể tích, dấu tích có hướng Lorentz, lệch bước sóng sóng dừng, KaTeX chặn `DOMContentLoaded`, nhãn trục `v_y (m/s)` chạm tiêu đề). Nhờ kiểm tra chéo công thức và chạy test tự động, nhóm phát hiện và sửa được toàn bộ lỗi.
+3. **Nắm vững kiến trúc Frontend hiện đại không cần framework:** Hiểu sâu cách tổ chức **ES6+ Modules**, `<script type="importmap">`, CSS Design Tokens (Light/Dark mode), `OrbitControls` / `WebGL` Procedural Geometry, `localStorage` fallback cho Mock API và quy trình nhánh Git/Pull Request để tự tin chỉnh sửa trực tiếp khi bảo vệ.
