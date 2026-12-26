@@ -80,7 +80,7 @@ export function createSimChartWidget(canvasEl) {
     ctx.textAlign = 'right';
     ctx.fillText(xLabel, x0 + pw, y0 + ph + 15);
     ctx.textAlign = 'left';
-    ctx.fillText(yLabel, x0 + 4, y0 - 5);
+    ctx.fillText(yLabel, x0 + 6, y0 + 11);
   }
 
   function drawProjectile(w, h, c, params, tel, extra) {
@@ -124,9 +124,9 @@ export function createSimChartWidget(canvasEl) {
 
     // Nửa phải: Đồ thị vy(t)
     const gx = splitX + 34;
-    const gy = 30;
+    const gy = 34;
     const gw = Math.max(120, w - gx - 18);
-    const gh = h - 62;
+    const gh = h - 66;
     const samples = extra?.samples || [];
 
     ctx.fillStyle = c.text;
