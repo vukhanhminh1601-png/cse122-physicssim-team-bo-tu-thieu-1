@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>404 Không tìm thấy trang — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <main class="container">
+    <section class="error-state">
+      <div class="error-code gradient-text">404</div>
+      <h1>Tọa độ không tồn tại trong không-thời gian</h1>
+      <p class="text-secondary mt-3 mb-4">
+        Trang bạn đang tìm kiếm có thể đã bị di chuyển hoặc đường dẫn chưa chính xác. Hãy quay lại phòng thí nghiệm 3D để tiếp tục khám phá Vật lý!
+      </p>
+      <div class="flex flex-wrap gap-3" style="justify-content:center;">
+        <a class="btn btn-primary" href="../index.html">🏠 Về Trang chủ</a>
+        <a class="btn btn-secondary" href="./simulation.html">🔬 Phòng thí nghiệm 3D</a>
+        <a class="btn btn-ghost" href="./courses.html">📚 Danh mục Khóa học</a>
+      </div>
+    </section>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp } from '../js/main.js';
+    await initApp();
+  </script>
+</body>
+</html>
