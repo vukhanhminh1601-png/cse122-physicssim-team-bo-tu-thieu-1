@@ -18,6 +18,8 @@
         <p class="text-secondary text-sm mt-2">Đăng ký để học bài giảng, thực hành thí nghiệm 3D và làm bài kiểm tra.</p>
       </div>
 
+      <div id="register-status-alert" hidden></div>
+
       <form id="register-form" novalidate>
         <div class="form-group">
           <label class="form-label" for="name">Họ và tên</label>
@@ -62,7 +64,7 @@
           </div>
         </div>
 
-        <button type="submit" class="btn btn-primary" style="width:100%;">Tạo tài khoản</button>
+        <button type="submit" class="btn btn-primary" id="btn-register-submit" style="width:100%;">Tạo tài khoản</button>
       </form>
 
       <p class="text-sm text-secondary mt-4" style="text-align:center;">
@@ -74,15 +76,20 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, setCurrentUser, showToast } from '../js/main.js';
+    import { initApp, setCurrentUser, getSystemConfig, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
-    import { validateForm, rules } from '../js/validation.js';
+    import { validateForm, rules, showFieldError } from '../js/validation.js';
 
     await initApp();
 
     const form = document.getElementById('register-form');
+    const submitBtn = document.getElementById('btn-register-submit');
+    const alertBox = document.getElementById('register-status-alert');
+    const cfg = getSystemConfig();
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      alertBox.hidden = true;
       const { valid, data } = validateForm(form, {
         name: [rules.required('Vui lòng nhập họ tên.'), rules.minLength(3)],
         email: [rules.required('Vui lòng nhập email.'), rules.email()],
@@ -92,27 +99,67 @@
       });
       if (!valid) return;
 
-      const users = await api.getAll('users');
-      if (users.some(u => u.email.toLowerCase() === data.email.toLowerCase())) {
-        showToast('Email này đã được sử dụng trong hệ thống.', 'error');
-        return;
-      }
+      const originalText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang tạo tài khoản...';
+      try {
+        const users = await api.getAll('users');
+        if (users.some(u => (u.email || '').toLowerCase() === data.email.toLowerCase())) {
+          showFieldError(document.getElementById('email'), 'Email này đã được sử dụng.');
+          showToast('Email này đã được sử dụng trong hệ thống.', 'error');
+          return;
+        }
 
-      const created = await api.create('users', {
-        name: data.name,
-        email: data.email,
-        password: data.password,
-        role: data.role,
-        department: data.department,
-        status: 'active',
-        bio: 'Thành viên mới của cộng đồng PhysicsSim.'
-      });
-      await api.logActivity(created.name, `Đăng ký tài khoản mới (${created.role})`, 'user');
-      setCurrentUser(created);
-      showToast('Đăng ký thành công! Đang chuyển hướng...', 'success');
-      setTimeout(() => {
-        window.location.href = created.role === 'teacher' ? './lesson-editor.html' : './my-progress.html';
-      }, 600);
+        const needsApproval = Boolean(
+          cfg.requireApprovalForAll || (cfg.requireApprovalForTeachers && data.role === 'teacher')
+        );
+
+        const created = await api.create('users', {
+          name: data.name,
+          email: data.email,
+          password: data.password,
+          role: data.role,
+          department: data.department,
+          status: needsApproval ? 'pending' : 'active',
+          bio: 'Thành viên mới của cộng đồng PhysicsSim.'
+        });
+
+        await api.logActivity(
+          created.name,
+          needsApproval
+            ? `Đăng ký tài khoản mới chờ duyệt (${created.role})`
+            : `Đăng ký tài khoản mới (${created.role})`,
+          'user'
+        );
+
+        if (needsApproval) {
+          form.style.display = 'none';
+          alertBox.className = 'status-alert status-alert-warning';
+          alertBox.innerHTML = `
+            <strong>⏳ Đăng ký thành công — Đang chờ phê duyệt</strong>
+            <div class="mt-2">Tài khoản <strong>${data.email.replace(/[<>&"]/g, '')}</strong> cần được Quản trị viên phê duyệt trước khi đăng nhập.</div>
+            <div class="mt-3"><a class="btn btn-primary btn-sm" href="./login.html">Về trang Đăng nhập</a></div>
+          `;
+          alertBox.hidden = false;
+          showToast('Đăng ký thành công! Tài khoản đang chờ Admin phê duyệt.', 'info');
+          return;
+        }
+
+        setCurrentUser(created);
+        showToast('Đăng ký thành công! Đang chuyển hướng...', 'success');
+        setTimeout(() => {
+          window.location.href = created.role === 'teacher' ? './lesson-editor.html' : './my-progress.html';
+        }, 600);
+      } catch (err) {
+        console.error('[register]', err);
+        alertBox.className = 'status-alert status-alert-error';
+        alertBox.textContent = '⛔ Không thể tạo tài khoản lúc này. Vui lòng thử lại.';
+        alertBox.hidden = false;
+        showToast('Đăng ký thất bại do lỗi kết nối.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+      }
     });
   </script>
 </body>

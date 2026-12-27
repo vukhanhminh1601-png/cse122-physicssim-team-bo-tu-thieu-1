@@ -26,7 +26,11 @@
   </section>
 
   <main class="container" style="padding-bottom:48px;">
-    <div class="grid-4 mb-4" id="admin-kpis"></div>
+    <div id="dashboard-error-banner" hidden></div>
+
+    <div class="grid-4 mb-4" id="admin-kpis">
+      <div class="card kpi-card" style="grid-column:1 / -1;"><div class="state-box state-loading"><span class="spinner-inline"></span>Đang tải số liệu tổng quan...</div></div>
+    </div>
 
     <div class="grid-2 mb-4" style="align-items:start;">
       <section class="card">
@@ -41,8 +45,77 @@
       </section>
     </div>
 
+    <section class="card mb-4">
+      <div class="flex-between flex-wrap mb-3">
+        <div>
+          <h3>⚙️ Cấu hình hệ thống</h3>
+          <p class="text-xs text-muted mt-2">Cập nhật quy tắc đăng ký, ngưỡng điểm đạt và trạng thái vận hành toàn hệ thống.</p>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="./settings.html">Giao diện & API →</a>
+      </div>
+
+      <form id="system-config-form" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="cfg-site-name">Tên hiển thị hệ thống</label>
+            <input class="form-control" id="cfg-site-name" name="siteName" placeholder="PhysicsSim" />
+            <div class="form-error"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cfg-pass-score">Ngưỡng điểm đạt (thang 10)</label>
+            <input class="form-control mono" id="cfg-pass-score" name="passScore" type="number" step="0.5" min="1" max="10" />
+            <div class="form-error"></div>
+          </div>
+        </div>
+
+        <label class="config-toggle-row" for="cfg-approve-teachers">
+          <div>
+            <strong>Yêu cầu duyệt tài khoản Giảng viên mới</strong>
+            <div class="text-xs text-muted">Khi bật, giảng viên tự đăng ký sẽ ở trạng thái Chờ duyệt cho tới khi Admin phê duyệt.</div>
+          </div>
+          <input type="checkbox" id="cfg-approve-teachers" name="requireApprovalForTeachers" />
+        </label>
+
+        <label class="config-toggle-row" for="cfg-approve-all">
+          <div>
+            <strong>Yêu cầu duyệt tất cả tài khoản đăng ký mới</strong>
+            <div class="text-xs text-muted">Áp dụng chế độ chờ duyệt cho cả Sinh viên và Giảng viên.</div>
+          </div>
+          <input type="checkbox" id="cfg-approve-all" name="requireApprovalForAll" />
+        </label>
+
+        <label class="config-toggle-row" for="cfg-maintenance">
+          <div>
+            <strong>Chế độ bảo trì (hiển thị banner cảnh báo)</strong>
+            <div class="text-xs text-muted">Hiển thị thông báo bảo trì trên thanh điều hướng để người dùng nắm tình trạng hệ thống.</div>
+          </div>
+          <input type="checkbox" id="cfg-maintenance" name="maintenanceMode" />
+        </label>
+
+        <div class="flex gap-2 mt-4">
+          <button type="submit" class="btn btn-primary" id="btn-save-config">💾 Lưu cấu hình</button>
+          <button type="button" class="btn btn-secondary" id="btn-reset-config">↺ Mặc định</button>
+        </div>
+      </form>
+    </section>
+
     <section class="card">
-      <h3 class="mb-3">🕒 Nhật ký hoạt động gần đây</h3>
+      <div class="flex-between flex-wrap mb-3">
+        <h3>🕒 Nhật ký hoạt động gần đây</h3>
+        <span class="text-xs text-muted" id="logs-count-label"></span>
+      </div>
+
+      <div class="filter-bar">
+        <input type="search" id="log-search" class="form-control" placeholder="Tìm theo người thực hiện hoặc nội dung..." style="flex:1; min-width:220px;" aria-label="Tìm nhật ký hoạt động" />
+        <select id="log-type-filter" class="form-select" aria-label="Lọc theo phân loại">
+          <option value="all">Tất cả phân loại</option>
+          <option value="user">Tài khoản (user)</option>
+          <option value="topic">Chuyên đề (topic)</option>
+          <option value="system">Hệ thống (system)</option>
+          <option value="submission">Bài nộp (submission)</option>
+        </select>
+      </div>
+
       <div class="table-wrap">
         <table class="data-table">
           <thead>
@@ -62,83 +135,220 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, escapeHtml, formatDate, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, getSystemConfig, saveSystemConfig, DEFAULT_SYSTEM_CONFIG, escapeHtml, formatDate, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
+    import { validateForm, rules } from '../js/validation.js';
 
     const ok = await initApp({ allowedRoles: ['admin'] });
     if (ok) {
-      const [users, topics, courses, lessons, sims, submissions, logs] = await Promise.all([
-        api.getAll('users'),
-        api.getAll('topics'),
-        api.getAll('courses'),
-        api.getAll('lessons'),
-        api.getAll('simulations'),
-        api.getAll('submissions'),
-        api.getAll('activityLogs')
-      ]);
+      const adminUser = getCurrentUser();
+      const errorBanner = document.getElementById('dashboard-error-banner');
+      const kpisEl = document.getElementById('admin-kpis');
+      const topicChartEl = document.getElementById('topic-content-chart');
+      const roleChartEl = document.getElementById('role-dist-chart');
+      const dbModeEl = document.getElementById('db-mode-info');
+      const logsTbody = document.getElementById('logs-tbody');
+      const logsCountLabel = document.getElementById('logs-count-label');
+      const logSearch = document.getElementById('log-search');
+      const logTypeFilter = document.getElementById('log-type-filter');
+      const configForm = document.getElementById('system-config-form');
+      const saveCfgBtn = document.getElementById('btn-save-config');
+      const resetDbBtn = document.getElementById('btn-reset-db');
 
-      const totalRuns = sims.reduce((sum, s) => sum + Number(s.runsCount || 0), 0);
+      let allLogs = [];
 
-      document.getElementById('admin-kpis').innerHTML = `
-        <div class="card kpi-card"><span class="kpi-label">Tổng người dùng</span><span class="kpi-value" style="color:var(--primary);">${users.length}</span><span class="text-xs text-muted">${users.filter(u => u.status === 'active').length} đang hoạt động</span></div>
-        <div class="card kpi-card"><span class="kpi-label">Khóa học & Bài giảng</span><span class="kpi-value">${courses.length} / ${lessons.length}</span><span class="text-xs text-muted">${topics.filter(t => t.status === 'active').length} chuyên đề hoạt động</span></div>
-        <div class="card kpi-card"><span class="kpi-label">Lượt chạy mô phỏng 3D</span><span class="kpi-value" style="color:var(--color-optics);">${totalRuns}</span><span class="text-xs text-muted">Trên ${sims.length} kịch bản 3D</span></div>
-        <div class="card kpi-card"><span class="kpi-label">Lượt nộp bài kiểm tra</span><span class="kpi-value" style="color:var(--success);">${submissions.length}</span><span class="text-xs text-muted">Tự động chấm điểm</span></div>
-      `;
+      function populateConfigForm(cfg) {
+        document.getElementById('cfg-site-name').value = cfg.siteName || 'PhysicsSim';
+        document.getElementById('cfg-pass-score').value = cfg.passScore ?? 5.0;
+        document.getElementById('cfg-approve-teachers').checked = Boolean(cfg.requireApprovalForTeachers);
+        document.getElementById('cfg-approve-all').checked = Boolean(cfg.requireApprovalForAll);
+        document.getElementById('cfg-maintenance').checked = Boolean(cfg.maintenanceMode);
+      }
 
-      const maxItems = Math.max(1, ...topics.map(t =>
-        lessons.filter(l => l.topicId === t.id).length + sims.filter(s => s.topicId === t.id).length
-      ));
+      function renderLogs() {
+        const q = logSearch.value.trim().toLowerCase();
+        const tf = logTypeFilter.value;
+        const filtered = [...allLogs].reverse().filter(l => {
+          const mQ = !q || (l.actor || '').toLowerCase().includes(q) || (l.action || '').toLowerCase().includes(q);
+          const mT = tf === 'all' || String(l.type || 'system') === tf;
+          return mQ && mT;
+        });
 
-      document.getElementById('topic-content-chart').innerHTML = topics.map(t => {
-        const lCount = lessons.filter(l => l.topicId === t.id).length;
-        const sCount = sims.filter(s => s.topicId === t.id).length;
-        const total = lCount + sCount;
-        const pct = Math.round((total / maxItems) * 100);
-        return `
-          <div class="bar-row">
-            <span>${t.icon} <strong>${escapeHtml(t.name)}</strong></span>
-            <div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${t.color};"></div></div>
-            <span class="mono text-xs" style="text-align:right;">${lCount}b / ${sCount}s</span>
-          </div>
-        `;
-      }).join('');
+        logsCountLabel.textContent = `${filtered.length} / ${allLogs.length} bản ghi`;
 
-      const roles = [
-        { label: 'Sinh viên', count: users.filter(u => u.role === 'student').length, color: '#3b82f6' },
-        { label: 'Giảng viên', count: users.filter(u => u.role === 'teacher').length, color: '#10b981' },
-        { label: 'Quản trị viên', count: users.filter(u => u.role === 'admin').length, color: '#a855f7' }
-      ];
-      document.getElementById('role-dist-chart').innerHTML = roles.map(r => {
-        const pct = Math.round((r.count / Math.max(1, users.length)) * 100);
-        return `
-          <div class="bar-row">
-            <span>${r.label}</span>
-            <div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${r.color};"></div></div>
-            <span class="mono" style="text-align:right;">${r.count}</span>
-          </div>
-        `;
-      }).join('');
+        if (!filtered.length) {
+          logsTbody.innerHTML = `
+            <tr><td colspan="4">
+              <div class="state-box">
+                <span>${q || tf !== 'all' ? 'Không có nhật ký phù hợp bộ lọc.' : 'Chưa có nhật ký hoạt động nào.'}</span>
+              </div>
+            </td></tr>
+          `;
+          return;
+        }
 
-      document.getElementById('db-mode-info').textContent =
-        `Nguồn dữ liệu hiện tại: ${api.getMode() === 'json-server' ? 'JSON Server API (http://localhost:3001)' : 'LocalStorage (tự động nạp từ db.json)'}`;
+        logsTbody.innerHTML = filtered.slice(0, 20).map(l => `
+          <tr>
+            <td><strong>${escapeHtml(l.actor)}</strong></td>
+            <td>${escapeHtml(l.action)}</td>
+            <td><span class="badge badge-blue">${escapeHtml(l.type || 'system')}</span></td>
+            <td>${formatDate(l.createdAt)}</td>
+          </tr>
+        `).join('');
+      }
 
-      const tbody = document.getElementById('logs-tbody');
-      tbody.innerHTML = [...logs].reverse().slice(0, 12).map(l => `
-        <tr>
-          <td><strong>${escapeHtml(l.actor)}</strong></td>
-          <td>${escapeHtml(l.action)}</td>
-          <td><span class="badge badge-blue">${escapeHtml(l.type || 'system')}</span></td>
-          <td>${formatDate(l.createdAt)}</td>
-        </tr>
-      `).join('');
+      async function loadDashboard() {
+        errorBanner.hidden = true;
+        kpisEl.innerHTML = `<div class="card kpi-card" style="grid-column:1 / -1;"><div class="state-box state-loading"><span class="spinner-inline"></span>Đang tải số liệu tổng quan...</div></div>`;
+        logsTbody.innerHTML = `<tr><td colspan="4"><div class="state-box state-loading"><span class="spinner-inline"></span>Đang tải nhật ký hoạt động...</div></td></tr>`;
 
-      document.getElementById('btn-reset-db').addEventListener('click', async () => {
-        if (!confirm('Khôi phục toàn bộ dữ liệu mẫu về trạng thái ban đầu từ db.json?')) return;
-        await api.resetDatabase();
-        showToast('Đã khôi phục dữ liệu mẫu thành công!', 'success');
-        setTimeout(() => window.location.reload(), 500);
+        try {
+          const [users, topics, courses, lessons, sims, submissions, logs] = await Promise.all([
+            api.getAll('users'),
+            api.getAll('topics'),
+            api.getAll('courses'),
+            api.getAll('lessons'),
+            api.getAll('simulations'),
+            api.getAll('submissions'),
+            api.getAll('activityLogs')
+          ]);
+
+          allLogs = logs;
+
+          const activeUsers = users.filter(u => u.status === 'active').length;
+          const pendingUsers = users.filter(u => u.status === 'pending').length;
+          const activeTopics = topics.filter(t => t.status === 'active').length;
+          const activeSims = sims.filter(s => s.status === 'active' || s.status === 'published').length;
+          const totalRuns = sims.reduce((sum, s) => sum + Number(s.runsCount || 0), 0);
+          const gradedSubs = submissions.filter(s => s.status === 'graded').length;
+          const pendingSubs = submissions.length - gradedSubs;
+
+          kpisEl.innerHTML = `
+            <div class="card kpi-card"><span class="kpi-label">Tổng người dùng</span><span class="kpi-value" style="color:var(--primary);">${users.length}</span><span class="text-xs text-muted">${activeUsers} hoạt động · ${pendingUsers} chờ duyệt</span></div>
+            <div class="card kpi-card"><span class="kpi-label">Khóa học & Bài giảng</span><span class="kpi-value">${courses.length} / ${lessons.length}</span><span class="text-xs text-muted">${activeTopics} chuyên đề hiển thị</span></div>
+            <div class="card kpi-card"><span class="kpi-label">Thí nghiệm ảo 3D</span><span class="kpi-value" style="color:var(--color-optics);">${activeSims} / ${sims.length}</span><span class="text-xs text-muted">${totalRuns} tổng lượt chạy</span></div>
+            <div class="card kpi-card"><span class="kpi-label">Lượt nộp bài kiểm tra</span><span class="kpi-value" style="color:var(--success);">${submissions.length}</span><span class="text-xs text-muted">${gradedSubs} đã chấm · ${pendingSubs} chờ chấm</span></div>
+          `;
+
+          if (!topics.length) {
+            topicChartEl.innerHTML = `<div class="state-box">Chưa có dữ liệu chuyên đề.</div>`;
+          } else {
+            const maxItems = Math.max(1, ...topics.map(t =>
+              lessons.filter(l => l.topicId === t.id).length + sims.filter(s => s.topicId === t.id).length
+            ));
+            topicChartEl.innerHTML = topics.map(t => {
+              const lCount = lessons.filter(l => l.topicId === t.id).length;
+              const sCount = sims.filter(s => s.topicId === t.id).length;
+              const total = lCount + sCount;
+              const pct = Math.round((total / maxItems) * 100);
+              return `
+                <div class="bar-row">
+                  <span>${escapeHtml(t.icon)} <strong>${escapeHtml(t.name)}</strong></span>
+                  <div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${escapeHtml(t.color)};"></div></div>
+                  <span class="mono text-xs" style="text-align:right;">${lCount}b / ${sCount}s</span>
+                </div>
+              `;
+            }).join('');
+          }
+
+          const roles = [
+            { label: 'Sinh viên', count: users.filter(u => u.role === 'student').length, color: '#3b82f6' },
+            { label: 'Giảng viên', count: users.filter(u => u.role === 'teacher').length, color: '#10b981' },
+            { label: 'Quản trị viên', count: users.filter(u => u.role === 'admin').length, color: '#a855f7' }
+          ];
+          roleChartEl.innerHTML = roles.map(r => {
+            const pct = Math.round((r.count / Math.max(1, users.length)) * 100);
+            return `
+              <div class="bar-row">
+                <span>${r.label}</span>
+                <div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${r.color};"></div></div>
+                <span class="mono" style="text-align:right;">${r.count}</span>
+              </div>
+            `;
+          }).join('');
+
+          dbModeEl.textContent =
+            `Nguồn dữ liệu hiện tại: ${api.getMode() === 'json-server' ? 'JSON Server API (http://localhost:3001)' : 'LocalStorage (tự động nạp từ db.json)'}`;
+
+          renderLogs();
+        } catch (err) {
+          console.error('[admin-dashboard]', err);
+          errorBanner.hidden = false;
+          errorBanner.innerHTML = `
+            <div class="state-box state-error mb-4">
+              <span>⛔ Không thể tải dữ liệu bảng điều khiển. Vui lòng thử lại.</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-retry-dashboard">↻ Thử lại</button>
+            </div>
+          `;
+          kpisEl.innerHTML = '';
+          logsTbody.innerHTML = '';
+          document.getElementById('btn-retry-dashboard')?.addEventListener('click', loadDashboard);
+        }
+      }
+
+      populateConfigForm(getSystemConfig());
+
+      configForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { valid, data } = validateForm(configForm, {
+          siteName: [rules.required('Vui lòng nhập tên hệ thống.'), rules.minLength(2)],
+          passScore: [rules.required('Vui lòng nhập ngưỡng điểm đạt.'), rules.numberRange(1, 10, 'Điểm đạt phải từ 1 đến 10.')]
+        });
+        if (!valid) return;
+
+        const originalText = saveCfgBtn.textContent;
+        saveCfgBtn.disabled = true;
+        saveCfgBtn.textContent = 'Đang lưu...';
+        try {
+          const next = saveSystemConfig({
+            siteName: data.siteName,
+            passScore: Number(data.passScore),
+            requireApprovalForTeachers: Boolean(data.requireApprovalForTeachers),
+            requireApprovalForAll: Boolean(data.requireApprovalForAll),
+            maintenanceMode: Boolean(data.maintenanceMode)
+          });
+          await api.logActivity(
+            adminUser?.name || 'Admin',
+            `Cập nhật cấu hình hệ thống (điểm đạt: ${next.passScore}, bảo trì: ${next.maintenanceMode ? 'Bật' : 'Tắt'})`,
+            'system'
+          );
+          showToast('Đã lưu cấu hình hệ thống! Tải lại banner trạng thái...', 'success');
+          setTimeout(() => window.location.reload(), 450);
+        } catch (err) {
+          console.error('[admin-dashboard config]', err);
+          showToast('Lưu cấu hình thất bại. Vui lòng thử lại.', 'error');
+        } finally {
+          saveCfgBtn.disabled = false;
+          saveCfgBtn.textContent = originalText;
+        }
       });
+
+      document.getElementById('btn-reset-config').addEventListener('click', () => {
+        populateConfigForm(DEFAULT_SYSTEM_CONFIG);
+        showToast('Đã điền lại giá trị mặc định. Nhấn "Lưu cấu hình" để áp dụng.', 'info');
+      });
+
+      resetDbBtn.addEventListener('click', async () => {
+        if (!confirm('Khôi phục toàn bộ dữ liệu mẫu về trạng thái ban đầu từ db.json?')) return;
+        const originalText = resetDbBtn.textContent;
+        resetDbBtn.disabled = true;
+        resetDbBtn.textContent = 'Đang khôi phục...';
+        try {
+          await api.resetDatabase();
+          showToast('Đã khôi phục dữ liệu mẫu thành công!', 'success');
+          setTimeout(() => window.location.reload(), 500);
+        } catch (err) {
+          console.error('[admin-dashboard reset]', err);
+          showToast('Khôi phục dữ liệu thất bại.', 'error');
+          resetDbBtn.disabled = false;
+          resetDbBtn.textContent = originalText;
+        }
+      });
+
+      logSearch.addEventListener('input', renderLogs);
+      logTypeFilter.addEventListener('change', renderLogs);
+
+      await loadDashboard();
     }
   </script>
 </body>

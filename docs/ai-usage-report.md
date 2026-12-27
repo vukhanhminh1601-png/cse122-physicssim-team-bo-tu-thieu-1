@@ -55,6 +55,9 @@ Tài liệu này khai báo minh bạch toàn bộ quá trình nhóm **PhysicsSim
 | **KaTeX chặn `DOMContentLoaded` trên `simulation.html`** | Phát hiện khi kiểm thử trình duyệt cục bộ rằng `<link rel="stylesheet">` KaTeX ở `<head>` chặn tải trang khi CDN chậm/offline → chuyển sang hàm `loadKatexAsync()` nạp bất đồng bộ không chặn render. |
 | **Nhãn trục `v_y (m/s)` chạm tiêu đề đồ thị (`sim-charts.js`)** | Phát hiện trực tiếp từ ảnh render Figma (`131:2`) và chỉnh tọa độ nhãn trong commit sửa tại chỗ `0499bdd`. |
 | **Đồng bộ số liệu tài liệu `5 chương / 25` → `6 chương / 30`** | Rà soát và đồng bộ lại toàn bộ `practice.html`, `simulation.html`, `README.md`, `docs/project-proposal.md`, `docs/screen-list.md`, `docs/ai-usage-report.md` và cập nhật tên thật 3 thành viên. |
+| **SV3 — Lỗi ghi đè `order` khi sửa chủ đề (`admin-topics.html`)** | Phát hiện khi bấm **Sửa** một chuyên đề cũ, hàm submit ghi đè `order: topics.length + 1` làm nhảy thứ tự chương. Đã sửa giữ nguyên `order` gốc, bổ sung sắp xếp `↑`/`↓`, tìm kiếm/lọc và panel xem danh sách bài giảng thuộc chương. |
+| **SV3 — Thiếu luồng duyệt tài khoản & tự khóa Admin (`admin-users.html`, `register.html`, `login.html`)** | Bổ sung trạng thái `pending` (Chờ duyệt) / `rejected` (Bị từ chối), nút **Duyệt / Từ chối / Duyệt lại**, kiểm tra trùng email, chặn Admin tự khóa chính mình và đồng bộ thông báo rõ ràng khi đăng ký/đăng nhập. |
+| **SV3 — Thiếu cấu hình hệ thống (`U`) & trạng thái Loading/Empty/Error/Disabled** | Bổ sung thẻ **Cấu hình hệ thống** trên `admin-dashboard.html` (tên hệ thống, ngưỡng điểm đạt, yêu cầu duyệt tài khoản, chế độ bảo trì), tách KPI thí nghiệm `published`/hoạt động, bộ lọc nhật ký, badge số thông báo chưa đọc trên Navbar (`main.js`), trạng thái Loading/Empty/Error/Disabled trên các trang Quản trị/Auth/Settings và sửa comment cũ `4`/`5` → `6` chuyên đề (`main.js`, `step-visualizer.js`). |
 
 ---
 

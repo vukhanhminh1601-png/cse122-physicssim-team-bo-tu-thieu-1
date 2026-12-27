@@ -15,7 +15,7 @@
       <div>
         <span class="eyebrow">Quản trị tài khoản</span>
         <h1 class="page-title">Quản lý Người dùng & Phân quyền</h1>
-        <p class="page-desc">Thêm mới, chỉnh sửa vai trò (Sinh viên / Giảng viên / Quản trị) và khóa hoặc mở khóa tài khoản.</p>
+        <p class="page-desc">Duyệt hoặc từ chối đăng ký mới, chỉnh sửa vai trò (Sinh viên / Giảng viên / Quản trị) và khóa hoặc mở khóa tài khoản.</p>
       </div>
       <button class="btn btn-primary" id="btn-add-user">+ Thêm người dùng</button>
     </div>
@@ -23,18 +23,22 @@
 
   <main class="container" style="padding-bottom:48px;">
     <section class="card">
+      <div class="kpi-mini-strip" id="users-summary-strip" aria-live="polite"></div>
+
       <div class="filter-bar">
-        <input type="search" id="user-search" class="form-control" placeholder="Tìm theo họ tên, email, lớp..." style="flex:1; min-width:220px;" />
-        <select id="user-role-filter" class="form-select">
+        <input type="search" id="user-search" class="form-control" placeholder="Tìm theo họ tên, email, lớp..." style="flex:1; min-width:220px;" aria-label="Tìm kiếm người dùng" />
+        <select id="user-role-filter" class="form-select" aria-label="Lọc theo vai trò">
           <option value="all">Tất cả vai trò</option>
           <option value="student">Sinh viên</option>
           <option value="teacher">Giảng viên</option>
           <option value="admin">Quản trị viên</option>
         </select>
-        <select id="user-status-filter" class="form-select">
+        <select id="user-status-filter" class="form-select" aria-label="Lọc theo trạng thái">
           <option value="all">Mọi trạng thái</option>
           <option value="active">Hoạt động</option>
+          <option value="pending">Chờ duyệt</option>
           <option value="locked">Đã khóa</option>
+          <option value="rejected">Bị từ chối</option>
         </select>
       </div>
 
@@ -89,7 +93,9 @@
               <label class="form-label">Trạng thái</label>
               <select class="form-select" name="status" id="u-status">
                 <option value="active">Hoạt động</option>
+                <option value="pending">Chờ duyệt</option>
                 <option value="locked">Tạm khóa</option>
+                <option value="rejected">Bị từ chối</option>
               </select>
             </div>
           </div>
@@ -101,7 +107,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" id="btn-cancel-modal">Hủy</button>
-          <button type="submit" class="btn btn-primary">💾 Lưu người dùng</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-user">💾 Lưu người dùng</button>
         </div>
       </form>
     </div>
@@ -112,23 +118,98 @@
   <script type="module">
     import { initApp, getCurrentUser, ROLE_LABELS, escapeHtml, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
-    import { validateForm, rules } from '../js/validation.js';
+    import { validateForm, rules, showFieldError } from '../js/validation.js';
 
     const ok = await initApp({ allowedRoles: ['admin'] });
     if (ok) {
       const adminUser = getCurrentUser();
       const tbody = document.getElementById('users-tbody');
+      const summaryStrip = document.getElementById('users-summary-strip');
       const searchEl = document.getElementById('user-search');
       const roleFilter = document.getElementById('user-role-filter');
       const statusFilter = document.getElementById('user-status-filter');
       const modal = document.getElementById('user-modal');
       const form = document.getElementById('user-form');
+      const saveBtn = document.getElementById('btn-save-user');
 
       let users = [];
 
+      const STATUS_META = {
+        active: { label: 'Hoạt động', cls: 'badge-green' },
+        pending: { label: 'Chờ duyệt', cls: 'badge-yellow' },
+        locked: { label: 'Đã khóa', cls: 'badge-red' },
+        rejected: { label: 'Bị từ chối', cls: 'badge-gray' }
+      };
+
+      function renderSummary() {
+        const countBy = (st) => users.filter(u => u.status === st).length;
+        summaryStrip.innerHTML = `
+          <span class="kpi-mini-pill">Tổng: <strong>${users.length}</strong></span>
+          <span class="kpi-mini-pill"><span class="badge badge-green">Hoạt động</span> <strong>${countBy('active')}</strong></span>
+          <span class="kpi-mini-pill"><span class="badge badge-yellow">Chờ duyệt</span> <strong>${countBy('pending')}</strong></span>
+          <span class="kpi-mini-pill"><span class="badge badge-red">Đã khóa</span> <strong>${countBy('locked')}</strong></span>
+          <span class="kpi-mini-pill"><span class="badge badge-gray">Bị từ chối</span> <strong>${countBy('rejected')}</strong></span>
+        `;
+      }
+
       async function loadUsers() {
-        users = await api.getAll('users');
-        renderTable();
+        tbody.innerHTML = `<tr><td colspan="6"><div class="state-box state-loading"><span class="spinner-inline"></span>Đang tải danh sách người dùng...</div></td></tr>`;
+        try {
+          users = await api.getAll('users');
+          renderSummary();
+          renderTable();
+        } catch (err) {
+          console.error('[admin-users]', err);
+          tbody.innerHTML = `
+            <tr><td colspan="6">
+              <div class="state-box state-error">
+                <span>⛔ Không thể tải danh sách người dùng. Vui lòng kiểm tra kết nối API.</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-retry-users">↻ Thử lại</button>
+              </div>
+            </td></tr>
+          `;
+          document.getElementById('btn-retry-users')?.addEventListener('click', loadUsers);
+        }
+      }
+
+      async function changeUserStatus(target, nextStatus, verbLabel, toastType = 'info') {
+        if (target.id === adminUser?.id && nextStatus !== 'active') {
+          showToast('Không thể tự khóa hoặc từ chối tài khoản đang đăng nhập.', 'warning');
+          return;
+        }
+        try {
+          await api.update('users', target.id, { status: nextStatus });
+          await api.logActivity(adminUser?.name || 'Admin', `${verbLabel} tài khoản ${target.email}`, 'user');
+          showToast(`Đã ${verbLabel.toLowerCase()} tài khoản ${target.email}.`, toastType);
+          await loadUsers();
+        } catch (err) {
+          console.error('[admin-users status]', err);
+          showToast('Cập nhật trạng thái thất bại. Vui lòng thử lại.', 'error');
+        }
+      }
+
+      function renderActionButtons(u) {
+        const isSelf = String(u.id) === String(adminUser?.id);
+        const editBtn = `<button class="btn btn-secondary btn-sm" data-edit="${escapeHtml(u.id)}">Sửa</button>`;
+        if (u.status === 'pending') {
+          return `
+            <button class="btn btn-success btn-sm" data-status-to="active" data-uid="${escapeHtml(u.id)}" data-verb="Duyệt">Duyệt</button>
+            <button class="btn btn-danger btn-sm" data-status-to="rejected" data-uid="${escapeHtml(u.id)}" data-verb="Từ chối">Từ chối</button>
+            ${editBtn}
+          `;
+        }
+        if (u.status === 'rejected') {
+          return `
+            <button class="btn btn-success btn-sm" data-status-to="active" data-uid="${escapeHtml(u.id)}" data-verb="Duyệt lại">Duyệt lại</button>
+            ${editBtn}
+          `;
+        }
+        const next = u.status === 'active' ? 'locked' : 'active';
+        const lockLabel = u.status === 'active' ? 'Khóa' : 'Mở khóa';
+        return `
+          ${editBtn}
+          <button class="btn btn-danger btn-sm" data-lock="${escapeHtml(u.id)}" ${isSelf ? 'disabled title="Không thể tự khóa tài khoản đang đăng nhập"' : ''}>${lockLabel}</button>
+        `;
       }
 
       function renderTable() {
@@ -137,54 +218,87 @@
         const sf = statusFilter.value;
 
         const filtered = users.filter(u => {
-          const mQ = !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || (u.department || '').toLowerCase().includes(q);
+          const mQ = !q || (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q) || (u.department || '').toLowerCase().includes(q);
           const mR = rf === 'all' || u.role === rf;
           const mS = sf === 'all' || u.status === sf;
           return mQ && mR && mS;
         });
 
         if (!filtered.length) {
-          tbody.innerHTML = `<tr><td colspan="6" class="text-muted" style="text-align:center;">Không tìm thấy người dùng phù hợp.</td></tr>`;
+          const hasFilter = q || rf !== 'all' || sf !== 'all';
+          tbody.innerHTML = `
+            <tr><td colspan="6">
+              <div class="state-box">
+                <span>${hasFilter ? 'Không tìm thấy người dùng phù hợp với bộ lọc hiện tại.' : 'Chưa có tài khoản nào trong hệ thống.'}</span>
+                ${hasFilter ? '<button type="button" class="btn btn-secondary btn-sm" id="btn-clear-user-filters">Xóa bộ lọc</button>' : ''}
+              </div>
+            </td></tr>
+          `;
+          document.getElementById('btn-clear-user-filters')?.addEventListener('click', () => {
+            searchEl.value = '';
+            roleFilter.value = 'all';
+            statusFilter.value = 'all';
+            renderTable();
+          });
           return;
         }
 
         const roleCls = { admin: 'badge-purple', teacher: 'badge-blue', student: 'badge-green' };
 
-        tbody.innerHTML = filtered.map(u => `
-          <tr>
-            <td><strong>${escapeHtml(u.name)}</strong></td>
-            <td class="mono text-xs">${escapeHtml(u.email)}</td>
-            <td>${escapeHtml(u.department || '—')}</td>
-            <td><span class="badge ${roleCls[u.role] || 'badge-gray'}">${ROLE_LABELS[u.role] || u.role}</span></td>
-            <td><span class="badge ${u.status === 'active' ? 'badge-green' : 'badge-red'}">${u.status === 'active' ? 'Hoạt động' : 'Đã khóa'}</span></td>
-            <td>
-              <div class="flex gap-2">
-                <button class="btn btn-secondary btn-sm" data-edit="${u.id}">Sửa</button>
-                <button class="btn btn-danger btn-sm" data-lock="${u.id}">${u.status === 'active' ? 'Khóa' : 'Mở khóa'}</button>
-              </div>
-            </td>
-          </tr>
-        `).join('');
+        tbody.innerHTML = filtered.map(u => {
+          const st = STATUS_META[u.status] || { label: u.status, cls: 'badge-gray' };
+          const isSelf = String(u.id) === String(adminUser?.id);
+          return `
+            <tr>
+              <td>
+                <strong>${escapeHtml(u.name)}</strong>
+                ${isSelf ? '<span class="badge badge-purple" style="margin-left:6px;">Bạn</span>' : ''}
+              </td>
+              <td class="mono text-xs">${escapeHtml(u.email)}</td>
+              <td>${escapeHtml(u.department || '—')}</td>
+              <td><span class="badge ${roleCls[u.role] || 'badge-gray'}">${ROLE_LABELS[u.role] || escapeHtml(u.role)}</span></td>
+              <td><span class="badge ${st.cls}">${st.label}</span></td>
+              <td>
+                <div class="flex gap-2 flex-wrap">
+                  ${renderActionButtons(u)}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
 
         tbody.querySelectorAll('[data-edit]').forEach(btn => {
-          btn.addEventListener('click', () => openModal(users.find(x => x.id === btn.dataset.edit)));
+          btn.addEventListener('click', () => openModal(users.find(x => String(x.id) === btn.dataset.edit)));
+        });
+
+        tbody.querySelectorAll('[data-status-to]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const target = users.find(x => String(x.id) === btn.dataset.uid);
+            if (!target) return;
+            btn.disabled = true;
+            await changeUserStatus(target, btn.dataset.statusTo, btn.dataset.verb, btn.dataset.statusTo === 'active' ? 'success' : 'warning');
+          });
         });
 
         tbody.querySelectorAll('[data-lock]').forEach(btn => {
           btn.addEventListener('click', async () => {
-            const target = users.find(x => x.id === btn.dataset.lock);
+            const target = users.find(x => String(x.id) === btn.dataset.lock);
             if (!target) return;
+            if (String(target.id) === String(adminUser?.id)) {
+              showToast('Không thể tự khóa tài khoản đang đăng nhập.', 'warning');
+              return;
+            }
             const next = target.status === 'active' ? 'locked' : 'active';
-            await api.update('users', target.id, { status: next });
-            await api.logActivity(adminUser?.name || 'Admin', `${next === 'locked' ? 'Khóa' : 'Mở khóa'} tài khoản ${target.email}`, 'user');
-            showToast(next === 'locked' ? `Đã khóa tài khoản ${target.email}` : `Đã mở khóa ${target.email}`, 'info');
-            await loadUsers();
+            btn.disabled = true;
+            await changeUserStatus(target, next, next === 'locked' ? 'Khóa' : 'Mở khóa', 'info');
           });
         });
       }
 
       function openModal(user = null) {
         form.reset();
+        form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
         document.getElementById('modal-user-title').textContent = user ? `Chỉnh sửa: ${user.name}` : 'Thêm người dùng mới';
         document.getElementById('u-id').value = user?.id || '';
         document.getElementById('u-name').value = user?.name || '';
@@ -208,31 +322,56 @@
         });
         if (!valid) return;
 
-        if (data.id) {
-          await api.update('users', data.id, {
-            name: data.name,
-            email: data.email,
-            role: data.role,
-            status: data.status,
-            department: data.department
-          });
-          showToast('Đã cập nhật thông tin người dùng!', 'success');
-        } else {
-          await api.create('users', {
-            name: data.name,
-            email: data.email,
-            password: '123456',
-            role: data.role,
-            status: data.status,
-            department: data.department,
-            bio: 'Tài khoản do Quản trị viên khởi tạo.'
-          });
-          await api.logActivity(adminUser?.name || 'Admin', `Thêm người dùng mới ${data.email}`, 'user');
-          showToast('Đã thêm người dùng mới (mật khẩu mặc định: 123456)!', 'success');
+        const isDuplicate = users.some(
+          u => (u.email || '').toLowerCase() === data.email.toLowerCase() && String(u.id) !== String(data.id)
+        );
+        if (isDuplicate) {
+          showFieldError(document.getElementById('u-email'), 'Email này đã tồn tại trong hệ thống.');
+          showToast('Email đã được sử dụng bởi tài khoản khác.', 'error');
+          return;
         }
 
-        closeModal();
-        await loadUsers();
+        if (data.id && String(data.id) === String(adminUser?.id) && data.status !== 'active') {
+          showToast('Không thể chuyển tài khoản đang đăng nhập sang trạng thái không hoạt động.', 'warning');
+          return;
+        }
+
+        const originalText = saveBtn.textContent;
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Đang lưu...';
+        try {
+          if (data.id) {
+            await api.update('users', data.id, {
+              name: data.name,
+              email: data.email,
+              role: data.role,
+              status: data.status,
+              department: data.department
+            });
+            await api.logActivity(adminUser?.name || 'Admin', `Cập nhật tài khoản ${data.email} (${ROLE_LABELS[data.role] || data.role}, ${STATUS_META[data.status]?.label || data.status})`, 'user');
+            showToast('Đã cập nhật thông tin người dùng!', 'success');
+          } else {
+            await api.create('users', {
+              name: data.name,
+              email: data.email,
+              password: '123456',
+              role: data.role,
+              status: data.status,
+              department: data.department,
+              bio: 'Tài khoản do Quản trị viên khởi tạo.'
+            });
+            await api.logActivity(adminUser?.name || 'Admin', `Thêm người dùng mới ${data.email}`, 'user');
+            showToast('Đã thêm người dùng mới (mật khẩu mặc định: 123456)!', 'success');
+          }
+          closeModal();
+          await loadUsers();
+        } catch (err) {
+          console.error('[admin-users save]', err);
+          showToast('Không thể lưu thông tin người dùng. Vui lòng thử lại.', 'error');
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = originalText;
+        }
       });
 
       document.getElementById('btn-add-user').addEventListener('click', () => openModal(null));

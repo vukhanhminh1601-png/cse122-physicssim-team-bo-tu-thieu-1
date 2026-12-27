@@ -14,31 +14,55 @@
     <div class="container page-header-row">
       <div>
         <span class="eyebrow">Cấu trúc học liệu</span>
-        <h1 class="page-title">Quản lý Chủ đề Vật lý</h1>
-        <p class="page-desc">Tổ chức danh mục chuyên đề (Cơ – Nhiệt – Điện – Quang và chuyên đề mở rộng), màu sắc và trạng thái hiển thị.</p>
+        <h1 class="page-title">Quản lý Chương & Chủ đề Vật lý</h1>
+        <p class="page-desc">Tổ chức 6 chuyên đề (Cơ – Nhiệt – Điện – Từ – Quang – Sóng), sắp xếp thứ tự chương trình, kiểm tra bài giảng thuộc chương và trạng thái hiển thị.</p>
       </div>
       <button class="btn btn-primary" id="btn-new-topic">+ Thêm chủ đề mới</button>
     </div>
   </section>
 
   <main class="container" style="padding-bottom:48px;">
-    <div class="grid-2" style="grid-template-columns: 1.3fr 1fr; align-items:start;">
-      <section class="card">
-        <h3 class="mb-3">🏷️ Danh mục chuyên đề</h3>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Chủ đề</th>
-                <th>Màu đại diện</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody id="topics-tbody"></tbody>
-          </table>
-        </div>
-      </section>
+    <div class="grid-2" style="grid-template-columns: 1.4fr 1fr; align-items:start;">
+      <div style="display:flex; flex-direction:column; gap:20px;">
+        <section class="card">
+          <div class="flex-between flex-wrap mb-3">
+            <h3>🏷️ Danh mục chuyên đề</h3>
+            <span class="text-xs text-muted" id="topics-count-label"></span>
+          </div>
+
+          <div class="filter-bar">
+            <input type="search" id="topic-search" class="form-control" placeholder="Tìm theo tên hoặc mô tả chương..." style="flex:1; min-width:180px;" aria-label="Tìm kiếm chuyên đề" />
+            <select id="topic-status-filter" class="form-select" aria-label="Lọc theo trạng thái">
+              <option value="all">Mọi trạng thái</option>
+              <option value="active">Đang hiển thị</option>
+              <option value="archived">Lưu trữ</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Thứ tự</th>
+                  <th>Chủ đề</th>
+                  <th>Màu</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="topics-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card" id="topic-lessons-panel" hidden>
+          <div class="flex-between mb-3">
+            <h3 id="topic-lessons-title">📚 Bài giảng thuộc chuyên đề</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-close-lessons-panel">Đóng ✕</button>
+          </div>
+          <div id="topic-lessons-body"></div>
+        </section>
+      </div>
 
       <section class="card">
         <h3 class="mb-3" id="topic-form-title">➕ Thêm chủ đề mới</h3>
@@ -79,7 +103,7 @@
           </div>
 
           <div class="flex gap-2">
-            <button type="submit" class="btn btn-primary">💾 Lưu chủ đề</button>
+            <button type="submit" class="btn btn-primary" id="btn-save-topic">💾 Lưu chủ đề</button>
             <button type="button" class="btn btn-secondary" id="btn-clear-topic">Làm mới</button>
           </div>
         </form>
@@ -92,44 +116,221 @@
   <script type="module">
     import { initApp, getCurrentUser, escapeHtml, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
-    import { validateForm, rules } from '../js/validation.js';
+    import { validateForm, rules, showFieldError } from '../js/validation.js';
 
     const ok = await initApp({ allowedRoles: ['admin'] });
     if (ok) {
       const adminUser = getCurrentUser();
       const tbody = document.getElementById('topics-tbody');
+      const countLabel = document.getElementById('topics-count-label');
+      const searchEl = document.getElementById('topic-search');
+      const statusFilter = document.getElementById('topic-status-filter');
       const form = document.getElementById('topic-form');
+      const saveBtn = document.getElementById('btn-save-topic');
       const heading = document.getElementById('topic-form-title');
+      const lessonsPanel = document.getElementById('topic-lessons-panel');
+      const lessonsTitle = document.getElementById('topic-lessons-title');
+      const lessonsBody = document.getElementById('topic-lessons-body');
+
       let topics = [];
+      let lessons = [];
+      let sims = [];
+      let selectedTopicId = null;
+
+      function sortByOrder(list) {
+        return [...list].sort((a, b) => Number(a.order ?? 999) - Number(b.order ?? 999));
+      }
 
       async function loadTopics() {
-        topics = await api.getAll('topics');
-        tbody.innerHTML = topics.map(t => `
-          <tr>
-            <td>
-              <strong>${escapeHtml(t.icon)} ${escapeHtml(t.name)}</strong>
-              <div class="text-xs text-muted">${escapeHtml(t.description || '')}</div>
-            </td>
-            <td>
-              <span class="flex" style="align-items:center; gap:8px;">
-                <span style="width:16px; height:16px; border-radius:4px; background:${escapeHtml(t.color)}; display:inline-block;"></span>
-                <span class="mono text-xs">${escapeHtml(t.color)}</span>
-              </span>
-            </td>
-            <td><span class="badge ${t.status === 'active' ? 'badge-green' : 'badge-gray'}">${t.status === 'active' ? 'Hiển thị' : 'Lưu trữ'}</span></td>
-            <td>
-              <div class="flex gap-2">
-                <button class="btn btn-secondary btn-sm" data-edit="${t.id}">Sửa</button>
-                <button class="btn btn-danger btn-sm" data-archive="${t.id}">${t.status === 'active' ? 'Lưu trữ' : 'Kích hoạt'}</button>
+        tbody.innerHTML = `<tr><td colspan="5"><div class="state-box state-loading"><span class="spinner-inline"></span>Đang tải danh mục chuyên đề...</div></td></tr>`;
+        try {
+          const [tList, lList, sList] = await Promise.all([
+            api.getAll('topics'),
+            api.getAll('lessons'),
+            api.getAll('simulations')
+          ]);
+          topics = sortByOrder(tList);
+          lessons = lList;
+          sims = sList;
+          renderTable();
+          if (selectedTopicId) {
+            const active = topics.find(x => String(x.id) === String(selectedTopicId));
+            if (active) renderTopicLessons(active);
+            else lessonsPanel.hidden = true;
+          }
+        } catch (err) {
+          console.error('[admin-topics]', err);
+          tbody.innerHTML = `
+            <tr><td colspan="5">
+              <div class="state-box state-error">
+                <span>⛔ Không thể tải danh sách chương/chủ đề. Vui lòng thử lại.</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-retry-topics">↻ Thử lại</button>
               </div>
-            </td>
-          </tr>
-        `).join('');
+            </td></tr>
+          `;
+          document.getElementById('btn-retry-topics')?.addEventListener('click', loadTopics);
+        }
+      }
+
+      function renderTopicLessons(topic) {
+        selectedTopicId = topic.id;
+        lessonsPanel.hidden = false;
+        lessonsTitle.textContent = `${topic.icon || '📚'} Bài giảng trong "${topic.name}"`;
+        const chapterLessons = lessons.filter(l => String(l.topicId) === String(topic.id));
+
+        if (!chapterLessons.length) {
+          lessonsBody.innerHTML = `
+            <div class="state-box">
+              <span>Chuyên đề này chưa có bài giảng nào.</span>
+              <a class="btn btn-secondary btn-sm" href="./lesson-editor.html">✍️ Mở trang Soạn bài giảng</a>
+            </div>
+          `;
+          return;
+        }
+
+        lessonsBody.innerHTML = `
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Tên bài giảng</th>
+                  <th>Trạng thái</th>
+                  <th>Liên kết</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${chapterLessons.map((l, idx) => `
+                  <tr>
+                    <td class="mono">${idx + 1}</td>
+                    <td><strong>${escapeHtml(l.title)}</strong></td>
+                    <td><span class="badge ${l.status === 'published' ? 'badge-green' : 'badge-yellow'}">${l.status === 'published' ? 'Đã xuất bản' : 'Bản nháp'}</span></td>
+                    <td>
+                      <div class="flex gap-2">
+                        <a class="btn btn-secondary btn-sm" href="./lesson-view.html?lesson=${encodeURIComponent(l.id)}">Xem</a>
+                        <a class="btn btn-ghost btn-sm" href="./lesson-editor.html">Sửa</a>
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      async function moveTopic(topicId, delta) {
+        const idx = topics.findIndex(t => String(t.id) === String(topicId));
+        const targetIdx = idx + delta;
+        if (idx === -1 || targetIdx < 0 || targetIdx >= topics.length) return;
+
+        const currentName = topics[idx].name;
+        const reordered = [...topics];
+        const [moved] = reordered.splice(idx, 1);
+        reordered.splice(targetIdx, 0, moved);
+
+        try {
+          for (let i = 0; i < reordered.length; i++) {
+            const desiredOrder = i + 1;
+            if (Number(reordered[i].order) !== desiredOrder) {
+              await api.update('topics', reordered[i].id, { order: desiredOrder });
+            }
+          }
+          await api.logActivity(adminUser?.name || 'Admin', `Sắp xếp lại thứ tự chuyên đề "${currentName}"`, 'topic');
+          showToast(`Đã cập nhật thứ tự chuyên đề "${currentName}".`, 'success');
+          await loadTopics();
+        } catch (err) {
+          console.error('[admin-topics reorder]', err);
+          showToast('Không thể đổi thứ tự chuyên đề. Vui lòng thử lại.', 'error');
+        }
+      }
+
+      function renderTable() {
+        const q = searchEl.value.trim().toLowerCase();
+        const sf = statusFilter.value;
+        const isFiltered = Boolean(q) || sf !== 'all';
+
+        const filtered = topics.filter(t => {
+          const mQ = !q || (t.name || '').toLowerCase().includes(q) || (t.description || '').toLowerCase().includes(q);
+          const mS = sf === 'all' || t.status === sf;
+          return mQ && mS;
+        });
+
+        countLabel.textContent = `${filtered.length} / ${topics.length} chuyên đề`;
+
+        if (!filtered.length) {
+          tbody.innerHTML = `
+            <tr><td colspan="5">
+              <div class="state-box">
+                <span>${isFiltered ? 'Không tìm thấy chuyên đề phù hợp.' : 'Chưa có chuyên đề nào.'}</span>
+                ${isFiltered ? '<button type="button" class="btn btn-secondary btn-sm" id="btn-clear-topic-filters">Xóa bộ lọc</button>' : ''}
+              </div>
+            </td></tr>
+          `;
+          document.getElementById('btn-clear-topic-filters')?.addEventListener('click', () => {
+            searchEl.value = '';
+            statusFilter.value = 'all';
+            renderTable();
+          });
+          return;
+        }
+
+        tbody.innerHTML = filtered.map((t, idx) => {
+          const lCount = lessons.filter(l => String(l.topicId) === String(t.id)).length;
+          const sCount = sims.filter(s => String(s.topicId) === String(t.id)).length;
+          const disableUp = isFiltered || idx === 0;
+          const disableDown = isFiltered || idx === filtered.length - 1;
+          return `
+            <tr>
+              <td>
+                <div class="order-btn-group">
+                  <span class="mono text-xs" style="min-width:16px; text-align:center;">${t.order ?? idx + 1}</span>
+                  <button type="button" class="btn btn-secondary btn-sm" data-move-up="${escapeHtml(t.id)}" ${disableUp ? 'disabled title="Không thể di chuyển thêm hoặc đang lọc"' : 'title="Di chuyển lên"'}>↑</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-move-down="${escapeHtml(t.id)}" ${disableDown ? 'disabled title="Không thể di chuyển thêm hoặc đang lọc"' : 'title="Di chuyển xuống"'}>↓</button>
+                </div>
+              </td>
+              <td>
+                <strong>${escapeHtml(t.icon)} ${escapeHtml(t.name)}</strong>
+                <div class="text-xs text-muted">${escapeHtml(t.description || '')}</div>
+                <div class="mt-2"><span class="badge badge-blue">${lCount} bài giảng · ${sCount} mô phỏng 3D</span></div>
+              </td>
+              <td>
+                <span class="flex" style="align-items:center; gap:6px;">
+                  <span style="width:14px; height:14px; border-radius:4px; background:${escapeHtml(t.color)}; display:inline-block;"></span>
+                  <span class="mono text-xs">${escapeHtml(t.color)}</span>
+                </span>
+              </td>
+              <td><span class="badge ${t.status === 'active' ? 'badge-green' : 'badge-gray'}">${t.status === 'active' ? 'Hiển thị' : 'Lưu trữ'}</span></td>
+              <td>
+                <div class="flex gap-2 flex-wrap">
+                  <button type="button" class="btn btn-ghost btn-sm" data-view-lessons="${escapeHtml(t.id)}">Bài giảng</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-edit="${escapeHtml(t.id)}">Sửa</button>
+                  <button type="button" class="btn btn-danger btn-sm" data-archive="${escapeHtml(t.id)}">${t.status === 'active' ? 'Lưu trữ' : 'Kích hoạt'}</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('[data-move-up]').forEach(btn => {
+          btn.addEventListener('click', () => moveTopic(btn.dataset.moveUp, -1));
+        });
+        tbody.querySelectorAll('[data-move-down]').forEach(btn => {
+          btn.addEventListener('click', () => moveTopic(btn.dataset.moveDown, 1));
+        });
+        tbody.querySelectorAll('[data-view-lessons]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = topics.find(x => String(x.id) === btn.dataset.viewLessons);
+            if (item) renderTopicLessons(item);
+          });
+        });
 
         tbody.querySelectorAll('[data-edit]').forEach(btn => {
           btn.addEventListener('click', () => {
-            const item = topics.find(x => x.id === btn.dataset.edit);
+            const item = topics.find(x => String(x.id) === btn.dataset.edit);
             if (!item) return;
+            form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+            form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
             heading.textContent = `✏️ Sửa chủ đề: ${item.name}`;
             document.getElementById('t-id').value = item.id;
             document.getElementById('t-name').value = item.name;
@@ -142,18 +343,27 @@
 
         tbody.querySelectorAll('[data-archive]').forEach(btn => {
           btn.addEventListener('click', async () => {
-            const item = topics.find(x => x.id === btn.dataset.archive);
+            const item = topics.find(x => String(x.id) === btn.dataset.archive);
             if (!item) return;
             const next = item.status === 'active' ? 'archived' : 'active';
-            await api.update('topics', item.id, { status: next });
-            showToast(next === 'archived' ? 'Đã lưu trữ chủ đề.' : 'Đã kích hoạt lại chủ đề.', 'info');
-            await loadTopics();
+            btn.disabled = true;
+            try {
+              await api.update('topics', item.id, { status: next });
+              await api.logActivity(adminUser?.name || 'Admin', `${next === 'archived' ? 'Lưu trữ' : 'Kích hoạt lại'} chuyên đề "${item.name}"`, 'topic');
+              showToast(next === 'archived' ? 'Đã lưu trữ chủ đề.' : 'Đã kích hoạt lại chủ đề.', 'info');
+              await loadTopics();
+            } catch (err) {
+              console.error('[admin-topics archive]', err);
+              showToast('Không thể cập nhật trạng thái chủ đề.', 'error');
+            }
           });
         });
       }
 
       function clearForm() {
         form.reset();
+        form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
         document.getElementById('t-id').value = '';
         document.getElementById('t-color').value = '#06b6d4';
         heading.textContent = '➕ Thêm chủ đề mới';
@@ -168,6 +378,18 @@
         });
         if (!valid) return;
 
+        const isDuplicateName = topics.some(
+          t => (t.name || '').trim().toLowerCase() === data.name.trim().toLowerCase() && String(t.id) !== String(data.id)
+        );
+        if (isDuplicateName) {
+          showFieldError(document.getElementById('t-name'), 'Tên chuyên đề này đã tồn tại.');
+          showToast('Chuyên đề bị trùng tên.', 'error');
+          return;
+        }
+
+        const existing = data.id ? topics.find(t => String(t.id) === String(data.id)) : null;
+        const maxOrder = topics.reduce((m, t) => Math.max(m, Number(t.order || 0)), 0);
+
         const payload = {
           name: data.name,
           shortName: data.name.split(' ')[0],
@@ -176,24 +398,41 @@
           color: data.color,
           status: data.status,
           description: data.description,
-          order: topics.length + 1
+          order: existing ? Number(existing.order ?? 1) : maxOrder + 1
         };
 
-        if (data.id) {
-          await api.update('topics', data.id, payload);
-          showToast('Đã cập nhật chủ đề Vật lý!', 'success');
-        } else {
-          await api.create('topics', payload);
-          await api.logActivity(adminUser?.name || 'Admin', `Thêm chủ đề mới "${data.name}"`, 'topic');
-          showToast('Đã tạo chủ đề mới thành công!', 'success');
+        const originalText = saveBtn.textContent;
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Đang lưu...';
+        try {
+          if (data.id) {
+            await api.update('topics', data.id, payload);
+            await api.logActivity(adminUser?.name || 'Admin', `Cập nhật chủ đề "${data.name}"`, 'topic');
+            showToast('Đã cập nhật chủ đề Vật lý!', 'success');
+          } else {
+            await api.create('topics', payload);
+            await api.logActivity(adminUser?.name || 'Admin', `Thêm chủ đề mới "${data.name}"`, 'topic');
+            showToast('Đã tạo chủ đề mới thành công!', 'success');
+          }
+          clearForm();
+          await loadTopics();
+        } catch (err) {
+          console.error('[admin-topics save]', err);
+          showToast('Không thể lưu chủ đề. Vui lòng thử lại.', 'error');
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = originalText;
         }
-
-        clearForm();
-        await loadTopics();
       });
 
       document.getElementById('btn-new-topic').addEventListener('click', clearForm);
       document.getElementById('btn-clear-topic').addEventListener('click', clearForm);
+      document.getElementById('btn-close-lessons-panel').addEventListener('click', () => {
+        selectedTopicId = null;
+        lessonsPanel.hidden = true;
+      });
+      searchEl.addEventListener('input', renderTable);
+      statusFilter.addEventListener('change', renderTable);
 
       await loadTopics();
     }
