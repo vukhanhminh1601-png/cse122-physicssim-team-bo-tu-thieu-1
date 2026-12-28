@@ -17,6 +17,7 @@
         <h1 class="page-title">Cài đặt Hệ thống</h1>
         <p class="page-desc">Tùy chỉnh giao diện Sáng/Tối, kích cỡ chữ trợ năng và cấu hình kết nối Mock API (JSON Server / LocalStorage).</p>
       </div>
+      <a class="btn btn-secondary" id="admin-config-link" href="./admin-dashboard.html" hidden>⚙️ Cấu hình Quản trị</a>
     </div>
   </section>
 
@@ -66,15 +67,33 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, applyTheme, showToast } from '../js/main.js';
+    import { initApp, applyTheme, getTheme, getCurrentRole, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { validateForm, rules } from '../js/validation.js';
 
     await initApp();
 
-    document.querySelectorAll('[data-set-theme]').forEach(btn => {
+    if (getCurrentRole() === 'admin') {
+      const adminLink = document.getElementById('admin-config-link');
+      if (adminLink) adminLink.hidden = false;
+    }
+
+    const themeBtns = document.querySelectorAll('[data-set-theme]');
+    function syncThemeButtons() {
+      const active = getTheme();
+      themeBtns.forEach(btn => {
+        const isActive = btn.dataset.setTheme === active;
+        btn.classList.toggle('btn-primary', isActive);
+        btn.classList.toggle('btn-secondary', !isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
+      });
+    }
+    syncThemeButtons();
+
+    themeBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         applyTheme(btn.dataset.setTheme);
+        syncThemeButtons();
         showToast(`Đã chuyển sang giao diện ${btn.dataset.setTheme === 'dark' ? 'Tối' : 'Sáng'}.`, 'success');
       });
     });
@@ -100,17 +119,32 @@
     apiForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const { valid, data } = validateForm(apiForm, {
-        apiUrl: [rules.required('Vui lòng nhập URL.')]
+        apiUrl: [
+          rules.required('Vui lòng nhập URL.'),
+          (v) => /^https?:\/\/.+/i.test(String(v).trim()) ? null : 'URL phải bắt đầu bằng http:// hoặc https://'
+        ]
       });
       if (!valid) return;
       localStorage.setItem('physicssim_api_url', data.apiUrl);
       showToast('Đã lưu địa chỉ Mock API. Tải lại trang để áp dụng.', 'success');
     });
 
-    document.getElementById('btn-reset-local-db').addEventListener('click', async () => {
+    const resetBtn = document.getElementById('btn-reset-local-db');
+    resetBtn.addEventListener('click', async () => {
       if (!confirm('Khôi phục toàn bộ dữ liệu mẫu từ db.json về trạng thái ban đầu?')) return;
-      await api.resetDatabase();
-      showToast('Đã khôi phục dữ liệu mẫu db.json thành công!', 'success');
+      const originalText = resetBtn.textContent;
+      resetBtn.disabled = true;
+      resetBtn.textContent = 'Đang khôi phục...';
+      try {
+        await api.resetDatabase();
+        showToast('Đã khôi phục dữ liệu mẫu db.json thành công!', 'success');
+      } catch (err) {
+        console.error('[settings reset]', err);
+        showToast('Không thể khôi phục dữ liệu mẫu.', 'error');
+      } finally {
+        resetBtn.disabled = false;
+        resetBtn.textContent = originalText;
+      }
     });
   </script>
 </body>

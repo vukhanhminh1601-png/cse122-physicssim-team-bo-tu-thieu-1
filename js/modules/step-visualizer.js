@@ -1,7 +1,7 @@
 /**
  * js/modules/step-visualizer.js
  * Trình minh họa Vật lý & Quang học/Sóng theo từng bước Tiến / Lùi ngay trong lesson-view.html (Mục 11.3).
- * Hỗ trợ đủ 5 chuyên đề (Quang học khúc xạ & giao thoa, Cơ học, Nhiệt học, Điện học, Từ học).
+ * Hỗ trợ đủ 6 chuyên đề (Quang học khúc xạ & giao thoa, Cơ học, Nhiệt học, Điện học, Từ học, Sóng).
  */
 
 import { escapeHtml } from '../main.js';

@@ -18,6 +18,8 @@
         <p class="text-secondary text-sm mt-2">Truy cập bài giảng, phòng thí nghiệm 3D và lưu tiến độ học tập.</p>
       </div>
 
+      <div id="login-status-alert" hidden></div>
+
       <form id="login-form" novalidate>
         <div class="form-group">
           <label class="form-label" for="email">Email trường / tài khoản</label>
@@ -34,7 +36,7 @@
           <div class="form-error"></div>
         </div>
 
-        <button type="submit" class="btn btn-primary" style="width:100%;">Đăng nhập</button>
+        <button type="submit" class="btn btn-primary" id="btn-login-submit" style="width:100%;">Đăng nhập</button>
       </form>
 
       <div style="margin:22px 0; border-top:1px solid var(--border-color); padding-top:18px;">
@@ -62,6 +64,15 @@
     await initApp();
 
     const form = document.getElementById('login-form');
+    const submitBtn = document.getElementById('btn-login-submit');
+    const alertBox = document.getElementById('login-status-alert');
+    const demoBtns = document.querySelectorAll('[data-demo-login]');
+
+    function showAlert(msg, type = 'warning') {
+      alertBox.className = `status-alert status-alert-${type}`;
+      alertBox.textContent = msg;
+      alertBox.hidden = false;
+    }
 
     function redirectAfterLogin(user) {
       if (user.role === 'admin') window.location.href = './admin-dashboard.html';
@@ -70,19 +81,46 @@
     }
 
     async function doLogin(email, password) {
-      const users = await api.getAll('users');
-      const found = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
-      if (!found) {
-        showToast('Email hoặc mật khẩu không đúng.', 'error');
-        return;
+      alertBox.hidden = true;
+      const originalText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang đăng nhập...';
+      demoBtns.forEach(b => { b.disabled = true; });
+      try {
+        const users = await api.getAll('users');
+        const found = users.find(u => (u.email || '').toLowerCase() === email.toLowerCase() && u.password === password);
+        if (!found) {
+          showAlert('⛔ Email hoặc mật khẩu không đúng. Vui lòng kiểm tra lại.', 'error');
+          showToast('Email hoặc mật khẩu không đúng.', 'error');
+          return;
+        }
+        if (found.status === 'pending') {
+          showAlert('⏳ Tài khoản này đang chờ Quản trị viên phê duyệt. Vui lòng quay lại sau khi được duyệt.', 'warning');
+          showToast('Tài khoản đang chờ Quản trị viên phê duyệt.', 'warning');
+          return;
+        }
+        if (found.status === 'rejected') {
+          showAlert('⛔ Yêu cầu đăng ký của tài khoản này đã bị Quản trị viên từ chối. Vui lòng liên hệ hỗ trợ.', 'error');
+          showToast('Tài khoản đã bị từ chối truy cập.', 'error');
+          return;
+        }
+        if (found.status === 'locked') {
+          showAlert('🔒 Tài khoản này đang bị tạm khóa. Vui lòng liên hệ Quản trị viên.', 'warning');
+          showToast('Tài khoản này đang bị tạm khóa. Vui lòng liên hệ Quản trị viên.', 'warning');
+          return;
+        }
+        setCurrentUser(found);
+        showToast(`Chào mừng trở lại, ${found.name}!`, 'success');
+        setTimeout(() => redirectAfterLogin(found), 450);
+      } catch (err) {
+        console.error('[login]', err);
+        showAlert('⛔ Không thể kết nối hệ thống để đăng nhập. Vui lòng thử lại.', 'error');
+        showToast('Đăng nhập thất bại do lỗi kết nối.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+        demoBtns.forEach(b => { b.disabled = false; });
       }
-      if (found.status === 'locked') {
-        showToast('Tài khoản này đang bị tạm khóa. Vui lòng liên hệ Quản trị viên.', 'warning');
-        return;
-      }
-      setCurrentUser(found);
-      showToast(`Chào mừng trở lại, ${found.name}!`, 'success');
-      setTimeout(() => redirectAfterLogin(found), 450);
     }
 
     form.addEventListener('submit', async (e) => {

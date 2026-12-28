@@ -12,6 +12,36 @@ import { togglePhysicsToolkit } from './modules/physics-toolkit.js';
 
 const AUTH_KEY = 'physicssim_current_user';
 const THEME_KEY = 'physicssim_theme';
+const SYSTEM_CONFIG_KEY = 'physicssim_system_config';
+
+export const DEFAULT_SYSTEM_CONFIG = {
+  siteName: 'PhysicsSim',
+  requireApprovalForTeachers: true,
+  requireApprovalForAll: false,
+  passScore: 5.0,
+  maintenanceMode: false
+};
+
+export function getSystemConfig() {
+  try {
+    const raw = localStorage.getItem(SYSTEM_CONFIG_KEY);
+    if (!raw) return { ...DEFAULT_SYSTEM_CONFIG };
+    const parsed = JSON.parse(raw);
+    return { ...DEFAULT_SYSTEM_CONFIG, ...(parsed && typeof parsed === 'object' ? parsed : {}) };
+  } catch {
+    return { ...DEFAULT_SYSTEM_CONFIG };
+  }
+}
+
+export function saveSystemConfig(patch = {}) {
+  const next = { ...getSystemConfig(), ...patch };
+  try {
+    localStorage.setItem(SYSTEM_CONFIG_KEY, JSON.stringify(next));
+  } catch (err) {
+    console.warn('[PhysicsSim] Không thể lưu cấu hình hệ thống:', err);
+  }
+  return next;
+}
 
 // Các tài khoản demo tương ứng với db.json để chuyển nhanh trên thanh điều hướng
 const DEMO_ROLE_EMAILS = {
@@ -74,7 +104,7 @@ export function getInitials(name = 'PS') {
 }
 
 /**
- * Ánh xạ thông tin hiển thị cho 4 chuyên đề Vật lý.
+ * Ánh xạ thông tin hiển thị cho 6 chuyên đề Vật lý.
  */
 export function getTopicBadge(topicId) {
   const map = {
@@ -238,7 +268,7 @@ function getNavItemsByRole(role) {
       { label: 'Tổng quan', href: 'pages/admin-dashboard.html' },
       { label: 'Người dùng', href: 'pages/admin-users.html' },
       { label: 'Chủ đề Vật lý', href: 'pages/admin-topics.html' },
-      { label: 'Soạn bài', href: 'pages/lesson-editor.html' },
+      { label: 'Cài đặt', href: 'pages/settings.html' },
       { label: 'Thí nghiệm 3D', href: 'pages/simulation.html' }
     ];
   }
@@ -304,7 +334,7 @@ function renderNavbar() {
         </label>
 
         <button class="theme-toggle" id="toolkit-toggle-btn" title="Sổ tay Hằng số & Đổi đơn vị Vật lý" aria-label="Sổ tay Vật lý">📐</button>
-        <a class="theme-toggle" href="${resolvePath('pages/notifications.html')}" title="Trung tâm thông báo" aria-label="Thông báo">🔔</a>
+        <a class="theme-toggle nav-icon-wrap" id="nav-noti-link" href="${resolvePath('pages/notifications.html')}" title="Trung tâm thông báo" aria-label="Thông báo">🔔<span class="nav-badge" id="nav-noti-badge" hidden></span></a>
         <button class="theme-toggle" id="theme-toggle-btn" aria-label="Đổi giao diện Sáng/Tối">🌙</button>
 
         ${authHtml}
@@ -328,6 +358,53 @@ function renderNavbar() {
   hamburger?.addEventListener('click', () => {
     navList?.classList.toggle('open');
   });
+
+  renderMaintenanceBanner();
+}
+
+function renderMaintenanceBanner() {
+  const existing = document.getElementById('maintenance-banner');
+  const cfg = getSystemConfig();
+  const header = document.getElementById('app-navbar');
+  if (!cfg.maintenanceMode || !header) {
+    existing?.remove();
+    return;
+  }
+  const msg = `🛠️ ${escapeHtml(cfg.siteName || 'PhysicsSim')} đang ở chế độ bảo trì — Quản trị viên vẫn có thể cấu hình và kiểm tra dữ liệu.`;
+  if (existing) {
+    existing.querySelector('.container').textContent = msg;
+    return;
+  }
+  const banner = document.createElement('div');
+  banner.id = 'maintenance-banner';
+  banner.className = 'maintenance-banner';
+  banner.setAttribute('role', 'status');
+  banner.innerHTML = `<div class="container">${msg}</div>`;
+  header.insertAdjacentElement('afterend', banner);
+}
+
+async function updateUnreadNotificationBadge() {
+  const badge = document.getElementById('nav-noti-badge');
+  if (!badge) return;
+  try {
+    const user = getCurrentUser();
+    const notifications = await api.getAll('notifications');
+    const unreadCount = notifications.filter(n => {
+      if (n.read) return false;
+      return n.userId === 'all' || (user && String(n.userId) === String(user.id));
+    }).length;
+    if (unreadCount > 0) {
+      badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+      badge.hidden = false;
+      const link = document.getElementById('nav-noti-link');
+      if (link) link.title = `Trung tâm thông báo (${unreadCount} chưa đọc)`;
+    } else {
+      badge.textContent = '';
+      badge.hidden = true;
+    }
+  } catch {
+    badge.hidden = true;
+  }
 }
 
 function renderFooter() {
@@ -411,5 +488,6 @@ export async function initApp({ allowedRoles = null } = {}) {
   renderNavbar();
   renderFooter();
   applyTheme(getTheme());
+  updateUnreadNotificationBadge();
   return true;
 }
