@@ -74,6 +74,8 @@
           </div>
         </div>
 
+        <div class="sim-realworld-panel" id="sim-realworld-panel" aria-live="polite"></div>
+
         <div class="sim-chart-panel" id="sim-chart-panel">
           <div class="flex-between mb-2">
             <strong class="text-xs text-muted">📈 Đồ thị Vật lý đồng bộ thời gian thực</strong>
@@ -156,6 +158,7 @@
     import { createWavesSim } from '../js/modules/sim-waves-3d.js';
     import { createSimChartWidget } from '../js/modules/sim-charts.js';
     import { getPoeChallenge } from '../js/modules/poe-challenges.js';
+    import { getRealWorldApp } from '../js/modules/realworld-apps.js';
 
     await initApp();
 
@@ -165,6 +168,7 @@
     const formulaBox = document.getElementById('sim-formula-box');
     const formulaLiveEl = document.getElementById('sim-formula-live');
     const poeCardEl = document.getElementById('poe-card');
+    const realworldPanelEl = document.getElementById('sim-realworld-panel');
     const chartWidget = createSimChartWidget(document.getElementById('sim-live-chart'));
     const hudStatus = document.getElementById('sim-hud-status');
     const titleEl = document.getElementById('sim-page-title');
@@ -242,6 +246,21 @@
       } else if (type === 'waves') {
         formulaLiveEl.textContent = `Thế số: v = ${data.lambda} × ${p.frequency} = ${data.v} m/s${data.probeInfo ? ` | Δd = ${data.probeInfo.deltaD} m` : ''}`;
       }
+    }
+
+    function renderRealWorldPanel(type) {
+      if (!realworldPanelEl) return;
+      const app = getRealWorldApp(activeSimId, type);
+      realworldPanelEl.innerHTML = `
+        <div class="sim-realworld-header">
+          <span class="badge badge-blue">🌍 Ứng dụng thực tế</span>
+          <div class="sim-realworld-tags">
+            ${(app.tags || []).map(tag => `<span class="badge badge-gray">${escapeHtml(tag)}</span>`).join('')}
+          </div>
+        </div>
+        <div class="sim-realworld-title">${escapeHtml(app.title)}</div>
+        <p class="sim-realworld-detail">${escapeHtml(app.detail)}</p>
+      `;
     }
 
     let poeSolvedMap = {};
@@ -868,6 +887,7 @@
       const curTel = activeSim.getTelemetry();
       updateLiveSubstitution(type, activeSim.getParams(), curTel);
       chartWidget.update(type, activeSim.getParams(), curTel, type === 'projectile' ? { samples: activeSim.getSamples() } : {});
+      renderRealWorldPanel(type);
       renderPoeCard();
     }
 
