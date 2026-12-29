@@ -1715,23 +1715,52 @@ input[type="range"] {
 }
 
 /* Chế độ trình chiếu Giảng đường (Projector Mode) */
+.projector-topbar {
+  display: none;
+}
+body.projector-mode #app-navbar,
+body.projector-mode #maintenance-banner,
 body.projector-mode .page-header,
 body.projector-mode #chapter-tabs,
 body.projector-mode #chapter-examples-bar,
 body.projector-mode #sim-realworld-panel,
+body.projector-mode #poe-card,
+body.projector-mode #datalog-section,
 body.projector-mode footer {
   display: none !important;
 }
+body.projector-mode .projector-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  margin-top: 10px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+body.projector-mode main.container {
+  max-width: 100%;
+  padding: 0 18px 20px !important;
+}
 body.projector-mode .sim-workspace {
-  grid-template-columns: 1fr 340px;
-  padding-top: 12px;
+  grid-template-columns: minmax(0, 1fr) 370px;
+  gap: 18px;
 }
 body.projector-mode .sim-canvas-wrap {
-  height: calc(100vh - 200px);
-  min-height: 460px;
+  height: calc(100vh - 150px);
+  min-height: 520px;
+}
+body.projector-mode .sim-controls-card {
+  max-height: calc(100vh - 86px);
+  overflow-y: auto;
+  padding-right: 4px;
 }
 body.projector-mode .telemetry-value {
-  font-size: 1.25rem;
+  font-size: 1.32rem;
 }
 
 .datalog-chart-wrap {

@@ -17,6 +17,15 @@
     grid-template-columns: 1fr;
   }
 
+  body.projector-mode .sim-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  body.projector-mode .sim-controls-card {
+    max-height: none;
+    overflow-y: visible;
+  }
+
   .sticky-panel,
   .sticky-panel-scroll {
     position: static;

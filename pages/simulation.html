@@ -35,6 +35,17 @@
   </section>
 
   <main class="container" style="padding-bottom:48px;">
+    <div class="projector-topbar" id="projector-topbar" aria-live="polite">
+      <div class="flex gap-2" style="align-items:center; min-width:0;">
+        <span class="badge badge-blue">🖥️ Chế độ Giảng đường</span>
+        <strong id="projector-sim-title" style="font-size:1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Phòng thí nghiệm Mô phỏng 3D</strong>
+      </div>
+      <div class="flex gap-2" style="align-items:center;">
+        <span class="text-xs text-muted">Nhấn <strong>Esc</strong> để thoát</span>
+        <button type="button" class="btn btn-danger btn-sm" id="btn-projector-exit">✕ Thoát trình chiếu</button>
+      </div>
+    </div>
+
     <!-- Thanh chọn 6 chương học -->
     <div class="sim-tabs" id="chapter-tabs" role="tablist"></div>
 
@@ -106,7 +117,7 @@
     <section class="card poe-card mt-5" id="poe-card"></section>
 
     <!-- Bảng ghi nhật ký đo đạc thí nghiệm -->
-    <section class="card mt-6">
+    <section class="card mt-6" id="datalog-section">
       <div class="flex-between flex-wrap gap-2 mb-3">
         <div>
           <h3>📑 Bảng ghi nhận kết quả thực nghiệm (Data Logger)</h3>
@@ -177,6 +188,8 @@
     const pinGhostBtn = document.getElementById('btn-pin-ghost');
     const clearGhostBtn = document.getElementById('btn-clear-ghost');
     const projectorBtn = document.getElementById('btn-projector-toggle');
+    const projectorTitleEl = document.getElementById('projector-sim-title');
+    const projectorExitBtn = document.getElementById('btn-projector-exit');
     const presetSelect = document.getElementById('preset-select');
     const chapterTabsEl = document.getElementById('chapter-tabs');
     const examplesBarEl = document.getElementById('chapter-examples-bar');
@@ -876,6 +889,7 @@
 
       const meta = SIM_META[type] || SIM_META.projectile;
       titleEl.textContent = exampleObj ? exampleObj.title : meta.title;
+      if (projectorTitleEl) projectorTitleEl.textContent = titleEl.textContent;
       descEl.textContent = exampleObj ? exampleObj.description : meta.desc;
       renderLatexSafe(formulaBox, KATEX_FORMULAS[type], (exampleObj && exampleObj.formulaText) ? exampleObj.formulaText : meta.formula);
       playBtn.textContent = '⏸ Tạm dừng';
@@ -975,14 +989,40 @@
       clearGhostBtn.style.display = 'none';
     });
 
+    function setProjectorMode(enable, { syncFullscreen = true } = {}) {
+      document.body.classList.toggle('projector-mode', enable);
+      projectorBtn.textContent = enable ? '↙ Thoát trình chiếu' : '🖥️ Giảng đường';
+      projectorBtn.classList.toggle('btn-primary', enable);
+      projectorBtn.classList.toggle('btn-secondary', !enable);
+      if (syncFullscreen) {
+        if (enable && !document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else if (!enable && document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+      if (enable) window.scrollTo({ top: 0, behavior: 'instant' });
+      requestAnimationFrame(() => {
+        window.dispatchEvent(new Event('resize'));
+        if (activeSim) {
+          const curTel = activeSim.getTelemetry();
+          chartWidget.update(activeType, activeSim.getParams(), curTel, activeType === 'projectile' ? { samples: activeSim.getSamples() } : {});
+        }
+      });
+    }
+
     projectorBtn.addEventListener('click', () => {
-      const on = document.body.classList.toggle('projector-mode');
-      projectorBtn.textContent = on ? '↙ Thoát trình chiếu' : '🖥️ Giảng đường';
+      setProjectorMode(!document.body.classList.contains('projector-mode'));
+    });
+    projectorExitBtn?.addEventListener('click', () => setProjectorMode(false));
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && document.body.classList.contains('projector-mode')) {
+        setProjectorMode(false, { syncFullscreen: false });
+      }
     });
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && document.body.classList.contains('projector-mode')) {
-        document.body.classList.remove('projector-mode');
-        projectorBtn.textContent = '🖥️ Giảng đường';
+        setProjectorMode(false);
       }
     });
 
