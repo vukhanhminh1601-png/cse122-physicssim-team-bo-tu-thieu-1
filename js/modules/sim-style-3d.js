@@ -262,8 +262,9 @@ export function createCalloutLayer(container) {
       }
       const halfW = (el.offsetWidth || 80) / 2;
       const pillH = el.offsetHeight || 24;
+      const topMin = host.classList.contains('sim-canvas-wrap') ? 68 : 28;
       sx = Math.max(halfW + 8, Math.min(width - halfW - 8, sx));
-      sy = Math.max(pillH + 8, Math.min(height - 8, sy));
+      sy = Math.max(topMin + pillH, Math.min(height - 10, sy));
       el.style.opacity = '1';
       el.style.left = `${sx.toFixed(1)}px`;
       el.style.top = `${sy.toFixed(1)}px`;
@@ -397,8 +398,16 @@ export function attachStudioRig({
     controls.update();
   }
 
+  function computeFitPos(basePos) {
+    const cw = container.clientWidth || 720;
+    const ch = container.clientHeight || 500;
+    const aspect = cw / Math.max(1, ch);
+    const pullBack = aspect < 1.35 ? Math.min(1.55, 1.35 / Math.max(0.72, aspect)) : 1;
+    return basePos.clone().sub(target).multiplyScalar(pullBack).add(target);
+  }
+
   function resetCamera() {
-    camera.position.copy(defaultPos);
+    camera.position.copy(computeFitPos(defaultPos));
     controls.target.copy(target);
     isTopView = false;
     viewbar.setTopActive(false);
@@ -431,7 +440,7 @@ export function attachStudioRig({
         if (isTopView) {
           resetCamera();
         } else {
-          camera.position.copy(topPos);
+          camera.position.copy(computeFitPos(topPos));
           controls.target.copy(target);
           isTopView = true;
           viewbar.setTopActive(true);
@@ -451,6 +460,7 @@ export function attachStudioRig({
   }
 
   syncBenchUi(initialDark);
+  resetCamera();
 
   const onGlobalTheme = (ev) => {
     if (manualBenchOverride || defaultDark !== undefined) return;
