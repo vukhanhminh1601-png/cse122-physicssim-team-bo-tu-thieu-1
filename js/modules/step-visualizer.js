@@ -12,7 +12,7 @@ const STEP_SCENARIOS = {
     paramLabel: 'Góc tới i₁',
     min: 15, max: 70, step: 1, def: 42, unit: '°',
     steps: [
-      { title: 'Bước 1: Chiếu tia tới & dựng đường pháp tuyến', text: 'Chiếu tia sáng từ không khí (n₁ = 1) tới mặt bên lăng kính dưới góc tới i₁ so với pháp tuyến n⃗.' },
+      { title: 'Bước 1: Chiếu tia tới & dựng đường pháp tuyến', text: 'Chiếu tia sáng từ không khí (n₁ = 1) tới mặt bên lăng kính dưới góc tới i₁ so với pháp tuyến n.' },
       { title: 'Bước 2: Áp dụng Định luật Snell tại mặt 1', text: 'Tia sáng đi vào thủy tinh (n₂ ≈ 1.52) bị bẻ lệch lại gần pháp tuyến với góc khúc xạ sin(r₁) = sin(i₁) / n₂.' },
       { title: 'Bước 3: Sóng ánh sáng tách bước sóng (Tán sắc)', text: 'Vì chiết suất thủy tinh phụ thuộc bước sóng n(λ), tia tím lệch nhiều hơn tia đỏ tạo thành chùm phổ.' },
       { title: 'Bước 4: Tia ló & Góc lệch D toàn phần', text: 'Tia sáng ló ra ngoài không khí tại mặt bên thứ hai với góc lệch D = i₁ + i₂ − A.' }
@@ -23,9 +23,9 @@ const STEP_SCENARIOS = {
     paramLabel: 'Góc nghiêng α',
     min: 10, max: 55, step: 1, def: 30, unit: '°',
     steps: [
-      { title: 'Bước 1: Xác định trọng lực P⃗ = m·g⃗', text: 'Vẽ trọng lực P⃗ luôn hướng thẳng đứng từ trên xuống dưới (vuông góc mặt đất).' },
-      { title: 'Bước 2: Chiếu trọng lực lên hệ trục mặt nghiêng', text: 'Tách P⃗ thành hai thành phần: Px = mg·sin(α) kéo trượt xuống dốc và Py = mg·cos(α) nén vuông góc mặt dốc.' },
-      { title: 'Bước 3: Xác định Phản lực N⃗ và Ma sát F⃗ms', text: 'Mặt nghiêng tác dụng phản lực N⃗ = Py và lực ma sát Fms = μ·N cản trở chuyển động trượt.' },
+      { title: 'Bước 1: Xác định trọng lực P = m·g', text: 'Vẽ trọng lực P luôn hướng thẳng đứng từ trên xuống dưới (vuông góc mặt đất).' },
+      { title: 'Bước 2: Chiếu trọng lực lên hệ trục mặt nghiêng', text: 'Tách P thành hai thành phần: Px = mg·sin(α) kéo trượt xuống dốc và Py = mg·cos(α) nén vuông góc mặt dốc.' },
+      { title: 'Bước 3: Xác định Phản lực N và Ma sát F_ms', text: 'Mặt nghiêng tác dụng phản lực N = Py và lực ma sát Fms = μ·N cản trở chuyển động trượt.' },
       { title: 'Bước 4: Hợp lực & Gia tốc trượt theo Newton II', text: 'Khi Px > Fms (tan α > μ), vật trượt nhanh dần đều xuống dốc với gia tốc a = g(sin α − μ cos α).' }
     ]
   },
@@ -56,9 +56,9 @@ const STEP_SCENARIOS = {
     paramLabel: 'Cảm ứng từ B',
     min: 0.5, max: 2.5, step: 0.1, def: 1.4, unit: ' T',
     steps: [
-      { title: 'Bước 1: Tạo vùng từ trường đều B⃗', text: 'Các đường sức từ B⃗ phân bố đều, song song và cùng chiều (xác định bằng quy tắc nắm tay phải).' },
-      { title: 'Bước 2: Hạt mang điện bay vào với vận tốc v⃗', text: 'Electron (q < 0) đi vào vùng từ trường với thành phần vận tốc v_⊥ vuông góc với đường sức.' },
-      { title: 'Bước 3: Lực Lorentz F⃗_L = q(v⃗ × B⃗) xuất hiện', text: 'Lực từ luôn vuông góc với v⃗ nên chỉ làm uốn cong quỹ đạo mà không làm thay đổi độ lớn vận tốc.' },
+      { title: 'Bước 1: Tạo vùng từ trường đều B', text: 'Các đường sức từ B phân bố đều, song song và cùng chiều (xác định bằng quy tắc nắm tay phải).' },
+      { title: 'Bước 2: Hạt mang điện bay vào với vận tốc v', text: 'Electron (q < 0) đi vào vùng từ trường với thành phần vận tốc v_⊥ vuông góc với đường sức.' },
+      { title: 'Bước 3: Lực Lorentz F_L = q(v × B) xuất hiện', text: 'Lực từ luôn vuông góc với v nên chỉ làm uốn cong quỹ đạo mà không làm thay đổi độ lớn vận tốc.' },
       { title: 'Bước 4: Hình thành quỹ đạo tròn bán kính R', text: 'Lực Lorentz đóng vai trò lực hướng tâm giữ hạt chuyển động tròn với bán kính R = mv / (|q|B).' }
     ]
   },

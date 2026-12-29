@@ -324,7 +324,7 @@
           "note": "Tại đỉnh quỹ đạo v_y = 0"
         }
       ],
-      "content": "<h3>1. Bản chất vật lý</h3><p>Chuyển động của vật được ném xiên với vận tốc ban đầu <strong>v₀</strong> hợp với phương ngang một góc <strong>θ</strong> là sự tổng hợp của hai chuyển động độc lập:</p><ul><li><strong>Theo phương ngang (Ox):</strong> Không có gia tốc (khi bỏ qua lực cản không khí), vật chuyển động thẳng đều với vận tốc <code>v_x = v₀·cos(θ)</code>.</li><li><strong>Theo phương thẳng đứng (Oy):</strong> Vật chịu tác dụng của gia tốc trọng trường <code>g⃗</code> luôn hướng thẳng đứng xuống dưới, làm vận tốc đứng biến đổi theo <code>v_y(t) = v₀·sin(θ) − g·t</code>.</li></ul><h3>2. Ảnh hưởng của môi trường và lực cản</h3><p>Khi xét đến lực cản không khí hoặc thay đổi hành tinh (Trái Đất, Mặt Trăng, Sao Hỏa), quỹ đạo và tầm bay xa thay đổi rõ rệt. Hãy thử ngay 5 ví dụ Cơ học trong <strong>Phòng thí nghiệm 3D</strong>.</p>",
+      "content": "<h3>1. Bản chất vật lý</h3><p>Chuyển động của vật được ném xiên với vận tốc ban đầu <strong>v₀</strong> hợp với phương ngang một góc <strong>θ</strong> là sự tổng hợp của hai chuyển động độc lập:</p><ul><li><strong>Theo phương ngang (Ox):</strong> Không có gia tốc (khi bỏ qua lực cản không khí), vật chuyển động thẳng đều với vận tốc <code>v_x = v₀·cos(θ)</code>.</li><li><strong>Theo phương thẳng đứng (Oy):</strong> Vật chịu tác dụng của gia tốc trọng trường <code>g</code> luôn hướng thẳng đứng xuống dưới, làm vận tốc đứng biến đổi theo <code>v_y(t) = v₀·sin(θ) − g·t</code>.</li></ul><h3>2. Ảnh hưởng của môi trường và lực cản</h3><p>Khi xét đến lực cản không khí hoặc thay đổi hành tinh (Trái Đất, Mặt Trăng, Sao Hỏa), quỹ đạo và tầm bay xa thay đổi rõ rệt. Hãy thử ngay 5 ví dụ Cơ học trong <strong>Phòng thí nghiệm 3D</strong>.</p>",
       "authorId": "u-gv-1",
       "status": "published",
       "updatedAt": "2026-11-20T09:00:00Z"
@@ -470,11 +470,11 @@
         },
         {
           "name": "Quy tắc nắm tay phải",
-          "expression": "4 ngón theo chiều I ⇒ Ngón cái chỉ chiều B⃗ (cực Bắc)",
+          "expression": "4 ngón theo chiều I ⇒ Ngón cái chỉ chiều B (cực Bắc)",
           "note": "Đảo chiều I làm đảo cực từ"
         }
       ],
-      "content": "<h3>1. Đường sức từ của Nam châm & La bàn</h3><p>Đường sức từ là các đường cong khép kín, bên ngoài nam châm đi ra từ cực Bắc (N, màu đỏ) và đi vào cực Nam (S, màu xanh). Mọi kim la bàn nhỏ đặt trong từ trường đều tự xoay sao cho cực Bắc của kim chỉ đúng hướng của vector cảm ứng từ <code>B⃗</code> tại điểm đó.</p><h3>2. Từ trường của Ống dây Solenoid</h3><p>Khi có dòng điện chạy qua cuộn dây hình trụ (Solenoid), bên trong lòng ống dây hình thành từ trường gần như đều với độ lớn tỷ lệ thuận với mật độ vòng dây <code>N/L</code> và cường độ dòng điện <code>I</code>.</p>",
+      "content": "<h3>1. Đường sức từ của Nam châm & La bàn</h3><p>Đường sức từ là các đường cong khép kín, bên ngoài nam châm đi ra từ cực Bắc (N, màu đỏ) và đi vào cực Nam (S, màu xanh). Mọi kim la bàn nhỏ đặt trong từ trường đều tự xoay sao cho cực Bắc của kim chỉ đúng hướng của vector cảm ứng từ <code>B</code> tại điểm đó.</p><h3>2. Từ trường của Ống dây Solenoid</h3><p>Khi có dòng điện chạy qua cuộn dây hình trụ (Solenoid), bên trong lòng ống dây hình thành từ trường gần như đều với độ lớn tỷ lệ thuận với mật độ vòng dây <code>N/L</code> và cường độ dòng điện <code>I</code>.</p>",
       "authorId": "u-gv-2",
       "status": "published",
       "updatedAt": "2026-11-26T09:30:00Z"
@@ -490,8 +490,8 @@
       "formulas": [
         {
           "name": "Công thức Lực Lorentz",
-          "expression": "F⃗_L = q · (v⃗ × B⃗)  |  F_L = |q|·v·B·sin(α)",
-          "note": "Luôn vuông góc với v⃗ và B⃗"
+          "expression": "F_L = q · (v × B)  |  F_L = |q|·v·B·sin(α)",
+          "note": "Luôn vuông góc với v và B"
         },
         {
           "name": "Bán kính quỹ đạo tròn",
@@ -504,7 +504,7 @@
           "note": "Không phụ thuộc vào vận tốc"
         }
       ],
-      "content": "<h3>1. Đặc điểm của Lực Lorentz</h3><p>Vì lực Lorentz luôn vuông góc với vector vận tốc <code>v⃗</code> nên nó đóng vai trò là <strong>lực hướng tâm</strong> làm uốn cong quỹ đạo mà không làm thay đổi độ lớn vận tốc (không sinh công).</p><h3>2. Quỹ đạo tròn và Quỹ đạo xoắn ốc</h3><p>Nếu hạt bay vuông góc với đường sức từ, quỹ đạo là đường tròn đều. Nếu hạt bay hợp với từ trường một góc nghiêng khác 90°, hạt vừa quay tròn vừa tịnh tiến dọc theo đường sức tạo thành đường <strong>xoắn ốc 3D</strong> (nguyên lý bẫy từ trường và hiện tượng cực quang).</p>",
+      "content": "<h3>1. Đặc điểm của Lực Lorentz</h3><p>Vì lực Lorentz luôn vuông góc với vector vận tốc <code>v</code> nên nó đóng vai trò là <strong>lực hướng tâm</strong> làm uốn cong quỹ đạo mà không làm thay đổi độ lớn vận tốc (không sinh công).</p><h3>2. Quỹ đạo tròn và Quỹ đạo xoắn ốc</h3><p>Nếu hạt bay vuông góc với đường sức từ, quỹ đạo là đường tròn đều. Nếu hạt bay hợp với từ trường một góc nghiêng khác 90°, hạt vừa quay tròn vừa tịnh tiến dọc theo đường sức tạo thành đường <strong>xoắn ốc 3D</strong> (nguyên lý bẫy từ trường và hiện tượng cực quang).</p>",
       "authorId": "u-gv-2",
       "status": "published",
       "updatedAt": "2026-11-27T10:15:00Z"
@@ -608,7 +608,7 @@
       "title": "VD 1: Ném xiên chuẩn trên Trái Đất (θ = 45°)",
       "description": "Khảo sát tầm xa cực đại khi ném vật góc 45° trong trường trọng lực Trái Đất (g = 9.81 m/s² hướng thẳng xuống).",
       "difficulty": "Cơ bản",
-      "formulaText": "R = v₀²·sin(2θ)/g  |  g⃗ luôn hướng xuống (0, −g)",
+      "formulaText": "R = v₀²·sin(2θ)/g  |  g luôn hướng xuống (0, −g)",
       "defaultParams": {
         "v0": 22,
         "angle": 45,
@@ -646,7 +646,7 @@
       "title": "VD 3: Ném xiên có lực cản không khí mạnh",
       "description": "Quan sát quỹ đạo parabol bị bóp méo bất đối xứng và tầm xa giảm mạnh khi hệ số cản không khí k = 0.035.",
       "difficulty": "Trung bình",
-      "formulaText": "a⃗ = g⃗ − k·v·v⃗  (Quỹ đạo bất đối xứng)",
+      "formulaText": "a = g − k·v·v  (Quỹ đạo bất đối xứng)",
       "defaultParams": {
         "v0": 28,
         "angle": 50,
@@ -933,9 +933,9 @@
       "type": "magnetism",
       "topicId": "t-magnetism",
       "title": "VD 3: Lực Lorentz uốn cong Electron thành quỹ đạo tròn",
-      "description": "Electron (q < 0) bay vuông góc vào vùng từ trường đều B⃗ hướng lên (+Y), chịu lực Lorentz (xanh lá) luôn hướng vào tâm.",
+      "description": "Electron (q < 0) bay vuông góc vào vùng từ trường đều B hướng lên (+Y), chịu lực Lorentz (xanh lá) luôn hướng vào tâm.",
       "difficulty": "Trung bình",
-      "formulaText": "F⃗_L = q·(v⃗ × B⃗)  |  R = m·v / (|q|·B)",
+      "formulaText": "F_L = q·(v × B)  |  R = m·v / (|q|·B)",
       "defaultParams": {
         "mode": "lorentz",
         "fieldB": 1.4,
@@ -977,7 +977,7 @@
       "title": "VD 5: Đảo chiều dòng điện Solenoid (I = −10 A) — La bàn quay 180°",
       "description": "Đổi chiều dòng điện qua ống dây 16 vòng sang âm (−10 A), toàn bộ cực từ và 12 kim la bàn lập tức đảo ngược hướng.",
       "difficulty": "Trung bình",
-      "formulaText": "Đảo chiều I ⇒ Đảo chiều B⃗ (Cực N ↔ Cực S)",
+      "formulaText": "Đảo chiều I ⇒ Đảo chiều B (Cực N ↔ Cực S)",
       "defaultParams": {
         "mode": "solenoid",
         "fieldB": 1.5,
@@ -1212,9 +1212,9 @@
     {
       "id": "fc-3",
       "topicId": "t-mechanics",
-      "front": "Vector gia tốc trọng trường g⃗ trong chuyển động ném xiên luôn có hướng như thế nào?",
-      "back": "Luôn hướng thẳng đứng từ trên xuống dưới (theo phương của trọng lực P⃗ = m·g⃗), bất kể vật đang bay lên hay rơi xuống.",
-      "formula": "a⃗ = g⃗ = (0, −g)",
+      "front": "Vector gia tốc trọng trường g trong chuyển động ném xiên luôn có hướng như thế nào?",
+      "back": "Luôn hướng thẳng đứng từ trên xuống dưới (theo phương của trọng lực P = m·g), bất kể vật đang bay lên hay rơi xuống.",
+      "formula": "a = g = (0, −g)",
       "hint": "Trọng lực Trái Đất hút về tâm"
     },
     {
@@ -1222,7 +1222,7 @@
       "topicId": "t-mechanics",
       "front": "Trong con lắc Newton va chạm đàn hồi hoàn toàn giữa hai quả cầu cùng khối lượng, đại lượng nào được bảo toàn?",
       "back": "Cả tổng động lượng và tổng động năng của hệ đều được bảo toàn, khiến quả cầu đang chuyển động truyền toàn bộ vận tốc cho quả cầu đứng yên.",
-      "formula": "p⃗₁ + p⃗₂ = const ; W_đ1 + W_đ2 = const",
+      "formula": "p₁ + p₂ = const ; W_đ1 + W_đ2 = const",
       "hint": "Đặc trưng của va chạm đàn hồi"
     },
     {
@@ -1262,7 +1262,7 @@
       "topicId": "t-electric",
       "front": "So sánh chiều dịch chuyển của hạt electron tự do với chiều dòng điện quy ước trong mạch kín?",
       "back": "Electron mang điện tích âm nên chạy từ cực âm (-) sang cực dương (+) ở mạch ngoài — ngược chiều dòng điện quy ước (+ sang -).",
-      "formula": "v⃗_drift ↑↓ I⃗_quy_ước",
+      "formula": "v_drift ↑↓ I_quy_ước",
       "hint": "Electron tích điện âm"
     },
     {
@@ -1340,9 +1340,9 @@
     {
       "id": "fc-19",
       "topicId": "t-magnetism",
-      "front": "Lực Lorentz tác dụng lên hạt điện tích q chuyển động với vận tốc v⃗ trong từ trường B⃗ có sinh công không?",
-      "back": "Không! Lực Lorentz luôn vuông góc với vector vận tốc v⃗ nên công suất tức thời bằng 0, chỉ làm đổi hướng chuyển động.",
-      "formula": "F⃗_L = q(v⃗ × B⃗) ⊥ v⃗  ⇒  A = 0",
+      "front": "Lực Lorentz tác dụng lên hạt điện tích q chuyển động với vận tốc v trong từ trường B có sinh công không?",
+      "back": "Không! Lực Lorentz luôn vuông góc với vector vận tốc v nên công suất tức thời bằng 0, chỉ làm đổi hướng chuyển động.",
+      "formula": "F_L = q(v × B) ⊥ v  ⇒  A = 0",
       "hint": "Đóng vai trò lực hướng tâm"
     },
     {
@@ -1358,7 +1358,7 @@
       "topicId": "t-waves",
       "front": "Phân biệt sự khác nhau cơ bản giữa sóng ngang và sóng dọc?",
       "back": "Sóng ngang có phần tử dao động vuông góc phương truyền sóng; sóng dọc có phần tử dao động trùng phương truyền sóng.",
-      "formula": "Sóng ngang: u⃗ ⊥ v⃗  |  Sóng dọc: u⃗ ∥ v⃗",
+      "formula": "Sóng ngang: u ⊥ v  |  Sóng dọc: u ∥ v",
       "hint": "Sóng âm là sóng dọc"
     },
     {
@@ -1654,7 +1654,7 @@
         "Kim la bàn không thay đổi hướng"
       ],
       "correctIndex": 1,
-      "explanation": "Theo quy tắc nắm tay phải, đảo chiều dòng điện I làm vector cảm ứng từ B⃗ đảo ngược 180°, hoán đổi hai cực Bắc–Nam.",
+      "explanation": "Theo quy tắc nắm tay phải, đảo chiều dòng điện I làm vector cảm ứng từ B đảo ngược 180°, hoán đổi hai cực Bắc–Nam.",
       "difficulty": "Cơ bản",
       "simId": "sim-mag-5",
       "misconceptionTag": "Quy tắc nắm tay phải Solenoid"
@@ -1678,7 +1678,7 @@
     {
       "id": "q-19",
       "topicId": "t-magnetism",
-      "question": "Khi hạt proton bay vào từ trường đều B⃗ theo một góc nghiêng α (0° < α < 90°) so với đường sức từ, quỹ đạo của hạt có dạng:",
+      "question": "Khi hạt proton bay vào từ trường đều B theo một góc nghiêng α (0° < α < 90°) so với đường sức từ, quỹ đạo của hạt có dạng:",
       "options": [
         "Đường thẳng",
         "Đường tròn phẳng",
@@ -1686,7 +1686,7 @@
         "Đường xoắn ốc 3D (Helix)"
       ],
       "correctIndex": 3,
-      "explanation": "Thành phần v_⊥ gây chuyển động tròn đều kết hợp với thành phần v_∥ tịnh tiến dọc theo B⃗ tạo nên quỹ đạo xoắn ốc 3D.",
+      "explanation": "Thành phần v_⊥ gây chuyển động tròn đều kết hợp với thành phần v_∥ tịnh tiến dọc theo B tạo nên quỹ đạo xoắn ốc 3D.",
       "difficulty": "Trung bình",
       "simId": "sim-mag-4",
       "misconceptionTag": "Quỹ đạo xoắn ốc trong từ trường"

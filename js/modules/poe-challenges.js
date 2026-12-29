@@ -6,8 +6,8 @@
 const BY_SIM = {
   'sim-mech-1': {
     id: 'poe-mech-1',
-    question: 'Tại điểm cao nhất trên quỹ đạo ném xiên (góc 45°), vectơ gia tốc trọng trường g⃗ (mũi tên đỏ) hướng thế nào?',
-    options: ['Bằng 0', 'Hướng thẳng đứng lên trên', 'Luôn hướng thẳng đứng xuống dưới', 'Cùng chiều vận tốc v⃗'],
+    question: 'Tại điểm cao nhất trên quỹ đạo ném xiên (góc 45°), vectơ gia tốc trọng trường g (mũi tên đỏ) hướng thế nào?',
+    options: ['Bằng 0', 'Hướng thẳng đứng lên trên', 'Luôn hướng thẳng đứng xuống dưới', 'Cùng chiều vận tốc v'],
     correctIndex: 2,
     explanation: 'Trọng trường luôn hướng xuống với độ lớn g ≈ 9.81 m/s² tại mọi vị trí (kể cả đỉnh quỹ đạo nơi v_y = 0).'
   },
@@ -50,10 +50,10 @@ const BY_SIM = {
   },
   'sim-mag-3': {
     id: 'poe-mag-3',
-    question: 'Hạt electron chuyển động tròn trong từ trường đều dưới tác dụng lực Lorentz F⃗_L. Công của lực Lorentz làm động năng hạt thay đổi ra sao?',
+    question: 'Hạt electron chuyển động tròn trong từ trường đều dưới tác dụng lực Lorentz F_L. Công của lực Lorentz làm động năng hạt thay đổi ra sao?',
     options: ['Tăng dần', 'Giảm dần', 'Không đổi (A = 0)', 'Biến thiên điều hòa'],
     correctIndex: 2,
-    explanation: 'Vì F⃗_L = q(v⃗ × B⃗) luôn vuông góc với vectơ vận tốc v⃗ nên lực Lorentz không sinh công, chỉ đổi hướng chuyển động.'
+    explanation: 'Vì F_L = q(v × B) luôn vuông góc với vectơ vận tốc v nên lực Lorentz không sinh công, chỉ đổi hướng chuyển động.'
   },
   'sim-opt-2': {
     id: 'poe-opt-2',

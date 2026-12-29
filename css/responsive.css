@@ -95,6 +95,7 @@
   .grid-4,
   .grid-5,
   .example-strip,
+  .poe-options-grid,
   .form-row {
     grid-template-columns: 1fr;
   }
