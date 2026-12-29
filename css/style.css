@@ -2296,6 +2296,7 @@ body.projector-mode .telemetry-value {
   min-height: 620px;
   display: grid;
   grid-template-columns: 248px minmax(0, 1fr) 430px;
+  grid-template-rows: minmax(0, 1fr);
   gap: 12px;
   padding: 10px 14px;
   max-width: 100%;
@@ -2566,12 +2567,16 @@ body.projector-mode .studio-projector-wrap {
 }
 
 .studio-2pane {
+  flex: 0 0 auto;
   height: calc(100vh - var(--nav-height));
-  min-height: 600px;
+  max-height: calc(100vh - var(--nav-height));
+  min-height: 540px;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   gap: 12px;
   padding: 10px 14px;
   max-width: 100%;
+  overflow: hidden;
 }
 .studio-pane-scroll {
   height: 100%;

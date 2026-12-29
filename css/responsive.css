@@ -22,6 +22,7 @@
     height: auto;
     min-height: 0;
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
   }
 
   .studio-sidebar {
@@ -41,8 +42,11 @@
 
   .studio-2pane {
     height: auto;
+    max-height: none;
     min-height: 0;
     grid-template-columns: 1fr !important;
+    grid-template-rows: auto;
+    overflow: visible;
   }
 
   .studio-pane-scroll {
