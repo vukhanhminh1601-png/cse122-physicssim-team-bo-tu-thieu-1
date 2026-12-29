@@ -30,7 +30,7 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, getCurrentUser, escapeHtml, getTopicBadge, formatDate, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, escapeHtml, formatPhysicsHtml, formatPhysicsInHtml, getTopicBadge, formatDate, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { mountStepVisualizer } from '../js/modules/step-visualizer.js';
     import { initFbdExerciseWidget } from '../js/modules/fbd-interactive.js';
@@ -123,9 +123,9 @@
             <div class="flex" style="flex-direction:column; gap:10px;">
               ${lesson.formulas.map(f => `
                 <div class="formula-box">
-                  <div class="text-xs text-muted">${escapeHtml(f.name)}</div>
-                  <div style="font-weight:700; margin:2px 0;">${escapeHtml(f.expression)}</div>
-                  ${f.note ? `<div class="text-xs text-secondary">${escapeHtml(f.note)}</div>` : ''}
+                  <div class="text-xs text-muted">${formatPhysicsHtml(f.name)}</div>
+                  <div style="font-weight:700; margin:2px 0;">${formatPhysicsHtml(f.expression)}</div>
+                  ${f.note ? `<div class="text-xs text-secondary">${formatPhysicsHtml(f.note)}</div>` : ''}
                 </div>
               `).join('')}
             </div>
@@ -133,7 +133,7 @@
         ` : ''}
 
         <div class="lesson-prose" style="display:flex; flex-direction:column; gap:12px; margin-bottom:24px;">
-          ${lesson.content}
+          ${formatPhysicsInHtml(lesson.content)}
         </div>
 
         <div id="lesson-step-viz" class="mb-4"></div>

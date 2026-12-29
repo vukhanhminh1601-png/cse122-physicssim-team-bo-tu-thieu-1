@@ -85,6 +85,36 @@ export function escapeHtml(str = '') {
 }
 
 /**
+ * Chuyển các ký hiệu Vật lý dạng gạch dưới (k_B, N_A, H_max, v_x, R_đèn, μ_k...)
+ * và ký hiệu mũ/khoa học (1.381e-23, ^(γ−1)) sang thẻ <sub>/<sup> an toàn (đã escape HTML).
+ */
+export function formatPhysicsHtml(str = '') {
+  let out = escapeHtml(str);
+  out = out.replace(/(\d+(?:\.\d+)?)e([+-]?\d+)/g, (_, m, exp) => {
+    const cleanExp = exp.startsWith('-') ? '−' + exp.slice(1) : exp.replace(/^\+/, '');
+    return `${m} × 10<sup>${cleanExp}</sup>`;
+  });
+  out = out.replace(/\^\(([^)]+)\)/g, '<sup>$1</sup>');
+  out = out.replace(/([A-Za-zÀ-ỹα-ωΑ-Ω])_([A-Za-z0-9À-ỹ⊥]+)/g, '$1<sub>$2</sub>');
+  return out;
+}
+
+/**
+ * Chỉ chuyển ký hiệu Vật lý trong phần text thuần của chuỗi HTML sẵn có (không chạm vào thẻ/thuộc tính).
+ */
+export function formatPhysicsInHtml(html = '') {
+  return String(html)
+    .split(/(<[^>]+>)/g)
+    .map((part, idx) => {
+      if (idx % 2 === 1) return part;
+      return part
+        .replace(/\^\(([^)]+)\)/g, '<sup>$1</sup>')
+        .replace(/([A-Za-zÀ-ỹα-ωΑ-Ω])_([A-Za-z0-9À-ỹ⊥]+)/g, '$1<sub>$2</sub>');
+    })
+    .join('');
+}
+
+/**
  * Định dạng ngày theo chuẩn Việt Nam.
  */
 export function formatDate(isoStr) {

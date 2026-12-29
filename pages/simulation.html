@@ -162,7 +162,7 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, escapeHtml, showToast } from '../js/main.js';
+    import { initApp, escapeHtml, formatPhysicsHtml, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { createProjectileSim } from '../js/modules/sim-projectile-3d.js';
     import { createFbdSim } from '../js/modules/sim-fbd-3d.js';
@@ -224,7 +224,7 @@
           return;
         } catch { /* fall through */ }
       }
-      el.textContent = fallbackText || tex;
+      el.innerHTML = formatPhysicsHtml(fallbackText || tex);
     }
 
     // Nạp KaTeX bất đồng bộ (không chặn DOMContentLoaded / hoạt động tốt cả khi offline)
@@ -251,19 +251,19 @@
     function updateLiveSubstitution(type, p, data) {
       if (!formulaLiveEl || !p || !data) return;
       if (type === 'projectile') {
-        formulaLiveEl.textContent = `Thế số: R = ${data.range} m | H_max = ${data.maxHeight} m (v₀=${p.v0}, θ=${p.angle}°, g=${p.g})`;
+        formulaLiveEl.innerHTML = formatPhysicsHtml(`Thế số: R = ${data.range} m | H_max = ${data.maxHeight} m (v₀=${p.v0}, θ=${p.angle}°, g=${p.g})`);
       } else if (type === 'fbd') {
-        formulaLiveEl.textContent = `Thế số: Px = ${data.Px} N vs μs·N = ${data.FmsMax} N → a = ${data.a} m/s²`;
+        formulaLiveEl.innerHTML = formatPhysicsHtml(`Thế số: P_x = ${data.Px} N vs μ_s·N = ${data.FmsMax} N → a = ${data.a} m/s²`);
       } else if (type === 'thermo') {
-        formulaLiveEl.textContent = `Thế số: p = ${p.moles}×8.314×${data.T}/${data.V} = ${data.P} kPa | U = ${data.U} kJ (i=${data.dof})`;
+        formulaLiveEl.innerHTML = formatPhysicsHtml(`Thế số: p = ${p.moles}×8.314×${data.T}/${data.V} = ${data.P} kPa | U = ${data.U} kJ (i=${data.dof})`);
       } else if (type === 'circuit') {
-        formulaLiveEl.textContent = `Thế số: I = ${p.voltage}/${data.Rtotal} = ${data.I} A | U_ng = ${data.Uout} V | P_đèn = ${data.Pbulb} W`;
+        formulaLiveEl.innerHTML = formatPhysicsHtml(`Thế số: I = ${p.voltage}/${data.Rtotal} = ${data.I} A | U_ng = ${data.Uout} V | P_đèn = ${data.Pbulb} W`);
       } else if (type === 'magnetism') {
-        formulaLiveEl.textContent = `Trạng thái: B = ${data.B} | ${data.forceOrFlux} | ${data.radius}`;
+        formulaLiveEl.innerHTML = formatPhysicsHtml(`Trạng thái: B = ${data.B} | ${data.forceOrFlux} | ${data.radius}`);
       } else if (type === 'optics') {
-        formulaLiveEl.textContent = `Thế số: sin(r₁) = sin(${p.incidence}°)/${p.ior} → r₁ = ${data.r1}° | D_min = ${data.minDeviation}°`;
+        formulaLiveEl.innerHTML = formatPhysicsHtml(`Thế số: sin(r₁) = sin(${p.incidence}°)/${p.ior} → r₁ = ${data.r1}° | D_min = ${data.minDeviation}°`);
       } else if (type === 'waves') {
-        formulaLiveEl.textContent = `Thế số: v = ${data.lambda} × ${p.frequency} = ${data.v} m/s${data.probeInfo ? ` | Δd = ${data.probeInfo.deltaD} m` : ''}`;
+        formulaLiveEl.innerHTML = formatPhysicsHtml(`Thế số: v = ${data.lambda} × ${p.frequency} = ${data.v} m/s${data.probeInfo ? ` | Δd = ${data.probeInfo.deltaD} m` : ''}`);
       }
     }
 
@@ -306,7 +306,7 @@
           <span class="badge badge-purple">🎯 Dự đoán POE</span>
           <span class="text-xs text-muted">${answered ? 'Đã trả lời' : 'Chọn trước khi quan sát'}</span>
         </div>
-        <p class="text-sm mb-3" style="font-weight:600; line-height:1.4;">${escapeHtml(ch.question)}</p>
+        <p class="text-sm mb-3" style="font-weight:600; line-height:1.4;">${formatPhysicsHtml(ch.question)}</p>
         <div class="poe-options-grid">
           ${ch.options.map((opt, idx) => {
             let cls = '';
@@ -316,13 +316,13 @@
             }
             return `<button type="button" class="poe-option ${cls}" data-poe-opt="${idx}" ${answered ? 'disabled' : ''}>
               <span class="badge badge-gray">${String.fromCharCode(65 + idx)}</span>
-              <span>${escapeHtml(opt)}</span>
+              <span>${formatPhysicsHtml(opt)}</span>
             </button>`;
           }).join('')}
         </div>
         ${answered ? `
           <div class="formula-box text-xs mt-3">
-            <strong>${savedPick === ch.correctIndex ? '✅ Dự đoán chuẩn!' : '📘 Giải thích lại:'}</strong> ${escapeHtml(ch.explanation)}
+            <strong>${savedPick === ch.correctIndex ? '✅ Dự đoán chuẩn!' : '📘 Giải thích lại:'}</strong> ${formatPhysicsHtml(ch.explanation)}
           </div>
           <div class="flex gap-2 mt-2 flex-wrap">
             ${ch.verifyParams ? `<button type="button" class="btn btn-primary btn-sm" id="poe-verify-btn">🔬 Kiểm chứng ngay trên 3D</button>` : ''}
@@ -481,7 +481,7 @@
         hudStatus.textContent = `t = ${data.t}s • g = ${data.g} m/s² (↓) • Tầm xa R = ${data.range}m`;
         telemetryGrid.innerHTML = `
           <div class="telemetry-item"><div class="telemetry-label">Tầm bay xa (R)</div><div class="telemetry-value">${data.range} m</div></div>
-          <div class="telemetry-item"><div class="telemetry-label">Độ cao cực đại (H_max)</div><div class="telemetry-value">${data.maxHeight} m</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Độ cao cực đại (H<sub>max</sub>)</div><div class="telemetry-value">${data.maxHeight} m</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Thời gian bay (T)</div><div class="telemetry-value">${data.flightTime} s</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Vận tốc tức thời v(t)</div><div class="telemetry-value">${data.v} m/s</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Tọa độ (X, Y)</div><div class="telemetry-value">${data.x}, ${data.y} m</div></div>
@@ -492,9 +492,9 @@
         telemetryGrid.innerHTML = `
           <div class="telemetry-item"><div class="telemetry-label">Trọng lực P (Đỏ)</div><div class="telemetry-value">${data.P} N</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Phản lực N (Xanh lá)</div><div class="telemetry-value">${data.N} N</div></div>
-          <div class="telemetry-item"><div class="telemetry-label">Thành phần kéo Px (Cam)</div><div class="telemetry-value">${data.Px} N</div></div>
-          <div class="telemetry-item"><div class="telemetry-label">Nghỉ max μs·N</div><div class="telemetry-value">${data.FmsMax} N</div></div>
-          <div class="telemetry-item"><div class="telemetry-label">Ma sát thực Fms (Tím)</div><div class="telemetry-value">${data.Fms} N</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Thành phần kéo P<sub>x</sub> (Cam)</div><div class="telemetry-value">${data.Px} N</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Nghỉ max μ<sub>s</sub>·N</div><div class="telemetry-value">${data.FmsMax} N</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Ma sát thực F<sub>ms</sub> (Tím)</div><div class="telemetry-value">${data.Fms} N</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Gia tốc trượt a</div><div class="telemetry-value">${data.a} m/s²</div></div>
         `;
       } else if (type === 'thermo') {
@@ -503,18 +503,18 @@
           <div class="telemetry-item"><div class="telemetry-label">Áp suất khí (p)</div><div class="telemetry-value">${data.P} kPa</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Nhiệt độ tuyệt đối (T)</div><div class="telemetry-value">${data.T} K</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Thể tích xi-lanh (V)</div><div class="telemetry-value">${data.V} L</div></div>
-          <div class="telemetry-item"><div class="telemetry-label">Vận tốc phân tử v_rms</div><div class="telemetry-value">${data.vRms} m/s</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Vận tốc phân tử v<sub>rms</sub></div><div class="telemetry-value">${data.vRms} m/s</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Nội năng U (i=${data.dof})</div><div class="telemetry-value">${data.U} kJ</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Hiệu suất Carnot</div><div class="telemetry-value">${data.efficiency}</div></div>
         `;
       } else if (type === 'circuit') {
         hudStatus.textContent = `${data.status} • I = ${data.I} A`;
         telemetryGrid.innerHTML = `
-          <div class="telemetry-item"><div class="telemetry-label">Dòng tổng I / I_đèn</div><div class="telemetry-value">${data.I} / ${data.Ibulb} A</div></div>
-          <div class="telemetry-item"><div class="telemetry-label">Tổng trở R_tđ</div><div class="telemetry-value">${data.Rtotal} Ω</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Dòng tổng I / I<sub>đèn</sub></div><div class="telemetry-value">${data.I} / ${data.Ibulb} A</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Tổng trở R<sub>tđ</sub></div><div class="telemetry-value">${data.Rtotal} Ω</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Công suất đèn P</div><div class="telemetry-value">${data.Pbulb} W</div></div>
-          <div class="telemetry-item"><div class="telemetry-label">Áp ngoài U_ng (U_r)</div><div class="telemetry-value">${data.Uout} (${data.Uinternal}) V</div></div>
-          <div class="telemetry-item"><div class="telemetry-label">Áp trên đèn U_đèn</div><div class="telemetry-value">${data.Ubulb} V</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Áp ngoài U<sub>ng</sub> (U<sub>r</sub>)</div><div class="telemetry-value">${data.Uout} (${data.Uinternal}) V</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Áp trên đèn U<sub>đèn</sub></div><div class="telemetry-value">${data.Ubulb} V</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Độ sáng bóng đèn</div><div class="telemetry-value">${data.brightness}%</div></div>
         `;
       } else if (type === 'magnetism') {
@@ -533,7 +533,7 @@
           <div class="telemetry-item"><div class="telemetry-label">Góc tới mặt 2 (r₂)</div><div class="telemetry-value">${data.r2}°</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Góc ló i₂</div><div class="telemetry-value">${data.i2}</div></div>
           <div class="telemetry-item"><div class="telemetry-label">Góc lệch D</div><div class="telemetry-value">${data.deviation}</div></div>
-          <div class="telemetry-item"><div class="telemetry-label">Góc giới hạn i_gh</div><div class="telemetry-value">${data.criticalAngle}°</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Góc giới hạn i<sub>gh</sub></div><div class="telemetry-value">${data.criticalAngle}°</div></div>
         `;
       } else if (type === 'waves') {
         hudStatus.textContent = data.status;
@@ -600,8 +600,8 @@
           <div class="flex flex-wrap gap-2 text-xs">
             <span class="badge badge-red">↓ Đỏ: Trọng lực g (luôn hướng xuống)</span>
             <span class="badge badge-yellow">● Vàng: Vận tốc tổng v</span>
-            <span class="badge badge-blue">● Xanh lam: v_x</span>
-            <span class="badge badge-green">● Xanh lá: v_y</span>
+            <span class="badge badge-blue">● Xanh lam: v<sub>x</sub></span>
+            <span class="badge badge-green">● Xanh lá: v<sub>y</sub></span>
           </div>
         `;
         bindRange('v0', 'v0', ' m/s');
@@ -620,23 +620,23 @@
             <input type="range" id="ctrl-mass" min="1" max="20" step="0.5" value="${initP.mass}" />
           </div>
           <div class="control-group">
-            <div class="control-label-row"><label>Hệ số ma sát nghỉ (μ_s)</label><span class="control-val" id="val-muStatic">${initP.muStatic}</span></div>
+            <div class="control-label-row"><label>Hệ số ma sát nghỉ (μ<sub>s</sub>)</label><span class="control-val" id="val-muStatic">${initP.muStatic}</span></div>
             <input type="range" id="ctrl-muStatic" min="0" max="0.9" step="0.02" value="${initP.muStatic}" />
           </div>
           <div class="control-group">
-            <div class="control-label-row"><label>Hệ số ma sát trượt (μ_k ≤ μ_s)</label><span class="control-val" id="val-muKinetic">${initP.muKinetic}</span></div>
+            <div class="control-label-row"><label>Hệ số ma sát trượt (μ<sub>k</sub> ≤ μ<sub>s</sub>)</label><span class="control-val" id="val-muKinetic">${initP.muKinetic}</span></div>
             <input type="range" id="ctrl-muKinetic" min="0" max="0.9" step="0.02" value="${initP.muKinetic}" />
           </div>
           <label class="checkbox-row">
             <input type="checkbox" id="ctrl-comp" ${initP.showComponents ? 'checked' : ''} />
-            <span>Hiển thị thành phần phân tích Px (Cam) & Py (Vàng)</span>
+            <span>Hiển thị thành phần phân tích P<sub>x</sub> (Cam) & P<sub>y</sub> (Vàng)</span>
           </label>
           <div class="flex flex-wrap gap-2 text-xs">
             <span class="badge badge-red">● P: Trọng lực</span>
             <span class="badge badge-green">● N: Phản lực</span>
-            <span class="badge badge-purple">● Fms: Ma sát</span>
-            <span class="badge badge-orange">● Px: Kéo xuống</span>
-            <span class="badge badge-yellow">● Py: Nén mặt</span>
+            <span class="badge badge-purple">● F<sub>ms</sub>: Ma sát</span>
+            <span class="badge badge-orange">● P<sub>x</sub>: Kéo xuống</span>
+            <span class="badge badge-yellow">● P<sub>y</sub>: Nén mặt</span>
           </div>
         `;
         bindRange('angle', 'angle', '°');
@@ -710,7 +710,7 @@
             <input type="range" id="ctrl-resistance" min="1" max="40" step="1" value="${initP.resistance}" />
           </div>
           <div class="control-group">
-            <div class="control-label-row"><label>Điện trở bóng đèn (R_đèn)</label><span class="control-val" id="val-bulbResistance">${initP.bulbResistance} Ω</span></div>
+            <div class="control-label-row"><label>Điện trở bóng đèn (R<sub>đèn</sub>)</label><span class="control-val" id="val-bulbResistance">${initP.bulbResistance} Ω</span></div>
             <input type="range" id="ctrl-bulbResistance" min="2" max="20" step="1" value="${initP.bulbResistance}" />
           </div>
           <div class="control-group">
@@ -775,7 +775,7 @@
           <div class="flex flex-wrap gap-2 text-xs">
             <span class="badge badge-teal">● Đường sức từ B</span>
             <span class="badge badge-yellow">● Vận tốc v</span>
-            <span class="badge badge-green">● Lực Lorentz F_L</span>
+            <span class="badge badge-green">● Lực Lorentz F<sub>L</sub></span>
           </div>
         `;
         document.getElementById('ctrl-magMode').addEventListener('change', (e) => {

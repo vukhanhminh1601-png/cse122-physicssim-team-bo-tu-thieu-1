@@ -66,6 +66,45 @@ export function createSimChartWidget(canvasEl) {
     ctx.fillRect(0, 0, w, h);
   }
 
+  function drawSubText(ctx, text, x, y, align = 'left') {
+    const baseFont = ctx.font;
+    const sizeMatch = baseFont.match(/(\d+(?:\.\d+)?)px/);
+    const baseSize = sizeMatch ? Number(sizeMatch[1]) : 11;
+    const subSize = Math.max(7.5, Math.round(baseSize * 0.74));
+    const subFont = baseFont.replace(/(\d+(?:\.\d+)?)px/, `${subSize}px`);
+    const parts = String(text).split(/([A-Za-zÀ-ỹα-ωΑ-Ω])_([A-Za-z0-9À-ỹ⊥]+)/g);
+
+    const segs = [];
+    let totalW = 0;
+    ctx.save();
+    for (let i = 0; i < parts.length; i += 3) {
+      if (parts[i]) {
+        ctx.font = baseFont;
+        const w = ctx.measureText(parts[i]).width;
+        segs.push({ t: parts[i], f: baseFont, dy: 0, w });
+        totalW += w;
+      }
+      if (i + 2 < parts.length) {
+        ctx.font = baseFont;
+        const w1 = ctx.measureText(parts[i + 1]).width;
+        segs.push({ t: parts[i + 1], f: baseFont, dy: 0, w: w1 });
+        totalW += w1;
+        ctx.font = subFont;
+        const w2 = ctx.measureText(parts[i + 2]).width;
+        segs.push({ t: parts[i + 2], f: subFont, dy: Math.round(baseSize * 0.24), w: w2 });
+        totalW += w2;
+      }
+    }
+    let cx = align === 'center' ? x - totalW / 2 : align === 'right' ? x - totalW : x;
+    ctx.textAlign = 'left';
+    for (const seg of segs) {
+      ctx.font = seg.f;
+      ctx.fillText(seg.t, cx, y + seg.dy);
+      cx += seg.w;
+    }
+    ctx.restore();
+  }
+
   function drawAxes(x0, y0, pw, ph, c, xLabel, yLabel) {
     ctx.strokeStyle = c.axis;
     ctx.lineWidth = 1.2;
@@ -76,11 +115,9 @@ export function createSimChartWidget(canvasEl) {
     ctx.stroke();
 
     ctx.fillStyle = c.muted;
-    ctx.font = '600 10px "Plus Jakarta Sans", sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(xLabel, x0 + pw, y0 + ph + 15);
-    ctx.textAlign = 'left';
-    ctx.fillText(yLabel, x0 + 6, y0 + 11);
+    ctx.font = '600 10px "Be Vietnam Pro", sans-serif';
+    drawSubText(ctx, xLabel, x0 + pw, y0 + ph + 15, 'right');
+    drawSubText(ctx, yLabel, x0 + 6, y0 + 11, 'left');
   }
 
   function drawProjectile(w, h, c, params, tel, extra) {
@@ -130,9 +167,8 @@ export function createSimChartWidget(canvasEl) {
     const samples = extra?.samples || [];
 
     ctx.fillStyle = c.text;
-    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('Đồ thị vận tốc đứng v_y(t)', gx, 18);
+    ctx.font = '700 11px "Be Vietnam Pro", sans-serif';
+    drawSubText(ctx, 'Đồ thị vận tốc đứng v_y(t)', gx, 18, 'left');
 
     const Tmax = Math.max(0.5, Number(tel.flightTime || 1));
     const maxVy = Math.max(5, params.v0 * 1.05);
@@ -377,8 +413,8 @@ export function createSimChartWidget(canvasEl) {
     uItems.forEach((it, idx) => {
       const y = 44 + idx * 46;
       ctx.fillStyle = c.muted;
-      ctx.font = '600 10px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(`${it.label}: ${it.val.toFixed(2)} V`, vx, y);
+      ctx.font = '600 10px "Be Vietnam Pro", sans-serif';
+      drawSubText(ctx, `${it.label}: ${it.val.toFixed(2)} V`, vx, y, 'left');
       ctx.fillStyle = c.grid;
       ctx.fillRect(vx, y + 6, vw, 18);
       ctx.fillStyle = it.color;
@@ -391,8 +427,8 @@ export function createSimChartWidget(canvasEl) {
     const n = params.ior;
     const A = (params.apexAngle * Math.PI) / 180;
     ctx.fillStyle = c.text;
-    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`Góc lệch D(i₁) — Góc lệch cực tiểu D_min = ${tel.minDeviation}° (tại i₁ = ${tel.i1MinDev}°)`, gx, 16);
+    ctx.font = '700 11px "Be Vietnam Pro", sans-serif';
+    drawSubText(ctx, `Góc lệch D(i₁) — Góc lệch cực tiểu D_min = ${tel.minDeviation}° (tại i₁ = ${tel.i1MinDev}°)`, gx, 16, 'left');
     drawAxes(gx, gy, gw, gh, c, 'i₁ (°)', 'D (°)');
 
     ctx.strokeStyle = c.accent;

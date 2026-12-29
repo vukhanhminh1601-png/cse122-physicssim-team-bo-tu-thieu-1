@@ -4,7 +4,7 @@
  * Sử dụng hiệu ứng lật 3D CSS (perspective + transform-style: preserve-3d).
  */
 
-import { escapeHtml, getTopicBadge, showToast } from '../main.js';
+import { escapeHtml, formatPhysicsHtml, getTopicBadge, showToast } from '../main.js';
 
 const MASTERED_KEY = 'physicssim_mastered_cards';
 
@@ -95,10 +95,10 @@ export function initFlashcardsWidget(container, allCards = []) {
                     </div>
                     <div style="text-align:center; padding: 12px 0;">
                       <div class="text-xs text-muted mb-2" style="text-transform:uppercase;letter-spacing:.08em;">Câu hỏi / Khái niệm</div>
-                      <h3 style="font-size:1.25rem; line-height:1.45;">${escapeHtml(card.front)}</h3>
+                      <h3 style="font-size:1.25rem; line-height:1.45;">${formatPhysicsHtml(card.front)}</h3>
                     </div>
                     <div class="flex-between text-xs text-muted">
-                      <span>💡 Gợi ý: ${escapeHtml(card.hint || 'Suy luận từ định luật cơ bản')}</span>
+                      <span>💡 Gợi ý: ${formatPhysicsHtml(card.hint || 'Suy luận từ định luật cơ bản')}</span>
                       <span>Nhấn để lật mặt sau ↻</span>
                     </div>
                   </div>
@@ -109,9 +109,9 @@ export function initFlashcardsWidget(container, allCards = []) {
                       <span class="text-xs text-muted">Thẻ ${currentIndex + 1} / ${list.length}</span>
                     </div>
                     <div style="text-align:center; padding: 8px 0;">
-                      <p style="font-size:1.05rem; margin-bottom:14px;">${escapeHtml(card.back)}</p>
+                      <p style="font-size:1.05rem; margin-bottom:14px;">${formatPhysicsHtml(card.back)}</p>
                       <div class="formula-box" style="display:inline-block; text-align:center;">
-                        ${escapeHtml(card.formula || '')}
+                        ${formatPhysicsHtml(card.formula || '')}
                       </div>
                     </div>
                     <div class="flex-between text-xs text-muted">
@@ -382,7 +382,7 @@ export function initQuickQuizWidget(container, allQuestions = []) {
             <span class="badge ${badge.cls}">${badge.icon} ${badge.label}</span>
             <span class="text-sm text-muted">Câu ${qIndex + 1} / ${quizSet.length} • Đúng: ${score}</span>
           </div>
-          <h3 style="font-size:1.12rem; margin-bottom:18px;">${escapeHtml(q.question)}</h3>
+          <h3 style="font-size:1.12rem; margin-bottom:18px;">${formatPhysicsHtml(q.question)}</h3>
 
           <div>
             ${q.options.map((opt, idx) => {
@@ -394,7 +394,7 @@ export function initQuickQuizWidget(container, allQuestions = []) {
               return `
                 <button type="button" class="option-item ${cls}" data-opt="${idx}" style="width:100%; text-align:left;" ${selectedOption !== null ? 'disabled' : ''}>
                   <span class="badge badge-gray">${String.fromCharCode(65 + idx)}</span>
-                  <span>${escapeHtml(opt)}</span>
+                  <span>${formatPhysicsHtml(opt)}</span>
                 </button>
               `;
             }).join('')}
@@ -403,7 +403,7 @@ export function initQuickQuizWidget(container, allQuestions = []) {
           ${selectedOption !== null ? `
             <div class="formula-box mt-4">
               <strong>${selectedOption === q.correctIndex ? '✅ Chính xác!' : '❌ Chưa chính xác.'}</strong>
-              ${escapeHtml(q.explanation)}
+              ${formatPhysicsHtml(q.explanation)}
               ${q.simId ? `<div class="mt-2"><a class="btn btn-outline btn-sm" href="./simulation.html?id=${encodeURIComponent(q.simId)}">🔬 Kiểm chứng bằng Lab 3D</a></div>` : ''}
             </div>
             <div class="flex-between mt-4">

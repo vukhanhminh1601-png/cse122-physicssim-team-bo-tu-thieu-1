@@ -4,7 +4,7 @@
  * Hỗ trợ đủ 6 chuyên đề (Quang học khúc xạ & giao thoa, Cơ học, Nhiệt học, Điện học, Từ học, Sóng).
  */
 
-import { escapeHtml } from '../main.js';
+import { escapeHtml, formatPhysicsHtml } from '../main.js';
 
 const STEP_SCENARIOS = {
   't-optics': {
@@ -103,8 +103,8 @@ export function mountStepVisualizer(container, lesson) {
 
           <div class="flex" style="flex-direction:column; gap:12px;">
             <div class="card" style="padding:14px;">
-              <strong style="color:var(--primary);">${escapeHtml(curStep.title)}</strong>
-              <p class="text-sm text-secondary mt-2">${escapeHtml(curStep.text)}</p>
+              <strong style="color:var(--primary);">${formatPhysicsHtml(curStep.title)}</strong>
+              <p class="text-sm text-secondary mt-2">${formatPhysicsHtml(curStep.text)}</p>
             </div>
 
             <div class="control-group">
@@ -136,6 +136,34 @@ export function mountStepVisualizer(container, lesson) {
     });
   }
 
+  function drawSubText(ctx, text, x, y) {
+    const baseFont = ctx.font;
+    const sizeMatch = baseFont.match(/(\d+(?:\.\d+)?)px/);
+    const baseSize = sizeMatch ? Number(sizeMatch[1]) : 12;
+    const subSize = Math.max(8, Math.round(baseSize * 0.74));
+    const subFont = baseFont.replace(/(\d+(?:\.\d+)?)px/, `${subSize}px`);
+    const parts = String(text).split(/([A-Za-zÀ-ỹα-ωΑ-Ω])_([A-Za-z0-9À-ỹ⊥]+)/g);
+    let cx = x;
+    ctx.save();
+    for (let i = 0; i < parts.length; i += 3) {
+      const normal = parts[i];
+      if (normal) {
+        ctx.font = baseFont;
+        ctx.fillText(normal, cx, y);
+        cx += ctx.measureText(normal).width;
+      }
+      if (i + 2 < parts.length) {
+        ctx.font = baseFont;
+        ctx.fillText(parts[i + 1], cx, y);
+        cx += ctx.measureText(parts[i + 1]).width;
+        ctx.font = subFont;
+        ctx.fillText(parts[i + 2], cx, y + Math.round(baseSize * 0.24));
+        cx += ctx.measureText(parts[i + 2]).width;
+      }
+    }
+    ctx.restore();
+  }
+
   function drawArrow(ctx, x1, y1, x2, y2, color, label = '') {
     ctx.save();
     ctx.strokeStyle = color;
@@ -154,7 +182,7 @@ export function mountStepVisualizer(container, lesson) {
     ctx.fill();
     if (label) {
       ctx.font = 'bold 11px sans-serif';
-      ctx.fillText(label, x2 + 6, y2 - 4);
+      drawSubText(ctx, label, x2 + 6, y2 - 4);
     }
     ctx.restore();
   }
@@ -265,7 +293,7 @@ export function mountStepVisualizer(container, lesson) {
       const eff = ((1 - 300 / paramVal) * 100).toFixed(1);
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '12px monospace';
-      ctx.fillText(`T₁ = ${paramVal} K  |  T₂ = 300 K  |  H_max = ${eff}%`, 24, 28);
+      drawSubText(ctx, `T₁ = ${paramVal} K  |  T₂ = 300 K  |  H_max = ${eff}%`, 24, 28);
     } else if (topic === 't-electric') {
       // Mạch chữ nhật 2D minh họa từng bước
       ctx.strokeStyle = '#64748b';

@@ -4,7 +4,7 @@
  * Hiển thị dạng slide-over drawer mở từ Navbar trên mọi trang HTML.
  */
 
-import { showToast } from '../main.js';
+import { showToast, formatPhysicsHtml } from '../main.js';
 
 const CONSTANTS = [
   { sym: 'g', name: 'Gia tốc trọng trường (Trái Đất)', val: '9.81', unit: 'm/s²' },
@@ -15,8 +15,8 @@ const CONSTANTS = [
   { sym: 'e', name: 'Điện tích nguyên tố', val: '1.602e-19', unit: 'C' },
   { sym: 'm_e', name: 'Khối lượng electron', val: '9.109e-31', unit: 'kg' },
   { sym: 'm_p', name: 'Khối lượng proton', val: '1.673e-27', unit: 'kg' },
-  { sym: 'μ₀', name: 'Độ từ thẩm chân không', val: '1.257e-6', unit: 'T·m/A' },
-  { sym: 'ε₀', name: 'Hằng số điện môi chân không', val: '8.854e-12', unit: 'F/m' },
+  { sym: 'μ_0', name: 'Độ từ thẩm chân không', val: '1.257e-6', unit: 'T·m/A' },
+  { sym: 'ε_0', name: 'Hằng số điện môi chân không', val: '8.854e-12', unit: 'F/m' },
   { sym: 'h', name: 'Hằng số Planck', val: '6.626e-34', unit: 'J·s' }
 ];
 
@@ -65,11 +65,11 @@ export function mountPhysicsToolkit() {
           ${CONSTANTS.map(item => `
             <button type="button" class="toolkit-const-row" data-copy-val="${item.val}">
               <div>
-                <strong class="mono" style="color:var(--primary);">${item.sym}</strong>
+                <strong class="mono" style="color:var(--primary); font-size:0.96rem;">${formatPhysicsHtml(item.sym)}</strong>
                 <div class="text-xs text-muted">${item.name}</div>
               </div>
               <div class="mono text-xs" style="font-weight:700; text-align:right;">
-                ${item.val}<div class="text-muted">${item.unit}</div>
+                ${formatPhysicsHtml(item.val)}<div class="text-muted">${item.unit}</div>
               </div>
             </button>
           `).join('')}
@@ -127,7 +127,7 @@ export function mountPhysicsToolkit() {
             <div class="card" style="padding:12px;">
               <strong class="text-sm">${sec.ch}</strong>
               <ul class="mt-2" style="display:flex; flex-direction:column; gap:6px; padding-left:16px;">
-                ${sec.items.map(f => `<li class="mono text-xs text-secondary">${f}</li>`).join('')}
+                ${sec.items.map(f => `<li class="mono text-xs text-secondary">${formatPhysicsHtml(f)}</li>`).join('')}
               </ul>
             </div>
           `).join('')}

@@ -150,7 +150,7 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, getCurrentUser, escapeHtml, getTopicBadge, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, escapeHtml, formatPhysicsHtml, formatPhysicsInHtml, getTopicBadge, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { validateForm, rules } from '../js/validation.js';
 
@@ -397,11 +397,11 @@
             <p class="text-secondary text-sm mb-4">${escapeHtml(document.getElementById('field-summary').value || '')}</p>
             ${fList.length ? `<div class="flex mb-4" style="flex-direction:column; gap:8px;">${fList.map(f => `
               <div class="formula-box">
-                <div class="text-xs text-muted">${escapeHtml(f.name)}</div>
-                <div class="mono" style="font-weight:700;">${escapeHtml(f.expression)}</div>
-                ${f.note ? `<div class="text-xs text-muted mt-1">${escapeHtml(f.note)}</div>` : ''}
+                <div class="text-xs text-muted">${formatPhysicsHtml(f.name)}</div>
+                <div class="mono" style="font-weight:700;">${formatPhysicsHtml(f.expression)}</div>
+                ${f.note ? `<div class="text-xs text-muted mt-1">${formatPhysicsHtml(f.note)}</div>` : ''}
               </div>`).join('')}</div>` : ''}
-            <div style="font-size:0.9rem; line-height:1.65; padding-top:10px; border-top:1px solid var(--border-color);">${htmlContent || '<p class="text-muted">Chưa có nội dung.</p>'}</div>
+            <div style="font-size:0.9rem; line-height:1.65; padding-top:10px; border-top:1px solid var(--border-color);">${htmlContent ? formatPhysicsInHtml(htmlContent) : '<p class="text-muted">Chưa có nội dung.</p>'}</div>
           `;
         }
       }

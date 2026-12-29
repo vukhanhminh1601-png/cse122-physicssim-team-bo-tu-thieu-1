@@ -28,7 +28,7 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, getCurrentUser, escapeHtml, getTopicBadge, formatDate, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, escapeHtml, formatPhysicsHtml, getTopicBadge, formatDate, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
 
     await initApp();
@@ -149,7 +149,7 @@
               <span class="badge badge-blue">Câu ${currentQ + 1} / ${examQuestions.length}</span>
               <span class="text-xs text-muted">${escapeHtml(q.difficulty || 'Cơ bản')}</span>
             </div>
-            <h3 style="font-size:1.15rem; margin-bottom:20px;">${escapeHtml(q.question)}</h3>
+            <h3 style="font-size:1.15rem; margin-bottom:20px;">${formatPhysicsHtml(q.question)}</h3>
 
             <div>
               ${q.type === 'numeric' ? `
@@ -166,7 +166,7 @@
               ` : q.options.map((opt, idx) => `
                 <button type="button" class="option-item ${answers[q.id] === idx ? 'selected' : ''}" data-pick="${idx}" style="width:100%; text-align:left;">
                   <span class="badge badge-gray">${String.fromCharCode(65 + idx)}</span>
-                  <span>${escapeHtml(opt)}</span>
+                  <span>${formatPhysicsHtml(opt)}</span>
                 </button>
               `).join('')}
             </div>
@@ -294,7 +294,7 @@
             return `
               <div class="card">
                 <div class="flex-between mb-2">
-                  <strong>Câu ${idx + 1}: ${escapeHtml(q.question)}</strong>
+                  <strong>Câu ${idx + 1}: ${formatPhysicsHtml(q.question)}</strong>
                   <span class="badge ${ok ? 'badge-green' : 'badge-red'}">${ok ? '✓ Đúng' : '✕ Sai'}</span>
                 </div>
                 <div class="text-sm text-secondary mb-2">
@@ -302,7 +302,7 @@
                   Đáp án đúng: <strong style="color:var(--success);">${escapeHtml(correctText)}</strong>
                 </div>
                 <div class="formula-box text-xs">
-                  💡 Giải thích: ${escapeHtml(q.explanation)}
+                  💡 Giải thích: ${formatPhysicsHtml(q.explanation)}
                   ${q.simId ? `<div class="mt-2"><a class="btn btn-outline btn-sm" href="./simulation.html?id=${encodeURIComponent(q.simId)}">🔬 Mở thí nghiệm 3D kiểm chứng</a></div>` : ''}
                 </div>
               </div>

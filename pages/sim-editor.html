@@ -112,7 +112,7 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, getCurrentUser, escapeHtml, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, escapeHtml, formatPhysicsHtml, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { validateForm, rules } from '../js/validation.js';
     import { createProjectileSim } from '../js/modules/sim-projectile-3d.js';
@@ -275,7 +275,7 @@
         paramsHost.innerHTML = selectsHtml + cfg.fields.map(f => `
           <div class="control-group">
             <div class="control-label-row">
-              <label>${f.label}</label>
+              <label>${formatPhysicsHtml(f.label)}</label>
               <span class="control-val" id="pv-${f.key}">${currentParams[f.key]}</span>
             </div>
             <input type="range" data-param-key="${f.key}" min="${f.min}" max="${f.max}" step="${f.step}" value="${currentParams[f.key]}" />
