@@ -115,6 +115,10 @@
     height: 340px;
   }
 
+  .sim-realworld-hud-tag {
+    display: none;
+  }
+
   .telemetry-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

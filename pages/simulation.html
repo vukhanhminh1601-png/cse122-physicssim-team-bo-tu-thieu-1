@@ -50,6 +50,7 @@
             <div class="sim-hud-badge" id="sim-hud-status">Đang khởi tạo WebGL...</div>
             <div class="sim-hud-badge">🖱️ Kéo để xoay • Cuộn để zoom • Chuột phải để dịch</div>
           </div>
+          <div class="sim-hud-bottom" id="sim-realworld-panel" aria-live="polite"></div>
         </div>
 
         <div class="sim-toolbar">
@@ -73,8 +74,6 @@
             <button class="btn btn-outline btn-sm" id="btn-log-data">📋 Ghi nhận phép đo</button>
           </div>
         </div>
-
-        <div class="sim-realworld-panel" id="sim-realworld-panel" aria-live="polite"></div>
 
         <div class="sim-chart-panel" id="sim-chart-panel">
           <div class="flex-between mb-2">
@@ -248,19 +247,30 @@
       }
     }
 
+    let realworldCollapsed = false;
+
     function renderRealWorldPanel(type) {
       if (!realworldPanelEl) return;
       const app = getRealWorldApp(activeSimId, type);
       realworldPanelEl.innerHTML = `
-        <div class="sim-realworld-header">
-          <span class="badge badge-blue">🌍 Ứng dụng thực tế</span>
-          <div class="sim-realworld-tags">
-            ${(app.tags || []).map(tag => `<span class="badge badge-gray">${escapeHtml(tag)}</span>`).join('')}
+        <div class="sim-realworld-hud ${realworldCollapsed ? 'is-collapsed' : ''}">
+          <div class="sim-realworld-hud-top">
+            <div class="sim-realworld-hud-heading">
+              <span class="sim-realworld-hud-pill">🌍 Ứng dụng thực tế</span>
+              <strong class="sim-realworld-hud-title">${escapeHtml(app.title)}</strong>
+            </div>
+            <div class="sim-realworld-hud-right">
+              ${realworldCollapsed ? '' : (app.tags || []).map(tag => `<span class="sim-realworld-hud-tag">${escapeHtml(tag)}</span>`).join('')}
+              <button type="button" class="sim-realworld-toggle" id="btn-toggle-realworld">${realworldCollapsed ? 'Xem ▴' : 'Thu gọn ▾'}</button>
+            </div>
           </div>
+          ${realworldCollapsed ? '' : `<p class="sim-realworld-hud-detail">${escapeHtml(app.detail)}</p>`}
         </div>
-        <div class="sim-realworld-title">${escapeHtml(app.title)}</div>
-        <p class="sim-realworld-detail">${escapeHtml(app.detail)}</p>
       `;
+      realworldPanelEl.querySelector('#btn-toggle-realworld')?.addEventListener('click', () => {
+        realworldCollapsed = !realworldCollapsed;
+        renderRealWorldPanel(activeType);
+      });
     }
 
     let poeSolvedMap = {};
