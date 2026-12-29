@@ -3069,3 +3069,112 @@ body.projector-mode .studio-projector-wrap {
   outline: none;
   color: var(--text-primary);
 }
+
+/* ==========================================================================
+   Cel-Shaded 3D Drafting Bench, Floating Callout Tags & Viewbar
+   ========================================================================== */
+.sim-3d-tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 3;
+}
+.sim-3d-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -100%);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1.5px solid #1e293b;
+  color: #121c2b;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+  transition: opacity 0.15s ease;
+}
+.sim-3d-tag.is-readout {
+  background: #121c2b;
+  border-color: #121c2b;
+  color: #f8fafc;
+  font-size: 0.72rem;
+  padding: 4px 10px;
+}
+.sim-3d-tag.is-accent {
+  background: #e0f2fe;
+  border-color: #0284c7;
+  color: #0369a1;
+}
+
+.sim-3d-viewbar {
+  position: absolute;
+  top: 50px;
+  right: 12px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #d6cdbc;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(8px);
+}
+.sim-3d-viewbar.is-dark {
+  background: rgba(15, 23, 42, 0.84);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.sim-3d-vbtn {
+  width: 30px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #121c2b;
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.sim-3d-vbtn:hover {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0284c7;
+}
+.sim-3d-vbtn.is-active {
+  background: #0284c7;
+  color: #ffffff;
+}
+.sim-3d-viewbar.is-dark .sim-3d-vbtn {
+  color: #e2e8f0;
+}
+.sim-3d-viewbar.is-dark .sim-3d-vbtn:hover {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+.sim-3d-vsep {
+  width: 1px;
+  height: 16px;
+  background: #d6cdbc;
+  margin: 0 2px;
+}
+.sim-3d-viewbar.is-dark .sim-3d-vsep {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.sim-canvas-wrap.is-light-bench {
+  background: #f5efe2;
+}
+.sim-canvas-wrap.is-light-bench .sim-hud-badge {
+  background: rgba(255, 255, 255, 0.90);
+  color: #121c2b;
+  border-color: #d6cdbc;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
