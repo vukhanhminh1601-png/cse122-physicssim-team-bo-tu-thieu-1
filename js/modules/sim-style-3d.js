@@ -132,14 +132,22 @@ export function createGlowHalo(hexColor = '#fde047', size = 3.2) {
 /**
  * Bàn kỹ thuật sáng ấm (#f5efe2) / tối (#0b1220) kèm lưới mảnh và bộ đèn studio dịu.
  */
-export function createDraftingBench(scene, { size = 32, divisions = 32, isDark = false } = {}) {
+export function createDraftingBench(scene, {
+  size = 32,
+  divisions = 32,
+  isDark = false,
+  centerX = 0,
+  centerZ = 0,
+  floorY = 0,
+  showGrid = true
+} = {}) {
   let dark = Boolean(isDark);
 
   const floorGeo = new THREE.PlaneGeometry(size * 2.4, size * 2.4);
   const floorMat = new THREE.MeshBasicMaterial({ color: dark ? 0x0b1220 : 0xf5efe2 });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.02;
+  floor.position.set(centerX, floorY - 0.02, centerZ);
   scene.add(floor);
 
   let grid = null;
@@ -148,11 +156,13 @@ export function createDraftingBench(scene, { size = 32, divisions = 32, isDark =
       scene.remove(grid);
       grid.geometry.dispose();
       grid.material.dispose();
+      grid = null;
     }
+    if (!showGrid) return;
     const cMain = dark ? 0x24344d : 0xd9cebc;
     const cSub = dark ? 0x172336 : 0xe8dfd0;
     grid = new THREE.GridHelper(size, divisions, cMain, cSub);
-    grid.position.y = 0;
+    grid.position.set(centerX, floorY, centerZ);
     scene.add(grid);
   }
 
@@ -324,6 +334,143 @@ export function createViewbar(container, callbacks = {}) {
     },
     dispose() {
       bar.remove();
+    }
+  };
+}
+
+/**
+ * Gắn trọn bộ bàn thí nghiệm cel-shaded, lớp nhãn nổi 3D, thanh góc nhìn nhanh
+ * và đồng bộ giao diện Sáng / Tối cho một động cơ mô phỏng Three.js.
+ */
+export function attachStudioRig({
+  container,
+  scene,
+  camera,
+  controls,
+  defaultPos,
+  topPos,
+  target,
+  benchOptions = {},
+  defaultDark,
+  onThemeChange
+}) {
+  const initialDark = defaultDark !== undefined
+    ? Boolean(defaultDark)
+    : (typeof document !== 'undefined' && document.documentElement?.dataset?.theme === 'dark');
+
+  const bench = createDraftingBench(scene, { ...benchOptions, isDark: initialDark });
+  const hasDom = typeof document !== 'undefined' && container && typeof container.appendChild === 'function';
+  const canvasWrap = hasDom ? (container.closest?.('.sim-canvas-wrap') || null) : null;
+  const callouts = hasDom ? createCalloutLayer(container) : {
+    update: () => {},
+    setVisible: () => {},
+    isVisible: () => false,
+    dispose: () => {}
+  };
+
+  let manualBenchOverride = false;
+  let isTopView = false;
+  const yAxis = new THREE.Vector3(0, 1, 0);
+  const offset = new THREE.Vector3();
+
+  function rotateCamera(angleRad) {
+    offset.copy(camera.position).sub(controls.target).applyAxisAngle(yAxis, angleRad);
+    camera.position.copy(controls.target).add(offset);
+    isTopView = false;
+    viewbar.setTopActive(false);
+    controls.update();
+  }
+
+  function zoomCamera(factor) {
+    offset.copy(camera.position).sub(controls.target);
+    const nextLen = Math.max(3, Math.min(75, offset.length() * factor));
+    if (offset.lengthSq() > 1e-6) offset.setLength(nextLen);
+    camera.position.copy(controls.target).add(offset);
+    controls.update();
+  }
+
+  function resetCamera() {
+    camera.position.copy(defaultPos);
+    controls.target.copy(target);
+    isTopView = false;
+    viewbar.setTopActive(false);
+    controls.update();
+  }
+
+  let viewbar = {
+    setDark: () => {},
+    setLabelsActive: () => {},
+    setTopActive: () => {},
+    dispose: () => {}
+  };
+
+  function syncBenchUi(dark) {
+    const nextDark = Boolean(dark);
+    bench.setDark(nextDark);
+    viewbar.setDark(nextDark);
+    canvasWrap?.classList.toggle('is-light-bench', !nextDark);
+    onThemeChange?.(nextDark);
+  }
+
+  if (hasDom) {
+    viewbar = createViewbar(container, {
+      onTurnLeft: () => rotateCamera(Math.PI / 8),
+      onTurnRight: () => rotateCamera(-Math.PI / 8),
+      onZoomIn: () => zoomCamera(0.82),
+      onZoomOut: () => zoomCamera(1.22),
+      onReset: () => resetCamera(),
+      onToggleTop: () => {
+        if (isTopView) {
+          resetCamera();
+        } else {
+          camera.position.copy(topPos);
+          controls.target.copy(target);
+          isTopView = true;
+          viewbar.setTopActive(true);
+          controls.update();
+        }
+      },
+      onToggleLabels: () => {
+        const next = !callouts.isVisible();
+        callouts.setVisible(next);
+        viewbar.setLabelsActive(next);
+      },
+      onToggleBench: () => {
+        manualBenchOverride = true;
+        syncBenchUi(!bench.isDark());
+      }
+    });
+  }
+
+  syncBenchUi(initialDark);
+
+  const onGlobalTheme = (ev) => {
+    if (manualBenchOverride || defaultDark !== undefined) return;
+    const theme = ev?.detail?.theme || document.documentElement?.dataset?.theme;
+    syncBenchUi(theme === 'dark');
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('physicssim:theme', onGlobalTheme);
+  }
+
+  return {
+    bench,
+    callouts,
+    viewbar,
+    resetCamera,
+    isDark: () => bench.isDark(),
+    updateCallouts: (items) => {
+      if (!hasDom) return;
+      callouts.update(camera, container.clientWidth || 720, container.clientHeight || 500, items);
+    },
+    dispose: () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('physicssim:theme', onGlobalTheme);
+      }
+      canvasWrap?.classList.remove('is-light-bench');
+      callouts.dispose();
+      viewbar.dispose();
+      bench.dispose();
     }
   };
 }

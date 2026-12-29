@@ -8,6 +8,13 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  createToonMat,
+  addInkOutline,
+  addCreaseLines,
+  createContactShadow,
+  attachStudioRig
+} from './sim-style-3d.js';
 
 export function createMagnetismSim(container, initialParams = {}, onTelemetry = null) {
   const params = {
@@ -23,12 +30,14 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
 
   // 1. Khởi tạo Scene, Camera, Renderer
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x081021);
 
   const w = container.clientWidth || 720;
   const h = container.clientHeight || 500;
   const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 150);
-  camera.position.set(0, 7.6, 11.2);
+  const DEFAULT_CAM_POS = new THREE.Vector3(0, 7.6, 11.2);
+  const TOP_CAM_POS = new THREE.Vector3(0, 16, 0.01);
+  const DEFAULT_TARGET = new THREE.Vector3(0, 0.6, 0);
+  camera.position.copy(DEFAULT_CAM_POS);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(w, h);
@@ -38,26 +47,23 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.target.set(0, 0.6, 0);
+  controls.target.copy(DEFAULT_TARGET);
   controls.update();
 
-  // 2. Ánh sáng & mặt bàn thí nghiệm
-  scene.add(new THREE.AmbientLight(0xdbeafe, 0.72));
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
-  dirLight.position.set(8, 16, 10);
-  scene.add(dirLight);
+  let onBenchThemeSync = null;
 
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(36, 26),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 })
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -1.2;
-  scene.add(floor);
-
-  const grid = new THREE.GridHelper(32, 32, 0x334155, 0x1e293b);
-  grid.position.y = -1.18;
-  scene.add(grid);
+  // 2. Bàn kỹ thuật cel-shaded, nhãn nổi 3D & thanh điều khiển góc nhìn nhanh
+  const rig = attachStudioRig({
+    container,
+    scene,
+    camera,
+    controls,
+    defaultPos: DEFAULT_CAM_POS,
+    topPos: TOP_CAM_POS,
+    target: DEFAULT_TARGET,
+    benchOptions: { size: 32, divisions: 32, floorY: -1.2 },
+    onThemeChange: () => onBenchThemeSync?.()
+  });
 
   const worldGroup = new THREE.Group();
   scene.add(worldGroup);
@@ -99,17 +105,17 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
 
     const base = new THREE.Mesh(
       new THREE.CylinderGeometry(0.32, 0.36, 0.08, 16),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+      createToonMat(0x475569)
     );
     group.add(base);
 
     const needle = new THREE.Group();
     needle.position.y = 0.14;
 
-    // Đầu Bắc (Đỏ) hướng +X cục bộ, đầu Nam (Trắng) hướng -X cục bộ
+    // Đầu Bắc (Đỏ) hướng +X cục bộ, đầu Nam (Trắng/Xám tương phản) hướng -X cục bộ
     const northCone = new THREE.Mesh(
       new THREE.ConeGeometry(0.09, 0.34, 12),
-      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.35 })
+      createToonMat(0xef4444)
     );
     northCone.rotation.z = -Math.PI / 2;
     northCone.position.x = 0.17;
@@ -117,7 +123,7 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
 
     const southCone = new THREE.Mesh(
       new THREE.ConeGeometry(0.09, 0.34, 12),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3 })
+      createToonMat(rig.isDark() ? 0xe2e8f0 : 0x94a3b8)
     );
     southCone.rotation.z = Math.PI / 2;
     southCone.position.x = -0.17;
@@ -133,12 +139,13 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
    * polarity = +1 nghĩa là cực Bắc (N) nằm bên phải (+X), -1 nghĩa là cực Bắc nằm bên trái (-X).
    */
   function addDipoleFieldLoops(halfLength, polarity = 1, strength = 1.2) {
-    const loopMat = new THREE.MeshStandardMaterial({
-      color: 0x2dd4bf,
+    const dark = rig.isDark();
+    const loopColor = dark ? 0x2dd4bf : 0x0d9488;
+    const loopMat = createToonMat(loopColor, {
       emissive: 0x0d9488,
-      emissiveIntensity: 0.5 + Math.min(0.8, strength * 0.25),
+      emissiveIntensity: dark ? (0.4 + Math.min(0.6, strength * 0.2)) : 0.15,
       transparent: true,
-      opacity: 0.78
+      opacity: dark ? 0.78 : 0.85
     });
     const tubeRadius = 0.025 + Math.min(0.025, strength * 0.01);
 
@@ -166,7 +173,7 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
           new THREE.Vector3(-polarity, 0, 0),
           new THREE.Vector3(0, 0.4 + ry * Math.cos(phi), ry * Math.sin(phi)),
           0.55,
-          0x5eead4,
+          dark ? 0x5eead4 : 0x0f766e,
           0.28,
           0.16
         );
@@ -202,17 +209,22 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
       // MÔ HÌNH 1: NAM CHÂM THẲNG & LA BÀN 3D
       const northHalf = new THREE.Mesh(
         new THREE.BoxGeometry(2.2, 0.75, 0.95),
-        new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 })
+        createToonMat(0xef4444)
       );
       northHalf.position.set(1.1, 0.4, 0);
+      addCreaseLines(northHalf);
 
       const southHalf = new THREE.Mesh(
         new THREE.BoxGeometry(2.2, 0.75, 0.95),
-        new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35 })
+        createToonMat(0x2563eb)
       );
       southHalf.position.set(-1.1, 0.4, 0);
+      addCreaseLines(southHalf);
 
-      worldGroup.add(northHalf, southHalf);
+      const magnetShadow = createContactShadow(5.4, 2.2, 0.16);
+      magnetShadow.position.set(0, -1.18, 0);
+
+      worldGroup.add(northHalf, southHalf, magnetShadow);
       addDipoleFieldLoops(2.2, 1, params.fieldB);
 
       lastTelemetry = {
@@ -240,23 +252,27 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
       solenoidCurve = new THREE.CatmullRomCurve3(helixPts);
       const coilMesh = new THREE.Mesh(
         new THREE.TubeGeometry(solenoidCurve, steps, 0.075, 10, false),
-        new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.75, roughness: 0.25 })
+        createToonMat(0xd97706)
       );
       worldGroup.add(coilMesh);
+
+      const coilShadow = createContactShadow(6.0, 2.8, 0.15);
+      coilShadow.position.set(0, -1.18, 0);
+      worldGroup.add(coilShadow);
 
       // Lõi ống thủy tinh trong suốt bên trong
       const coreMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(coilR - 0.12, coilR - 0.12, coilLen, 24, 1, true),
-        new THREE.MeshPhysicalMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.14, side: THREE.DoubleSide })
+        new THREE.MeshPhysicalMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
       );
       coreMesh.rotation.z = Math.PI / 2;
       coreMesh.position.y = 0.4;
       worldGroup.add(coreMesh);
 
-      // Các hạt dòng điện chạy dọc cuộn dây
-      const beadGeo = new THREE.SphereGeometry(0.11, 10, 10);
-      const beadMat = new THREE.MeshStandardMaterial({
-        color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.4
+      // Các hạt dòng điện chạy dọc cuộn dây (không outline để giữ 60 FPS)
+      const beadGeo = new THREE.SphereGeometry(0.115, 10, 10);
+      const beadMat = createToonMat(0x0284c7, {
+        emissive: 0x0284c7, emissiveIntensity: 0.35
       });
       for (let i = 0; i < 22; i++) {
         const b = new THREE.Mesh(beadGeo, beadMat);
@@ -324,24 +340,25 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
       const isClosedLoop = Math.abs(vPara) <= 0.15;
       const pathCurve = new THREE.CatmullRomCurve3(pathPts, isClosedLoop);
       const pathTube = new THREE.Mesh(
-        new THREE.TubeGeometry(pathCurve, 140, 0.04, 8, isClosedLoop),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
+        new THREE.TubeGeometry(pathCurve, 140, 0.045, 8, isClosedLoop),
+        new THREE.MeshBasicMaterial({ color: rig.isDark() ? 0x38bdf8 : 0x0284c7, transparent: true, opacity: 0.6 })
       );
       worldGroup.add(pathTube);
 
       // Hạt mang điện (Proton đỏ cam q > 0 | Electron xanh ngọc q < 0)
-      const particleColor = qSign > 0 ? 0xf97316 : 0x22d3ee;
+      const particleColor = qSign > 0 ? 0xf97316 : 0x0891b2;
       const particle = new THREE.Mesh(
         new THREE.SphereGeometry(0.26, 24, 24),
-        new THREE.MeshStandardMaterial({
-          color: particleColor, emissive: particleColor, emissiveIntensity: 1.2, roughness: 0.2
+        createToonMat(particleColor, {
+          emissive: particleColor, emissiveIntensity: 0.28
         })
       );
+      addInkOutline(particle, 1.12);
       worldGroup.add(particle);
 
-      // Vector vận tốc v (Vàng) & Vector lực Lorentz F_L (Xanh lá) gắn trên hạt
-      const arrowV = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 1.6, 0xfacc15, 0.36, 0.22);
-      const arrowF = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1.5, 0x22c55e, 0.36, 0.22);
+      // Vector vận tốc v (Vàng/Cam) & Vector lực Lorentz F_L (Xanh lá) gắn trên hạt
+      const arrowV = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 1.6, rig.isDark() ? 0xfacc15 : 0xd97706, 0.36, 0.22);
+      const arrowF = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1.5, 0x16a34a, 0.36, 0.22);
       worldGroup.add(arrowV, arrowF);
 
       lorentzState = { particle, arrowV, arrowF, R, omega, vPerp, vPara, B, qSign, loops, totalAngle, omegaSign };
@@ -365,6 +382,10 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
     if (onTelemetry) onTelemetry(lastTelemetry);
   }
 
+  onBenchThemeSync = () => {
+    rebuildScene();
+    advanceFrame(0);
+  };
   rebuildScene();
 
   const clock = new THREE.Clock();
@@ -426,6 +447,38 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
     }
 
     controls.update();
+    if (params.mode === 'bar') {
+      rig.updateCallouts([
+        { id: 'north', label: 'CỰC BẮC (N)', pos: new THREE.Vector3(1.1, 1.25, 0) },
+        { id: 'south', label: 'CỰC NAM (S)', pos: new THREE.Vector3(-1.1, 1.25, 0) },
+        { id: 'fieldB', label: `B = ${params.fieldB.toFixed(2)} T`, pos: new THREE.Vector3(0, 3.25, 0), variant: 'readout' }
+      ]);
+    } else if (params.mode === 'solenoid') {
+      const turns = Math.max(6, Math.round(params.turnsN));
+      rig.updateCallouts([
+        { id: 'coil', label: `SOLENOID (${turns} vòng)`, pos: new THREE.Vector3(0, 2.05, 0) },
+        { id: 'curI', label: `I = ${params.currentI} A`, pos: new THREE.Vector3(-2.7, 1.35, 0), variant: 'accent' },
+        { id: 'fieldB', label: `B = ${lastTelemetry.B || '0 mT'}`, pos: new THREE.Vector3(2.7, 1.35, 0), variant: 'readout' }
+      ]);
+    } else {
+      const tags = [
+        { id: 'bField', label: 'TỪ TRƯỜNG B (+Y)', pos: new THREE.Vector3(-3.4, 2.0, -2.6) },
+        { id: 'lorentzVal', label: `F_L = ${lastTelemetry.forceOrFlux || '0'} · R = ${lastTelemetry.radius || '0'}`, pos: new THREE.Vector3(0, 3.1, 0), variant: 'readout' }
+      ];
+      if (lorentzState?.particle) {
+        tags.push({
+          id: 'particle',
+          label: params.chargeQ >= 0 ? 'PROTON (+)' : 'ELECTRON (−)',
+          pos: new THREE.Vector3(
+            lorentzState.particle.position.x,
+            lorentzState.particle.position.y + 0.75,
+            lorentzState.particle.position.z
+          ),
+          variant: 'accent'
+        });
+      }
+      rig.updateCallouts(tags);
+    }
     renderer.render(scene, camera);
   }
   animate();
@@ -443,7 +496,11 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
   return {
     setParams(next) {
       Object.assign(params, next);
-      rebuildScene();
+      onBenchThemeSync = () => {
+    rebuildScene();
+    advanceFrame(0);
+  };
+  rebuildScene();
       advanceFrame(0);
     },
     getParams: () => ({ ...params }),
@@ -460,17 +517,18 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
     reset: () => {
       simTime = 0;
       isPlaying = true;
-      rebuildScene();
+      onBenchThemeSync = () => {
+    rebuildScene();
+    advanceFrame(0);
+  };
+  rebuildScene();
       advanceFrame(0);
     },
-    resetCamera: () => {
-      camera.position.set(0, 7.6, 11.2);
-      controls.target.set(0, 0.6, 0);
-      controls.update();
-    },
+    resetCamera: () => rig.resetCamera(),
     dispose: () => {
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
+      rig.dispose();
       controls.dispose();
       renderer.dispose();
     }

@@ -12,6 +12,13 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  createToonMat,
+  addInkOutline,
+  addCreaseLines,
+  createContactShadow,
+  attachStudioRig
+} from './sim-style-3d.js';
 
 export function createThermoSim(container, initialParams = {}, onTelemetry = null) {
   const params = {
@@ -35,12 +42,14 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
 
   // 1. Khởi tạo Scene, Camera, Renderer
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x091122);
 
   const w = container.clientWidth || 720;
   const h = container.clientHeight || 500;
   const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 150);
-  camera.position.set(5.6, 5.2, 8.8);
+  const DEFAULT_CAM_POS = new THREE.Vector3(5.6, 5.2, 8.8);
+  const TOP_CAM_POS = new THREE.Vector3(0, 14, 0.01);
+  const DEFAULT_TARGET = new THREE.Vector3(0, 2.5, 0);
+  camera.position.copy(DEFAULT_CAM_POS);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(w, h);
@@ -50,29 +59,28 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.target.set(0, 2.5, 0);
+  controls.target.copy(DEFAULT_TARGET);
   controls.update();
 
-  // 2. Ánh sáng & sàn phòng thí nghiệm
-  scene.add(new THREE.AmbientLight(0xdbeafe, 0.7));
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
-  dirLight.position.set(8, 14, 10);
-  scene.add(dirLight);
+  let onBenchThemeSync = null;
 
-  const heatLight = new THREE.PointLight(0xf97316, 1.8, 12);
+  // 2. Bàn kỹ thuật cel-shaded, nhãn nổi 3D & thanh điều khiển góc nhìn nhanh
+  const rig = attachStudioRig({
+    container,
+    scene,
+    camera,
+    controls,
+    defaultPos: DEFAULT_CAM_POS,
+    topPos: TOP_CAM_POS,
+    target: DEFAULT_TARGET,
+    benchOptions: { size: 28, divisions: 28, floorY: 0 },
+    onThemeChange: () => onBenchThemeSync?.()
+  });
+
+  // Giữ đèn nhiệt cục bộ bên trong đáy xi-lanh
+  const heatLight = new THREE.PointLight(0xf97316, 1.4, 12);
   heatLight.position.set(0, 0.7, 0);
   scene.add(heatLight);
-
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(30, 30),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 })
-  );
-  floor.rotation.x = -Math.PI / 2;
-  scene.add(floor);
-
-  const grid = new THREE.GridHelper(24, 24, 0x334155, 0x1e293b);
-  grid.position.y = 0.01;
-  scene.add(grid);
 
   // 3. Đế gia nhiệt & thành xi-lanh thủy tinh
   const CYL_RADIUS = 1.9;
@@ -81,17 +89,20 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
 
   const baseStand = new THREE.Mesh(
     new THREE.CylinderGeometry(2.35, 2.55, 0.45, 36),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.6 })
+    createToonMat(0x475569)
   );
   baseStand.position.y = 0.225;
+  addInkOutline(baseStand, 1.03);
   scene.add(baseStand);
 
+  const baseShadow = createContactShadow(6.2, 6.2, 0.16);
+  baseShadow.position.set(0, 0.015, 0);
+  scene.add(baseShadow);
+
   // Tấm nguồn nhiệt phát sáng đổi màu theo nhiệt độ T
-  const thermalPlateMat = new THREE.MeshStandardMaterial({
-    color: 0xf97316,
+  const thermalPlateMat = createToonMat(0xf97316, {
     emissive: 0xea580c,
-    emissiveIntensity: 0.9,
-    roughness: 0.3
+    emissiveIntensity: 0.35
   });
   const thermalPlate = new THREE.Mesh(
     new THREE.CylinderGeometry(CYL_RADIUS - 0.04, CYL_RADIUS - 0.04, 0.12, 32),
@@ -106,7 +117,7 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
     new THREE.MeshPhysicalMaterial({
       color: 0xbae6fd,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.20,
       roughness: 0.1,
       side: THREE.DoubleSide
     })
@@ -114,12 +125,13 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
   glassCylinder.position.y = BASE_TOP_Y + CYL_HEIGHT / 2;
   scene.add(glassCylinder);
 
-  // Vòng viền trên & dưới của xi-lanh
-  const rimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.25 });
+  // Vòng viền trên & dưới của xi-lanh (viền mực kỹ thuật)
+  const rimMat = createToonMat(0x475569);
   [BASE_TOP_Y, BASE_TOP_Y + CYL_HEIGHT].forEach((ry) => {
     const rim = new THREE.Mesh(new THREE.TorusGeometry(CYL_RADIUS, 0.06, 12, 48), rimMat);
     rim.rotation.x = Math.PI / 2;
     rim.position.y = ry;
+    addInkOutline(rim, 1.05);
     scene.add(rim);
   });
 
@@ -127,56 +139,61 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
   const pistonGroup = new THREE.Group();
   const pistonDisk = new THREE.Mesh(
     new THREE.CylinderGeometry(CYL_RADIUS - 0.06, CYL_RADIUS - 0.06, 0.28, 36),
-    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.2 })
+    createToonMat(0x94a3b8)
   );
+  addInkOutline(pistonDisk, 1.03);
   pistonGroup.add(pistonDisk);
 
   const pistonSeal = new THREE.Mesh(
     new THREE.TorusGeometry(CYL_RADIUS - 0.06, 0.055, 10, 36),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
+    createToonMat(0x1e293b)
   );
   pistonSeal.rotation.x = Math.PI / 2;
   pistonGroup.add(pistonSeal);
 
   const pistonRod = new THREE.Mesh(
     new THREE.CylinderGeometry(0.14, 0.14, 2.8, 16),
-    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.18 })
+    createToonMat(0xcbd5e1)
   );
   pistonRod.position.y = 1.45;
+  addInkOutline(pistonRod, 1.08);
   pistonGroup.add(pistonRod);
 
   const pistonKnob = new THREE.Mesh(
     new THREE.CylinderGeometry(0.55, 0.55, 0.22, 24),
-    new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.5, roughness: 0.35 })
+    createToonMat(0x2563eb)
   );
   pistonKnob.position.y = 2.85;
+  addInkOutline(pistonKnob, 1.06);
   pistonGroup.add(pistonKnob);
   scene.add(pistonGroup);
 
   // 5. Cột áp kế bên cạnh xi-lanh (chiều cao cột màu tỷ lệ thuận áp suất p)
   const gaugeBack = new THREE.Mesh(
     new THREE.BoxGeometry(0.36, 4.4, 0.2),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+    createToonMat(0x334155)
   );
   gaugeBack.position.set(-2.9, BASE_TOP_Y + 2.2, 0);
+  addCreaseLines(gaugeBack);
   scene.add(gaugeBack);
 
-  const pressureBarMat = new THREE.MeshStandardMaterial({
-    color: 0x38bdf8,
+  const gaugeShadow = createContactShadow(1.2, 1.0, 0.14);
+  gaugeShadow.position.set(-2.9, 0.015, 0);
+  scene.add(gaugeShadow);
+
+  const pressureBarMat = createToonMat(0x0284c7, {
     emissive: 0x0284c7,
-    emissiveIntensity: 0.7
+    emissiveIntensity: 0.25
   });
   const pressureBar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1, 0.24), pressureBarMat);
   scene.add(pressureBar);
 
-  // 6. 42 phân tử khí chuyển động nhiệt hỗn loạn bên trong xi-lanh
+  // 6. 42 phân tử khí chuyển động nhiệt hỗn loạn (không gắn outline để giữ mượt 60 FPS)
   const MOL_COUNT = 42;
-  const molGeo = new THREE.SphereGeometry(0.11, 14, 14);
-  const molMat = new THREE.MeshStandardMaterial({
-    color: 0xf97316,
+  const molGeo = new THREE.SphereGeometry(0.115, 14, 14);
+  const molMat = createToonMat(0xf97316, {
     emissive: 0xea580c,
-    emissiveIntensity: 0.85,
-    roughness: 0.2
+    emissiveIntensity: 0.22
   });
 
   const molecules = [];
@@ -238,7 +255,7 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
     const t = Math.max(0, Math.min(1, (tempK - 120) / 580));
     const col = new THREE.Color();
     // Lạnh: xanh dương (0.60) -> Ấm: vàng cam (0.10) -> Rất nóng: đỏ (0.01)
-    col.setHSL(0.60 - t * 0.59, 0.9, 0.54);
+    col.setHSL(0.60 - t * 0.59, 0.92, rig.isDark() ? 0.54 : 0.44);
     return col;
   }
 
@@ -350,6 +367,7 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
     if (onTelemetry) onTelemetry(lastTelemetry);
   }
 
+  onBenchThemeSync = () => syncThermodynamics(0);
   syncThermodynamics(0);
 
   const clock = new THREE.Clock();
@@ -398,6 +416,34 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
     }
 
     controls.update();
+    const tags = [
+      {
+        id: 'piston',
+        label: `PISTON · V = ${activeV.toFixed(1)} L`,
+        pos: new THREE.Vector3(0, pistonY + 1.5, 0)
+      },
+      {
+        id: 'temp',
+        label: `T = ${activeT.toFixed(0)} K`,
+        pos: new THREE.Vector3(2.25, BASE_TOP_Y + 0.85, 0),
+        variant: 'accent'
+      },
+      {
+        id: 'pressure',
+        label: `p = ${lastTelemetry.P || '0'} kPa`,
+        pos: new THREE.Vector3(-2.9, BASE_TOP_Y + 4.75, 0),
+        variant: 'readout'
+      }
+    ];
+    if (params.process === 'carnot' && carnotStage) {
+      tags.push({
+        id: 'carnot',
+        label: carnotStage,
+        pos: new THREE.Vector3(0, BASE_TOP_Y + CYL_HEIGHT + 0.75, 0),
+        variant: 'accent'
+      });
+    }
+    rig.updateCallouts(tags);
     renderer.render(scene, camera);
   }
   animate();
@@ -439,7 +485,8 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
         adiabaticRefT = params.temperature;
         adiabaticRefV = Math.max(4, Math.min(20, params.volume));
       }
-      syncThermodynamics(0);
+      onBenchThemeSync = () => syncThermodynamics(0);
+  syncThermodynamics(0);
     },
     getParams: () => ({ ...params }),
     getTelemetry: () => ({ ...lastTelemetry }),
@@ -461,16 +508,14 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
       adiabaticRefT = params.temperature;
       adiabaticRefV = params.volume;
       isPlaying = true;
-      syncThermodynamics(0);
+      onBenchThemeSync = () => syncThermodynamics(0);
+  syncThermodynamics(0);
     },
-    resetCamera: () => {
-      camera.position.set(5.6, 5.2, 8.8);
-      controls.target.set(0, 2.5, 0);
-      controls.update();
-    },
+    resetCamera: () => rig.resetCamera(),
     dispose: () => {
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
+      rig.dispose();
       controls.dispose();
       renderer.dispose();
     }

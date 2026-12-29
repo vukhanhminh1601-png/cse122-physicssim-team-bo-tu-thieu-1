@@ -9,6 +9,13 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  createToonMat,
+  addInkOutline,
+  addCreaseLines,
+  createContactShadow,
+  attachStudioRig
+} from './sim-style-3d.js';
 
 export function createProjectileSim(container, initialParams = {}, onTelemetry = null) {
   const params = {
@@ -25,12 +32,14 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
 
   // 1. Khởi tạo Scene, Camera, Renderer
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b1224);
 
   const w = container.clientWidth || 720;
   const h = container.clientHeight || 500;
   const camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 300);
-  camera.position.set(14, 11, 24);
+  const DEFAULT_CAM_POS = new THREE.Vector3(14, 11, 24);
+  const TOP_CAM_POS = new THREE.Vector3(8, 34, 0.01);
+  const DEFAULT_TARGET = new THREE.Vector3(8, 3, 0);
+  camera.position.copy(DEFAULT_CAM_POS);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(w, h);
@@ -41,93 +50,110 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.target.set(8, 3, 0);
+  controls.target.copy(DEFAULT_TARGET);
   controls.update();
 
-  // 2. Ánh sáng
-  scene.add(new THREE.AmbientLight(0xdbeafe, 0.65));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.35);
-  sun.position.set(18, 28, 16);
-  sun.castShadow = true;
-  scene.add(sun);
+  // 2. Bàn kỹ thuật cel-shaded, nhãn nổi 3D & thanh điều khiển góc nhìn nhanh
+  let trajectoryMesh = null;
+  let markerMat = null;
+  let arrowV = null;
+  let arrowVx = null;
+  let arrowVy = null;
+  let arrowG = null;
 
-  // 3. Mặt đất thí nghiệm & lưới chia khoảng cách
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(140, 60),
-    new THREE.MeshStandardMaterial({ color: 0x111c33, roughness: 0.88 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(18, 0, 0);
-  ground.receiveShadow = true;
-  scene.add(ground);
+  function applyThemeColors(dark) {
+    const trajColor = dark ? 0x38bdf8 : 0x0284c7;
+    if (trajectoryMesh?.material) {
+      trajectoryMesh.material.color.setHex(trajColor);
+      trajectoryMesh.material.emissive?.setHex(trajColor);
+    }
+    if (markerMat) {
+      markerMat.color.setHex(trajColor);
+      markerMat.emissive?.setHex(trajColor);
+    }
+    arrowV?.setColor?.(dark ? 0xfacc15 : 0xd97706);
+  }
 
-  const grid = new THREE.GridHelper(120, 60, 0x3b82f6, 0x1e293b);
-  grid.position.set(18, 0.02, 0);
-  scene.add(grid);
+  const rig = attachStudioRig({
+    container,
+    scene,
+    camera,
+    controls,
+    defaultPos: DEFAULT_CAM_POS,
+    topPos: TOP_CAM_POS,
+    target: DEFAULT_TARGET,
+    benchOptions: { size: 120, divisions: 60, centerX: 18, floorY: 0 },
+    onThemeChange: applyThemeColors
+  });
 
-  // Cọc mốc khoảng cách mỗi 10m dọc theo trục Ox
-  const markerMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 });
+  // 3. Cọc mốc khoảng cách mỗi 10m dọc theo trục Ox
+  markerMat = createToonMat(rig.isDark() ? 0x38bdf8 : 0x0284c7, { emissive: 0x0284c7, emissiveIntensity: 0.25 });
   for (let m = 10; m <= 90; m += 10) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.45, 10), markerMat);
-    post.position.set(m * SCALE, 0.22, -1.8);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.48, 10), markerMat);
+    post.position.set(m * SCALE, 0.24, -1.8);
+    addInkOutline(post, 1.15);
     scene.add(post);
   }
 
-  // 4. Bệ phóng & Nòng pháo (Procedural Geometry)
+  // 4. Bệ phóng & Nòng pháo (cel-shaded + viền nét mực kỹ thuật)
   const towerMesh = new THREE.Mesh(
     new THREE.BoxGeometry(1.4, 1, 1.4),
-    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.4 })
+    createToonMat(0x64748b)
   );
+  addCreaseLines(towerMesh);
   scene.add(towerMesh);
+  const towerShadow = createContactShadow(2.4, 2.4, 0.16);
+  towerShadow.position.set(0, 0.015, 0);
+  scene.add(towerShadow);
 
   const cannonPivot = new THREE.Group();
   const barrel = new THREE.Mesh(
     new THREE.CylinderGeometry(0.2, 0.26, 1.9, 20),
-    new THREE.MeshStandardMaterial({ color: 0x60a5fa, metalness: 0.75, roughness: 0.25 })
+    createToonMat(0x3b82f6)
   );
   barrel.rotation.z = -Math.PI / 2;
   barrel.position.x = 0.8;
+  addInkOutline(barrel, 1.08);
   cannonPivot.add(barrel);
 
   const wheel = new THREE.Mesh(
     new THREE.CylinderGeometry(0.38, 0.38, 0.9, 20),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 })
+    createToonMat(0x334155)
   );
   wheel.rotation.x = Math.PI / 2;
+  addInkOutline(wheel, 1.07);
   cannonPivot.add(wheel);
   scene.add(cannonPivot);
 
   // 5. Quả cầu đạn & điểm rơi mục tiêu
   const ball = new THREE.Mesh(
     new THREE.SphereGeometry(0.32, 24, 24),
-    new THREE.MeshStandardMaterial({
-      color: 0xf97316, emissive: 0xc2410c, emissiveIntensity: 0.55, roughness: 0.25
-    })
+    createToonMat(0xf97316, { emissive: 0xc2410c, emissiveIntensity: 0.22 })
   );
-  ball.castShadow = true;
+  addInkOutline(ball, 1.1);
   scene.add(ball);
 
   const targetRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.45, 0.7, 32),
-    new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide })
+    new THREE.RingGeometry(0.45, 0.72, 32),
+    new THREE.MeshBasicMaterial({ color: 0x059669, side: THREE.DoubleSide })
   );
   targetRing.rotation.x = -Math.PI / 2;
   targetRing.position.y = 0.04;
   scene.add(targetRing);
 
-  // 6. Các vector: v tổng (vàng), vx (xanh dương), vy (xanh lá) và gia tốc trọng trường g (đỏ, LUÔN hướng xuống)
-  const arrowV = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 2, 0xfacc15, 0.45, 0.28);
-  const arrowVx = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1.5, 0x38bdf8, 0.35, 0.22);
-  const arrowVy = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1.5, 0x22c55e, 0.35, 0.22);
-  const arrowG = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 1.8, 0xef4444, 0.42, 0.26);
+  // 6. Các vector: v tổng (vàng/cam), vx (xanh dương), vy (xanh lá) và gia tốc trọng trường g (đỏ, LUÔN hướng xuống)
+  arrowV = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 2, rig.isDark() ? 0xfacc15 : 0xd97706, 0.45, 0.28);
+  arrowVx = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1.5, 0x0284c7, 0.35, 0.22);
+  arrowVy = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1.5, 0x16a34a, 0.35, 0.22);
+  arrowG = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 1.8, 0xdc2626, 0.42, 0.26);
   scene.add(arrowV, arrowVx, arrowVy, arrowG);
 
   // Đường quỹ đạo 3D (TubeGeometry), quỹ đạo bóng mờ chân không (khi drag > 0) & quỹ đạo ghim so sánh
-  let trajectoryMesh = null;
   let vacuumGhostMesh = null;
   let pinnedGhostMesh = null;
   let trajectorySamples = [];
   let maxH = 0;
+  let peakX = 0;
   let totalRange = 0;
   let totalFlightTime = 0;
 
@@ -147,6 +173,7 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
     let t = 0;
     const samples = [{ t, x, y, vx, vy }];
     let peak = y;
+    let xAtPeak = x;
 
     const deriv = (cvx, cvy) => {
       const spd = Math.hypot(cvx, cvy);
@@ -171,7 +198,10 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
       const nvy = vy + (dt / 6) * (k1.dvy + 2 * k2.dvy + 2 * k3.dvy + k4.dvy);
       const nt = t + dt;
 
-      if (ny > peak) peak = ny;
+      if (ny > peak) {
+        peak = ny;
+        xAtPeak = nx;
+      }
       if (ny <= 0 && nt > 0.02) {
         const frac = y / Math.max(1e-6, y - ny);
         samples.push({
@@ -186,7 +216,7 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
       x = nx; y = ny; vx = nvx; vy = nvy; t = nt;
       samples.push({ t, x, y, vx, vy });
     }
-    return { samples, peak };
+    return { samples, peak, peakX: xAtPeak };
   }
 
   function buildTubeFromSamples(samples, colorHex, radius, opacity) {
@@ -215,6 +245,7 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
     const res = integrateTrajectory(params);
     trajectorySamples = res.samples;
     maxH = res.peak;
+    peakX = res.peakX;
 
     const last = trajectorySamples[trajectorySamples.length - 1];
     totalRange = last.x;
@@ -236,7 +267,7 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
       trajectoryMesh.geometry.dispose();
       trajectoryMesh.material.dispose();
     }
-    trajectoryMesh = buildTubeFromSamples(trajectorySamples, 0x38bdf8, 0.065, 0.88);
+    trajectoryMesh = buildTubeFromSamples(trajectorySamples, rig.isDark() ? 0x38bdf8 : 0x0284c7, 0.068, 0.92);
     if (trajectoryMesh) scene.add(trajectoryMesh);
 
     // Tự động hiển thị quỹ đạo bóng mờ lý tưởng (không cản không khí) khi drag > 0 để so sánh
@@ -248,7 +279,7 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
     }
     if (params.drag > 0) {
       const vac = integrateTrajectory({ ...params, drag: 0 });
-      vacuumGhostMesh = buildTubeFromSamples(vac.samples, 0xe2e8f0, 0.036, 0.34);
+      vacuumGhostMesh = buildTubeFromSamples(vac.samples, 0x64748b, 0.04, 0.48);
       if (vacuumGhostMesh) scene.add(vacuumGhostMesh);
     }
   }
@@ -345,6 +376,30 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
     }
 
     controls.update();
+    rig.updateCallouts([
+      {
+        id: 'launcher',
+        label: `BỆ PHÓNG (h₀ = ${params.h0} m)`,
+        pos: new THREE.Vector3(0, params.h0 * SCALE + 1.35, 0)
+      },
+      {
+        id: 'peak',
+        label: `ĐỈNH H_max = ${maxH.toFixed(1)} m`,
+        pos: new THREE.Vector3(peakX * SCALE, maxH * SCALE + 1.05, 0)
+      },
+      {
+        id: 'target',
+        label: `R = ${totalRange.toFixed(1)} m`,
+        pos: new THREE.Vector3(totalRange * SCALE, 0.85, 0),
+        variant: 'readout'
+      },
+      {
+        id: 'ball',
+        label: `v = ${currentTelemetry.v || '0.0'} m/s`,
+        pos: new THREE.Vector3(ball.position.x, ball.position.y + 0.95, 0),
+        variant: 'accent'
+      }
+    ]);
     renderer.render(scene, camera);
   }
   animate();
@@ -375,7 +430,7 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
         pinnedGhostMesh.geometry.dispose();
         pinnedGhostMesh.material.dispose();
       }
-      pinnedGhostMesh = buildTubeFromSamples(trajectorySamples, 0xa855f7, 0.052, 0.55);
+      pinnedGhostMesh = buildTubeFromSamples(trajectorySamples, 0x9333ea, 0.056, 0.62);
       if (pinnedGhostMesh) scene.add(pinnedGhostMesh);
       return { angle: params.angle, v0: params.v0, range: totalRange.toFixed(2), maxHeight: maxH.toFixed(2) };
     },
@@ -404,14 +459,11 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
       isPlaying = true;
       updateBallAtTime(0);
     },
-    resetCamera: () => {
-      camera.position.set(14, 11, 24);
-      controls.target.set(8, 3, 0);
-      controls.update();
-    },
+    resetCamera: () => rig.resetCamera(),
     dispose: () => {
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
+      rig.dispose();
       controls.dispose();
       renderer.dispose();
     }

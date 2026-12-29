@@ -9,6 +9,11 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  createToonMat,
+  addInkOutline,
+  attachStudioRig
+} from './sim-style-3d.js';
 
 export function createWavesSim(container, initialParams = {}, onTelemetry = null) {
   const params = {
@@ -26,12 +31,14 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
 
   // 1. Khởi tạo Scene, Camera, Renderer
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x071022);
 
   const w = container.clientWidth || 720;
   const h = container.clientHeight || 500;
   const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 150);
-  camera.position.set(0, 6.2, 12.2);
+  const DEFAULT_CAM_POS = new THREE.Vector3(0, 6.2, 12.2);
+  const TOP_CAM_POS = new THREE.Vector3(0, 17, 0.01);
+  const DEFAULT_TARGET = new THREE.Vector3(0, 0.4, 0);
+  camera.position.copy(DEFAULT_CAM_POS);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(w, h);
@@ -41,18 +48,23 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.target.set(0, 0.4, 0);
+  controls.target.copy(DEFAULT_TARGET);
   controls.update();
 
-  // 2. Hệ thống ánh sáng & lưới mặt phẳng tham chiếu
-  scene.add(new THREE.AmbientLight(0xdbeafe, 0.75));
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
-  dirLight.position.set(8, 16, 10);
-  scene.add(dirLight);
+  let onBenchThemeSync = null;
 
-  const grid = new THREE.GridHelper(22, 22, 0x1e3a5f, 0x111c33);
-  grid.position.y = -2.1;
-  scene.add(grid);
+  // 2. Bàn kỹ thuật cel-shaded, nhãn nổi 3D & thanh điều khiển góc nhìn nhanh
+  const rig = attachStudioRig({
+    container,
+    scene,
+    camera,
+    controls,
+    defaultPos: DEFAULT_CAM_POS,
+    topPos: TOP_CAM_POS,
+    target: DEFAULT_TARGET,
+    benchOptions: { size: 26, divisions: 26, floorY: -2.1 },
+    onThemeChange: () => onBenchThemeSync?.()
+  });
 
   const worldGroup = new THREE.Group();
   scene.add(worldGroup);
@@ -83,14 +95,16 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
   function rebuildWaveScene() {
     clearWorld();
 
+    const dark = rig.isDark();
+
     if (params.mode === 'transverse') {
       // SÓNG NGANG TRÊN DÂY 3D
       const COUNT = 45;
       const LENGTH = 14;
       const beads = [];
       const beadGeo = new THREE.SphereGeometry(0.15, 16, 16);
-      const normalMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.65 });
-      const refMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xc2410c, emissiveIntensity: 0.9 });
+      const normalMat = createToonMat(dark ? 0x38bdf8 : 0x0284c7);
+      const refMat = createToonMat(0xf97316, { emissive: 0xc2410c, emissiveIntensity: 0.28 });
 
       const refIndex = 16;
       const pts = [];
@@ -98,19 +112,20 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
         const x = -LENGTH / 2 + (i / (COUNT - 1)) * LENGTH;
         const mesh = new THREE.Mesh(beadGeo, i === refIndex ? refMat : normalMat);
         mesh.position.set(x, 0, 0);
+        if (i === refIndex) addInkOutline(mesh, 1.14);
         worldGroup.add(mesh);
         beads.push({ mesh, x0: x });
         pts.push(new THREE.Vector3(x, 0, 0));
       }
 
       const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
-      const waveLine = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x7dd3fc }));
+      const waveLine = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: dark ? 0x7dd3fc : 0x0369a1 }));
       worldGroup.add(waveLine);
 
       // Mũi tên vận tốc dao động phần tử (vuông góc phương truyền sóng)
-      const arrowVy = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1.2, 0xfacc15, 0.34, 0.2);
+      const arrowVy = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1.2, dark ? 0xfacc15 : 0xd97706, 0.34, 0.2);
       // Mũi tên hướng truyền sóng (dọc +X)
-      const arrowProp = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-4, 2.2, 0), 3.0, 0x22d3ee, 0.4, 0.24);
+      const arrowProp = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-4, 2.2, 0), 3.0, dark ? 0x22d3ee : 0x0284c7, 0.4, 0.24);
       worldGroup.add(arrowVy, arrowProp);
 
       runtime = { kind: 'transverse', beads, refIndex, lineGeo, arrowVy };
@@ -119,7 +134,7 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
       const tubeLen = 14.4;
       const cylTube = new THREE.Mesh(
         new THREE.CylinderGeometry(1.55, 1.55, tubeLen, 32, 1, true),
-        new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+        new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: dark ? 0.16 : 0.22, side: THREE.DoubleSide })
       );
       cylTube.rotation.z = Math.PI / 2;
       worldGroup.add(cylTube);
@@ -127,10 +142,11 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
       // Piston rung tạo sóng âm ở đầu trái
       const speaker = new THREE.Mesh(
         new THREE.CylinderGeometry(1.42, 1.42, 0.24, 28),
-        new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.5, roughness: 0.3 })
+        createToonMat(0xf97316)
       );
       speaker.rotation.z = Math.PI / 2;
       speaker.position.x = -7.2;
+      addInkOutline(speaker, 1.04);
       worldGroup.add(speaker);
 
       const COLS = 34;
@@ -141,7 +157,7 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
 
       for (let c = 0; c < COLS; c++) {
         const x0 = -6.4 + (c / (COLS - 1)) * 12.8;
-        const mat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6 });
+        const mat = createToonMat(dark ? 0x38bdf8 : 0x0284c7);
         for (let r = 0; r < ROWS; r++) {
           const m = new THREE.Mesh(pGeo, mat);
           m.position.set(x0, offsets[r][0], offsets[r][1]);
@@ -150,7 +166,7 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
         }
       }
 
-      const arrowProp = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-4, 2.2, 0), 3.0, 0x22d3ee, 0.4, 0.24);
+      const arrowProp = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-4, 2.2, 0), 3.0, dark ? 0x22d3ee : 0x0284c7, 0.4, 0.24);
       worldGroup.add(arrowProp);
 
       runtime = { kind: 'longitudinal', particles, speaker };
@@ -160,17 +176,18 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
       const n = Math.max(1, Math.min(5, Math.round(params.harmonic)));
 
       const postGeo = new THREE.CylinderGeometry(0.12, 0.14, 3.6, 16);
-      const postMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.75, roughness: 0.25 });
+      const postMat = createToonMat(0x64748b);
       [-L / 2, L / 2].forEach(px => {
         const post = new THREE.Mesh(postGeo, postMat);
         post.position.set(px, 0, 0);
+        addInkOutline(post, 1.09);
         worldGroup.add(post);
       });
 
       const COUNT = 61;
       const beads = [];
       const beadGeo = new THREE.SphereGeometry(0.11, 14, 14);
-      const beadMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.75 });
+      const beadMat = createToonMat(dark ? 0x22d3ee : 0x0284c7);
       const pts = [];
       for (let i = 0; i < COUNT; i++) {
         const x = -L / 2 + (i / (COUNT - 1)) * L;
@@ -181,18 +198,19 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
         pts.push(new THREE.Vector3(x, 0, 0));
       }
 
-      // Đánh dấu n + 1 nút sóng đứng yên màu đỏ
+      // Đánh dấu n + 1 nút sóng đứng yên màu đỏ (có viền mực)
       const nodeGeo = new THREE.SphereGeometry(0.18, 16, 16);
-      const nodeMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.8 });
+      const nodeMat = createToonMat(0xef4444);
       for (let k = 0; k <= n; k++) {
         const nx = -L / 2 + (k / n) * L;
         const node = new THREE.Mesh(nodeGeo, nodeMat);
         node.position.set(nx, 0, 0);
+        addInkOutline(node, 1.12);
         worldGroup.add(node);
       }
 
       const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
-      worldGroup.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x67e8f9 })));
+      worldGroup.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: dark ? 0x67e8f9 : 0x0369a1 })));
 
       runtime = { kind: 'standing', beads, lineGeo, L, n };
     } else {
@@ -217,7 +235,7 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
 
       const wireOverlay = new THREE.Mesh(
         planeGeo,
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.14 })
+        new THREE.MeshBasicMaterial({ color: dark ? 0x38bdf8 : 0x0369a1, wireframe: true, transparent: true, opacity: dark ? 0.14 : 0.18 })
       );
       wireOverlay.position.y = 0.01;
       worldGroup.add(wireOverlay);
@@ -225,12 +243,10 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
       // Hai nguồn phát sóng S1 & S2
       const halfD = params.sourceDist / 2;
       const srcGeo = new THREE.SphereGeometry(0.24, 20, 20);
-      const src1 = new THREE.Mesh(srcGeo, new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 1.2 }));
-      const src2 = new THREE.Mesh(srcGeo, new THREE.MeshStandardMaterial({
-        color: params.phaseDiff === 180 ? 0xf43f5e : 0xfacc15,
-        emissive: params.phaseDiff === 180 ? 0xe11d48 : 0xeab308,
-        emissiveIntensity: 1.2
-      }));
+      const src1 = new THREE.Mesh(srcGeo, createToonMat(0xfacc15));
+      const src2 = new THREE.Mesh(srcGeo, createToonMat(params.phaseDiff === 180 ? 0xf43f5e : 0xfacc15));
+      addInkOutline(src1, 1.12);
+      addInkOutline(src2, 1.12);
       src1.position.set(-halfD, 0.4, 0);
       src2.position.set(halfD, 0.4, 0);
       worldGroup.add(src1, src2);
@@ -238,10 +254,11 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
       // Đầu dò tương tác M(x, z) đo trực tiếp d1, d2, Δd trên mặt nước
       const probeMarker = new THREE.Mesh(
         new THREE.SphereGeometry(0.22, 18, 18),
-        new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 1.2 })
+        createToonMat(0xec4899)
       );
-      const lineMat1 = new THREE.LineDashedMaterial({ color: 0xfacc15, dashSize: 0.25, gapSize: 0.18 });
-      const lineMat2 = new THREE.LineDashedMaterial({ color: 0xf472b6, dashSize: 0.25, gapSize: 0.18 });
+      addInkOutline(probeMarker, 1.14);
+      const lineMat1 = new THREE.LineDashedMaterial({ color: dark ? 0xfacc15 : 0xd97706, dashSize: 0.25, gapSize: 0.18 });
+      const lineMat2 = new THREE.LineDashedMaterial({ color: 0xdb2777, dashSize: 0.25, gapSize: 0.18 });
       const line1Geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
       const line2Geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
       const rayLine1 = new THREE.Line(line1Geo, lineMat1);
@@ -301,8 +318,8 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
         p.mesh.position.x = p.x0 + dispAmp * Math.sin(phase);
         // Độ nén tỷ lệ với -∂u/∂x ~ -cos(phase): vàng cam khi nén chặt, xanh dương khi dãn thưa
         const comp = Math.max(0, Math.min(1, 0.5 - 0.5 * Math.cos(phase)));
-        p.mat.color.setHSL(0.58 - comp * 0.5, 0.9, 0.55);
-        p.mat.emissive.setHSL(0.58 - comp * 0.5, 0.9, 0.35);
+        p.mat.color.setHSL(0.58 - comp * 0.5, 0.9, rig.isDark() ? 0.55 : 0.45);
+        p.mat.emissive?.setHSL?.(0.58 - comp * 0.5, 0.9, 0.25);
       }
 
       detail = 'Miền nén (Cam) / Dãn (Xanh)';
@@ -414,6 +431,7 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
     if (onTelemetry) onTelemetry(lastTelemetry);
   }
 
+  onBenchThemeSync = () => rebuildWaveScene();
   rebuildWaveScene();
 
   const clock = new THREE.Clock();
@@ -444,6 +462,60 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
       updateWaveFrame(simTime);
     }
     controls.update();
+    if (runtime.kind === 'transverse' && runtime.beads?.length) {
+      const ref = runtime.beads[runtime.refIndex];
+      rig.updateCallouts([
+        {
+          id: 'refBead',
+          label: 'PHẦN TỬ DAO ĐỘNG (⊥)',
+          pos: new THREE.Vector3(ref.mesh.position.x, ref.mesh.position.y + 0.85, 0),
+          variant: 'accent'
+        },
+        {
+          id: 'propDir',
+          label: 'HƯỚNG TRUYỀN SÓNG',
+          pos: new THREE.Vector3(-2.5, 2.65, 0)
+        },
+        {
+          id: 'speed',
+          label: `v = ${lastTelemetry.v || '0'} m/s`,
+          pos: new THREE.Vector3(4.5, 2.5, 0),
+          variant: 'readout'
+        }
+      ]);
+    } else if (runtime.kind === 'longitudinal') {
+      rig.updateCallouts([
+        { id: 'speaker', label: 'NGUỒN ÂM (LOA)', pos: new THREE.Vector3(-7.2, 2.1, 0) },
+        { id: 'comp', label: 'MIỀN NÉN / DÃN', pos: new THREE.Vector3(0, 2.25, 0) },
+        { id: 'speed', label: `v = ${lastTelemetry.v || '0'} m/s`, pos: new THREE.Vector3(4.8, 2.1, 0), variant: 'readout' }
+      ]);
+    } else if (runtime.kind === 'standing') {
+      rig.updateCallouts([
+        { id: 'mode', label: `SÓNG DỪNG (${runtime.n} bụng · ${runtime.n + 1} nút)`, pos: new THREE.Vector3(0, 2.55, 0) },
+        { id: 'lam', label: `λ = ${lastTelemetry.lambda || '0'} m`, pos: new THREE.Vector3(4.4, 2.15, 0), variant: 'readout' }
+      ]);
+    } else if (runtime.kind === 'interference' && runtime.src1 && runtime.src2 && runtime.probeMarker) {
+      rig.updateCallouts([
+        { id: 's1', label: 'S₁', pos: new THREE.Vector3(runtime.src1.position.x, runtime.src1.position.y + 0.75, 0) },
+        { id: 's2', label: 'S₂', pos: new THREE.Vector3(runtime.src2.position.x, runtime.src2.position.y + 0.75, 0) },
+        {
+          id: 'probeM',
+          label: `M (${lastTelemetry.probeInfo?.nodeType || 'Đầu dò'})`,
+          pos: new THREE.Vector3(
+            runtime.probeMarker.position.x,
+            runtime.probeMarker.position.y + 0.85,
+            runtime.probeMarker.position.z
+          ),
+          variant: 'accent'
+        },
+        {
+          id: 'deltaD',
+          label: `Δd = ${lastTelemetry.probeInfo?.deltaD || '0'} m`,
+          pos: new THREE.Vector3(0, 2.6, -5.0),
+          variant: 'readout'
+        }
+      ]);
+    }
     renderer.render(scene, camera);
   }
   animate();
@@ -480,17 +552,15 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
     reset: () => {
       simTime = 0;
       isPlaying = true;
-      rebuildWaveScene();
+      onBenchThemeSync = () => rebuildWaveScene();
+  rebuildWaveScene();
     },
-    resetCamera: () => {
-      camera.position.set(0, 6.2, 12.2);
-      controls.target.set(0, 0.4, 0);
-      controls.update();
-    },
+    resetCamera: () => rig.resetCamera(),
     dispose: () => {
       cancelAnimationFrame(animId);
       renderer.domElement.removeEventListener('click', handleCanvasClick);
       resizeObserver.disconnect();
+      rig.dispose();
       controls.dispose();
       renderer.dispose();
     }

@@ -3178,3 +3178,7 @@ body.projector-mode .studio-projector-wrap {
   border-color: #d6cdbc;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
+#editor-3d-preview > .sim-3d-viewbar {
+  top: 10px;
+  right: 10px;
+}

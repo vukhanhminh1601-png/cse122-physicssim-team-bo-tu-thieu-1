@@ -12,6 +12,12 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  createToonMat,
+  addCreaseLines,
+  createContactShadow,
+  attachStudioRig
+} from './sim-style-3d.js';
 
 export function createFbdSim(container, initialParams = {}, onTelemetry = null) {
   const baseMu = initialParams.muStatic ?? initialParams.mu ?? 0.25;
@@ -29,12 +35,14 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
 
   // 1. Khởi tạo Scene, Camera, Renderer
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b1224);
 
   const w = container.clientWidth || 720;
   const h = container.clientHeight || 500;
   const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 150);
-  camera.position.set(3.5, 6.5, 13.5);
+  const DEFAULT_CAM_POS = new THREE.Vector3(3.5, 6.5, 13.5);
+  const TOP_CAM_POS = new THREE.Vector3(0, 17, 0.01);
+  const DEFAULT_TARGET = new THREE.Vector3(0, 1.8, 0);
+  camera.position.copy(DEFAULT_CAM_POS);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(w, h);
@@ -45,26 +53,25 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.target.set(0, 1.8, 0);
+  controls.target.copy(DEFAULT_TARGET);
   controls.update();
 
-  // 2. Ánh sáng & mặt sàn
-  scene.add(new THREE.AmbientLight(0xe2e8f0, 0.7));
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.3);
-  dirLight.position.set(10, 16, 12);
-  dirLight.castShadow = true;
-  scene.add(dirLight);
+  let arrowPy = null;
 
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(40, 26),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 })
-  );
-  floor.rotation.x = -Math.PI / 2;
-  scene.add(floor);
-
-  const grid = new THREE.GridHelper(36, 36, 0x334155, 0x1e293b);
-  grid.position.y = 0.01;
-  scene.add(grid);
+  // 2. Bàn kỹ thuật cel-shaded, nhãn nổi 3D & thanh điều khiển góc nhìn nhanh
+  const rig = attachStudioRig({
+    container,
+    scene,
+    camera,
+    controls,
+    defaultPos: DEFAULT_CAM_POS,
+    topPos: TOP_CAM_POS,
+    target: DEFAULT_TARGET,
+    benchOptions: { size: 36, divisions: 36, floorY: 0 },
+    onThemeChange: (dark) => {
+      arrowPy?.setColor?.(dark ? 0xfacc15 : 0xd97706);
+    }
+  });
 
   // 3. Nhóm mặt phẳng nghiêng xoay quanh cạnh đáy bên phải
   const RAMP_LEN = 11;
@@ -75,33 +82,43 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
 
   const rampDeck = new THREE.Mesh(
     new THREE.BoxGeometry(RAMP_LEN, 0.24, RAMP_WIDTH),
-    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.25 })
+    createToonMat(0xc89563)
   );
   rampDeck.position.set(-RAMP_LEN / 2, 0, 0);
+  addCreaseLines(rampDeck);
   rampPivot.add(rampDeck);
 
   // Nêm tam giác đỡ mặt phẳng nghiêng (dựng lại theo góc α)
   let wedgeMesh = null;
-  const wedgeMat = new THREE.MeshStandardMaterial({
-    color: 0x1e293b, roughness: 0.75, transparent: true, opacity: 0.85
-  });
+  const wedgeMat = createToonMat(0xe6c79c, { transparent: true, opacity: 0.92 });
+  const wedgeShadow = createContactShadow(1, RAMP_WIDTH + 0.8, 0.16);
+  wedgeShadow.position.set(0, 0.015, 0);
+  scene.add(wedgeShadow);
 
   // 4. Khối hộp vật nặng đặt trên mặt phẳng nghiêng
   const blockMesh = new THREE.Mesh(
     new THREE.BoxGeometry(1.4, 1.1, 1.4),
-    new THREE.MeshStandardMaterial({
-      color: 0x3b82f6, roughness: 0.35, metalness: 0.25, emissive: 0x1d4ed8, emissiveIntensity: 0.25
-    })
+    createToonMat(0x2563eb)
   );
+  addCreaseLines(blockMesh);
   rampPivot.add(blockMesh);
 
   // 5. 5 Vector lực ArrowHelper đặt trong hệ tọa độ thế giới tại tâm khối vật
-  const arrowP = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 2, 0xef4444, 0.42, 0.26);
-  const arrowPx = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1.5, 0xf97316, 0.36, 0.22);
-  const arrowPy = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 1.5, 0xfacc15, 0.36, 0.22);
-  const arrowN = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1.5, 0x10b981, 0.4, 0.24);
-  const arrowFms = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1.2, 0xa855f7, 0.38, 0.24);
+  const arrowP = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 2, 0xdc2626, 0.42, 0.26);
+  const arrowPx = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1.5, 0xea580c, 0.36, 0.22);
+  arrowPy = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 1.5, rig.isDark() ? 0xfacc15 : 0xd97706, 0.36, 0.22);
+  const arrowN = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1.5, 0x059669, 0.4, 0.24);
+  const arrowFms = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1.2, 0x9333ea, 0.38, 0.24);
   scene.add(arrowP, arrowPx, arrowPy, arrowN, arrowFms);
+
+  // Lưu vị trí đầu mũi tên để neo nhãn 3D
+  const tipPos = {
+    center: new THREE.Vector3(),
+    P: new THREE.Vector3(),
+    N: new THREE.Vector3(),
+    Fms: new THREE.Vector3(),
+    showFms: false
+  };
 
   // Biến động lực học
   let slideDist = 0;      // Quãng đường đã trượt dọc mặt nghiêng (m)
@@ -147,7 +164,10 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
     // Dựng nêm tam giác dưới mặt phẳng nghiêng bằng ExtrudeGeometry
     if (wedgeMesh) {
       scene.remove(wedgeMesh);
-      wedgeMesh.geometry.dispose();
+      wedgeMesh.traverse((child) => {
+        child.geometry?.dispose?.();
+        if (child !== wedgeMesh && child.material) child.material.dispose?.();
+      });
     }
     const baseRun = RAMP_LEN * Math.cos(rad);
     const rise = RAMP_LEN * Math.sin(rad);
@@ -160,7 +180,12 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
     const wedgeGeo = new THREE.ExtrudeGeometry(shape, { depth: RAMP_WIDTH - 0.1, bevelEnabled: false });
     wedgeMesh = new THREE.Mesh(wedgeGeo, wedgeMat);
     wedgeMesh.position.set(4.5, 0, -(RAMP_WIDTH - 0.1) / 2);
+    addCreaseLines(wedgeMesh);
     scene.add(wedgeMesh);
+
+    // Cập nhật bóng tiếp xúc mềm theo chiều dài đáy nêm
+    wedgeShadow.position.set(4.5 - baseRun / 2, 0.015, 0);
+    wedgeShadow.scale.set(Math.max(1.2, baseRun + 1.0), 1, 1);
 
     // Co giãn kích thước khối vật nhẹ theo khối lượng m
     const mScale = 0.8 + Math.min(params.mass, 20) * 0.03;
@@ -194,20 +219,29 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
     const dirIntoRamp = dirNormal.clone().negate();
 
     // 1. Trọng lực P (thẳng đứng xuống dưới)
+    const lenP = Math.max(0.6, P * forceScale);
     arrowP.position.copy(centerWorld);
     arrowP.setDirection(new THREE.Vector3(0, -1, 0));
-    arrowP.setLength(Math.max(0.6, P * forceScale), 0.4, 0.24);
+    arrowP.setLength(lenP, 0.4, 0.24);
 
     // 2. Phản lực pháp tuyến N
+    const lenN = Math.max(0.5, N * forceScale);
     arrowN.position.copy(centerWorld);
     arrowN.setDirection(dirNormal);
-    arrowN.setLength(Math.max(0.5, N * forceScale), 0.38, 0.22);
+    arrowN.setLength(lenN, 0.38, 0.22);
 
     // 3. Lực ma sát Fms (ngược chiều xu hướng trượt = hướng lên dốc)
+    const lenFms = Math.max(0.4, Fms * forceScale);
     arrowFms.visible = Fms > 0.05;
     arrowFms.position.copy(centerWorld);
     arrowFms.setDirection(dirUpSlope);
-    arrowFms.setLength(Math.max(0.4, Fms * forceScale), 0.35, 0.2);
+    arrowFms.setLength(lenFms, 0.35, 0.2);
+
+    tipPos.center.copy(centerWorld);
+    tipPos.P.copy(centerWorld).add(new THREE.Vector3(0, -lenP - 0.35, 0));
+    tipPos.N.copy(centerWorld).addScaledVector(dirNormal, lenN + 0.35);
+    tipPos.Fms.copy(centerWorld).addScaledVector(dirUpSlope, lenFms + 0.4);
+    tipPos.showFms = Fms > 0.05;
 
     // 4 & 5. Thành phần phân tích Px và Py (bật/tắt theo tùy chọn)
     arrowPx.visible = Boolean(params.showComponents) && Px > 0.05;
@@ -261,6 +295,40 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
     }
 
     controls.update();
+    const tags = [
+      {
+        id: 'block',
+        label: `VẬT m = ${params.mass} kg`,
+        pos: new THREE.Vector3(tipPos.center.x, tipPos.center.y + 1.05, 0)
+      },
+      {
+        id: 'accel',
+        label: `a = ${physicsState.a.toFixed(2)} m/s²`,
+        pos: new THREE.Vector3(tipPos.center.x, tipPos.center.y + 1.85, 0),
+        variant: 'readout'
+      },
+      {
+        id: 'angle',
+        label: `GÓC α = ${params.angle}°`,
+        pos: new THREE.Vector3(3.4, 0.55, 1.9)
+      },
+      {
+        id: 'vecP',
+        label: 'P',
+        pos: tipPos.P,
+        variant: 'accent'
+      },
+      {
+        id: 'vecN',
+        label: 'N',
+        pos: tipPos.N,
+        variant: 'accent'
+      }
+    ];
+    if (tipPos.showFms) {
+      tags.push({ id: 'vecFms', label: 'F_ms', pos: tipPos.Fms, variant: 'accent' });
+    }
+    rig.updateCallouts(tags);
     renderer.render(scene, camera);
   }
   animate();
@@ -325,14 +393,11 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
       isPlaying = true;
       syncBlockAndVectors();
     },
-    resetCamera: () => {
-      camera.position.set(3.5, 6.5, 13.5);
-      controls.target.set(0, 1.8, 0);
-      controls.update();
-    },
+    resetCamera: () => rig.resetCamera(),
     dispose: () => {
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
+      rig.dispose();
       controls.dispose();
       renderer.dispose();
     }

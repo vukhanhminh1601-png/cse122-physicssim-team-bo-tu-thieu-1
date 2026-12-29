@@ -13,6 +13,13 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  createToonMat,
+  addInkOutline,
+  addCreaseLines,
+  createContactShadow,
+  attachStudioRig
+} from './sim-style-3d.js';
 
 /**
  * Chuyển bước sóng ánh sáng khả kiến λ (400–700 nm) thành mã màu RGB hex.
@@ -62,12 +69,14 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
 
   // 1. Khởi tạo Scene, Camera, Renderer
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x060b16);
 
   const w = container.clientWidth || 720;
   const h = container.clientHeight || 500;
   const camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 150);
-  camera.position.set(0, 9.2, 9.5);
+  const DEFAULT_CAM_POS = new THREE.Vector3(0, 9.2, 9.5);
+  const TOP_CAM_POS = new THREE.Vector3(0.5, 16, 0.01);
+  const DEFAULT_TARGET = new THREE.Vector3(0.5, 0.8, 0);
+  camera.position.copy(DEFAULT_CAM_POS);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(w, h);
@@ -77,21 +86,42 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.target.set(0.5, 0.8, 0);
+  controls.target.copy(DEFAULT_TARGET);
   controls.update();
 
-  // 2. Ánh sáng & Bàn quang học
-  scene.add(new THREE.AmbientLight(0xdbeafe, 0.55));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-  keyLight.position.set(6, 15, 10);
-  scene.add(keyLight);
+  // 2. Phòng thí nghiệm Quang học: mặc định nền tối để tia laser & 7 màu tán sắc nổi bật nhất
+  const rig = attachStudioRig({
+    container,
+    scene,
+    camera,
+    controls,
+    defaultPos: DEFAULT_CAM_POS,
+    topPos: TOP_CAM_POS,
+    target: DEFAULT_TARGET,
+    defaultDark: true,
+    benchOptions: { size: 42, divisions: 42, floorY: -0.42 }
+  });
 
+  // Bàn quang học mặt tối matte có khung viền rõ nét (luôn giữ độ tương phản laser kể cả khi đổi bàn sáng)
   const table = new THREE.Mesh(
     new THREE.BoxGeometry(18, 0.4, 11),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.2 })
+    createToonMat(0x162235)
   );
   table.position.y = -0.2;
+  addCreaseLines(table, 24, 0x38bdf8, 0.45);
   scene.add(table);
+
+  const tableFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(18.5, 0.18, 11.5),
+    createToonMat(0xc89563)
+  );
+  tableFrame.position.y = -0.34;
+  addCreaseLines(tableFrame);
+  scene.add(tableFrame);
+
+  const tableShadow = createContactShadow(20.5, 13.5, 0.18);
+  tableShadow.position.set(0, -0.405, 0);
+  scene.add(tableShadow);
 
   const grid = new THREE.GridHelper(18, 36, 0x334155, 0x1e293b);
   grid.position.y = 0.01;
@@ -100,27 +130,46 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
   // Màn hứng quang phổ đặt bên phải bàn quang học
   const screenBoard = new THREE.Mesh(
     new THREE.BoxGeometry(0.18, 2.8, 7.6),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+    createToonMat(0x1e293b)
   );
   screenBoard.position.set(6.8, 1.4, 0.6);
+  addCreaseLines(screenBoard, 24, 0x64748b, 0.8);
   scene.add(screenBoard);
 
-  // 3. Nguồn phát Laser 3D (xoay quanh điểm tới trên mặt bên trái lăng kính)
+  // 3. Nguồn phát Laser 3D có chân đế (xoay quanh điểm tới trên mặt bên trái lăng kính)
   const laserGroup = new THREE.Group();
   const laserBody = new THREE.Mesh(
     new THREE.CylinderGeometry(0.24, 0.28, 1.8, 20),
-    new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75, roughness: 0.25 })
+    createToonMat(0x475569)
   );
   laserBody.rotation.z = Math.PI / 2;
+  addInkOutline(laserBody, 1.07);
   laserGroup.add(laserBody);
 
   const laserNozzle = new THREE.Mesh(
     new THREE.CylinderGeometry(0.12, 0.16, 0.35, 16),
-    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 })
+    createToonMat(0x94a3b8)
   );
   laserNozzle.rotation.z = Math.PI / 2;
   laserNozzle.position.x = 1.0;
+  addInkOutline(laserNozzle, 1.08);
   laserGroup.add(laserNozzle);
+
+  const laserPost = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.1, 1.15, 12),
+    createToonMat(0x334155)
+  );
+  laserPost.position.set(0, -0.58, 0);
+  addInkOutline(laserPost, 1.12);
+  laserGroup.add(laserPost);
+
+  const laserFoot = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.36, 0.1, 16),
+    createToonMat(0x1e293b)
+  );
+  laserFoot.position.set(0, -1.1, 0);
+  addInkOutline(laserFoot, 1.06);
+  laserGroup.add(laserFoot);
   scene.add(laserGroup);
 
   // Nhóm chứa lăng kính & tia sáng (được dựng lại sạch sẽ khi thông số thay đổi)
@@ -462,6 +511,30 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
   function animate() {
     animId = requestAnimationFrame(animate);
     controls.update();
+    rig.updateCallouts([
+      {
+        id: 'laser',
+        label: params.whiteLight ? 'ÁNH SÁNG TRẮNG' : `LASER ${params.wavelength} nm`,
+        pos: new THREE.Vector3(laserGroup.position.x, laserGroup.position.y + 0.85, laserGroup.position.z),
+        variant: 'accent'
+      },
+      {
+        id: 'prism',
+        label: `LĂNG KÍNH (A = ${params.apexAngle}° · n = ${params.ior})`,
+        pos: new THREE.Vector3(0, 2.75, 0)
+      },
+      {
+        id: 'screen',
+        label: 'MÀN HỨNG QUANG PHỔ',
+        pos: new THREE.Vector3(6.8, 3.05, 0.6)
+      },
+      {
+        id: 'dev',
+        label: lastTelemetry.tir ? 'PHẢN XẠ TOÀN PHẦN' : `GÓC LỆCH D = ${lastTelemetry.deviation || '—'}`,
+        pos: new THREE.Vector3(3.2, 2.15, 1.5),
+        variant: 'readout'
+      }
+    ]);
     renderer.render(scene, camera);
   }
   animate();
@@ -497,14 +570,11 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
       params.whiteLight = false;
       rebuildOptics();
     },
-    resetCamera: () => {
-      camera.position.set(0, 9.2, 9.5);
-      controls.target.set(0.5, 0.8, 0);
-      controls.update();
-    },
+    resetCamera: () => rig.resetCamera(),
     dispose: () => {
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
+      rig.dispose();
       controls.dispose();
       renderer.dispose();
     }
