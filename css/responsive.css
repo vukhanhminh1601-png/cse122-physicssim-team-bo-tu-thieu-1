@@ -129,8 +129,13 @@
     min-width: 0;
   }
 
-  .role-switcher span {
+  .role-switcher-label {
     display: none;
+  }
+
+  .role-menu {
+    right: 0;
+    max-width: calc(100vw - 24px);
   }
 
   .user-chip .user-name-text {

@@ -297,6 +297,27 @@ function renderNavbar() {
     return `<li><a class="nav-link ${isActive}" href="${resolvePath(item.href)}">${item.label}</a></li>`;
   }).join('');
 
+  const roleOptions = [
+    { key: 'guest', icon: '👀', label: 'Khách', desc: 'Xem khóa học & Lab 3D' },
+    { key: 'student', icon: '🎓', label: 'Sinh viên', desc: 'Học bài, luyện tập & thi' },
+    { key: 'teacher', icon: '👨‍🏫', label: 'Giảng viên', desc: 'Soạn bài, 3D & chấm điểm' },
+    { key: 'admin', icon: '🛡️', label: 'Quản trị', desc: 'Duyệt user & cấu hình' }
+  ];
+  const currentRoleMeta = roleOptions.find(o => o.key === role) || roleOptions[0];
+  const roleMenuItemsHtml = roleOptions.map(opt => {
+    const isActive = opt.key === role;
+    return `
+      <button type="button" class="role-menu-item ${isActive ? 'active' : ''}" role="menuitemradio" aria-checked="${isActive}" data-switch-role="${opt.key}">
+        <span class="role-menu-icon">${opt.icon}</span>
+        <span class="role-menu-text">
+          <span class="role-menu-title">${opt.label}</span>
+          <span class="role-menu-desc">${opt.desc}</span>
+        </span>
+        <span class="role-menu-check" aria-hidden="true">${isActive ? '✓' : ''}</span>
+      </button>
+    `;
+  }).join('');
+
   const authHtml = user
     ? `
       <a class="user-chip" href="${resolvePath('pages/profile.html')}" title="Hồ sơ cá nhân">
@@ -323,15 +344,19 @@ function renderNavbar() {
       </ul>
 
       <div class="nav-actions">
-        <label class="role-switcher" title="Chuyển nhanh vai trò để trải nghiệm hệ thống">
-          <span class="text-muted">Vai trò:</span>
-          <select id="demo-role-select" aria-label="Chuyển vai trò demo">
-            <option value="guest" ${role === 'guest' ? 'selected' : ''}>Khách</option>
-            <option value="student" ${role === 'student' ? 'selected' : ''}>Sinh viên</option>
-            <option value="teacher" ${role === 'teacher' ? 'selected' : ''}>Giảng viên</option>
-            <option value="admin" ${role === 'admin' ? 'selected' : ''}>Quản trị</option>
-          </select>
-        </label>
+        <div class="role-switcher" id="role-switcher">
+          <button type="button" class="role-switcher-trigger" id="role-switcher-trigger" aria-haspopup="menu" aria-expanded="false" title="Chuyển nhanh vai trò để trải nghiệm hệ thống">
+            <span class="role-switcher-label text-muted">Vai trò:</span>
+            <span class="role-switcher-current">${currentRoleMeta.icon} ${currentRoleMeta.label}</span>
+            <svg class="role-switcher-chevron" width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M5.5 7.75L10 12.25L14.5 7.75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="role-menu" id="role-switcher-menu" role="menu" aria-label="Chuyển vai trò demo">
+            <div class="role-menu-header">Chuyển nhanh vai trò</div>
+            ${roleMenuItemsHtml}
+          </div>
+        </div>
 
         <button class="theme-toggle" id="toolkit-toggle-btn" title="Sổ tay Hằng số & Đổi đơn vị Vật lý" aria-label="Sổ tay Vật lý">📐</button>
         <a class="theme-toggle nav-icon-wrap" id="nav-noti-link" href="${resolvePath('pages/notifications.html')}" title="Trung tâm thông báo" aria-label="Thông báo">🔔<span class="nav-badge" id="nav-noti-badge" hidden></span></a>
@@ -349,9 +374,43 @@ function renderNavbar() {
   document.getElementById('theme-toggle-btn')?.addEventListener('click', toggleTheme);
   document.getElementById('btn-logout')?.addEventListener('click', logoutUser);
 
-  document.getElementById('demo-role-select')?.addEventListener('change', (e) => {
-    switchDemoRole(e.target.value);
+  const roleSwitcher = document.getElementById('role-switcher');
+  const roleTrigger = document.getElementById('role-switcher-trigger');
+  const closeRoleMenu = () => {
+    roleSwitcher?.classList.remove('open');
+    roleTrigger?.setAttribute('aria-expanded', 'false');
+  };
+  roleTrigger?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = roleSwitcher.classList.toggle('open');
+    roleTrigger.setAttribute('aria-expanded', String(isOpen));
   });
+  roleSwitcher?.querySelectorAll('[data-switch-role]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetRole = btn.dataset.switchRole;
+      closeRoleMenu();
+      if (targetRole !== role) switchDemoRole(targetRole);
+    });
+  });
+  if (!window.__physicssimRoleMenuBound) {
+    window.__physicssimRoleMenuBound = true;
+    document.addEventListener('click', (e) => {
+      const sw = document.getElementById('role-switcher');
+      if (sw && !sw.contains(e.target)) {
+        sw.classList.remove('open');
+        document.getElementById('role-switcher-trigger')?.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const sw = document.getElementById('role-switcher');
+        if (sw?.classList.contains('open')) {
+          sw.classList.remove('open');
+          document.getElementById('role-switcher-trigger')?.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+  }
 
   const hamburger = document.getElementById('nav-hamburger');
   const navList = document.getElementById('nav-links-list');
