@@ -62,8 +62,8 @@
   --radius-xl: 24px;
   --radius-full: 9999px;
 
-  --nav-height: 70px;
-  --container-max: 1280px;
+  --nav-height: 62px;
+  --container-max: 1440px;
   --transition: 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -169,11 +169,11 @@ code, pre, .mono {
 }
 
 .section {
-  padding: 64px 0;
+  padding: 48px 0;
 }
 
 .section-sm {
-  padding: 36px 0;
+  padding: 28px 0;
 }
 
 .section-header {
@@ -181,7 +181,7 @@ code, pre, .mono {
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 32px;
+  margin-bottom: 24px;
   flex-wrap: wrap;
 }
 
@@ -685,24 +685,24 @@ code, pre, .mono {
 /* ==========================================================================
    Grid Layouts & Cards
    ========================================================================== */
-.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
-.grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
 
 /* Thanh chọn 5 ví dụ 3D trong mỗi chương */
 .example-strip {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 20px;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
 .example-pill {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 11px 13px;
+  padding: 9px 11px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
   background: var(--bg-surface);
@@ -740,10 +740,16 @@ code, pre, .mono {
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 24px;
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
   box-shadow: var(--shadow-sm);
   transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+}
+
+.card h3 {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .card-hover:hover {
@@ -755,18 +761,37 @@ code, pre, .mono {
 .kpi-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 5px;
+  padding: 16px 18px;
+  position: relative;
+}
+
+.grid-4 > .kpi-card:nth-child(4n + 1) {
+  border-color: rgba(59, 130, 246, 0.28);
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.05), var(--bg-surface) 60%);
+}
+.grid-4 > .kpi-card:nth-child(4n + 2) {
+  border-color: rgba(16, 185, 129, 0.30);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.06), var(--bg-surface) 60%);
+}
+.grid-4 > .kpi-card:nth-child(4n + 3) {
+  border-color: rgba(245, 158, 11, 0.32);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.06), var(--bg-surface) 60%);
+}
+.grid-4 > .kpi-card:nth-child(4n + 4) {
+  border-color: rgba(168, 85, 247, 0.30);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.06), var(--bg-surface) 60%);
 }
 
 .kpi-value {
-  font-size: 2rem;
+  font-size: 1.75rem;
   font-weight: 800;
   letter-spacing: -0.03em;
-  line-height: 1.1;
+  line-height: 1.12;
 }
 
 .kpi-label {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
   font-weight: 600;
 }
@@ -776,7 +801,7 @@ code, pre, .mono {
    ========================================================================== */
 .hero {
   position: relative;
-  padding: 52px 0 68px;
+  padding: 36px 0 48px;
   overflow: hidden;
   background:
     radial-gradient(ellipse 60% 45% at 18% 15%, rgba(99, 102, 241, 0.11), transparent 55%),
@@ -899,12 +924,18 @@ code, pre, .mono {
    Page Header Banner
    ========================================================================== */
 .page-header {
-  padding: 32px 0 24px;
+  padding: 16px 0 14px;
   border-bottom: 1px solid var(--border-color);
   background: var(--bg-glass);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  margin-bottom: 28px;
+  margin-bottom: 18px;
+}
+
+.page-header .eyebrow {
+  margin-bottom: 5px;
+  padding: 3px 9px;
+  font-size: 0.7rem;
 }
 
 .page-header-row {
@@ -916,15 +947,17 @@ code, pre, .mono {
 }
 
 .page-title {
-  font-size: clamp(1.45rem, 2.4vw, 2rem);
+  font-size: clamp(1.25rem, 2vw, 1.58rem);
   font-weight: 800;
   letter-spacing: -0.025em;
+  line-height: 1.2;
 }
 
 .page-desc {
   color: var(--text-secondary);
-  margin-top: 4px;
-  font-size: 0.95rem;
+  margin-top: 3px;
+  font-size: 0.87rem;
+  max-width: 780px;
 }
 
 /* ==========================================================================
@@ -932,9 +965,9 @@ code, pre, .mono {
    ========================================================================== */
 .sim-tabs {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 
 .sim-tab-btn {
@@ -1166,9 +1199,9 @@ input[type="range"] {
 .filter-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 
 .filter-bar .form-control,
@@ -1188,12 +1221,12 @@ input[type="range"] {
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
 }
 
 .data-table th,
 .data-table td {
-  padding: 13px 16px;
+  padding: 10px 14px;
   text-align: left;
   border-bottom: 1px solid var(--border-color);
 }
@@ -1201,7 +1234,7 @@ input[type="range"] {
 .data-table th {
   background: var(--bg-surface-2);
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
@@ -1220,7 +1253,7 @@ input[type="range"] {
   display: flex;
   gap: 6px;
   border-bottom: 1px solid var(--border-color);
-  margin-bottom: 22px;
+  margin-bottom: 16px;
   overflow-x: auto;
 }
 
@@ -2110,4 +2143,22 @@ body.projector-mode .telemetry-value {
   border-color: var(--danger);
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+/* Slim scrollbars cho các panel cuộn độc lập */
+.sticky-panel-scroll::-webkit-scrollbar,
+.practice-side-list::-webkit-scrollbar,
+.sim-controls-card::-webkit-scrollbar {
+  width: 6px;
+}
+.sticky-panel-scroll::-webkit-scrollbar-thumb,
+.practice-side-list::-webkit-scrollbar-thumb,
+.sim-controls-card::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+.sticky-panel-scroll::-webkit-scrollbar-track,
+.practice-side-list::-webkit-scrollbar-track,
+.sim-controls-card::-webkit-scrollbar-track {
+  background: transparent;
 }
