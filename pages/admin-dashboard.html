@@ -13,95 +13,155 @@
   <section class="page-header">
     <div class="container page-header-row">
       <div>
-        <span class="eyebrow">Quản trị hệ thống</span>
-        <h1 class="page-title">Tổng quan Hệ thống PhysicsSim</h1>
-        <p class="page-desc">Giám sát người dùng, học liệu 3D, phân bổ chuyên đề và nhật ký hoạt động toàn hệ thống.</p>
+        <span class="eyebrow">QUẢN TRỊ HỆ THỐNG</span>
+        <h1 class="page-title">Bảng điều khiển PhysicsSim</h1>
+        <p class="page-desc">Quản lý tài khoản, học liệu và cấu hình trải nghiệm của hệ thống.</p>
       </div>
-      <div class="flex gap-2 flex-wrap">
-        <a class="btn btn-secondary" href="./admin-users.html">👥 Quản lý người dùng</a>
-        <a class="btn btn-secondary" href="./admin-topics.html">🏷️ Quản lý chủ đề</a>
-        <button class="btn btn-danger" id="btn-reset-db">↻ Khôi phục dữ liệu mẫu</button>
+      <div class="flex gap-2 flex-wrap" style="align-items:center;">
+        <span class="badge badge-blue">BTL-04</span>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-dash-add-user">+ Thêm tài khoản</button>
+        <a class="btn btn-secondary btn-sm" href="./admin-users.html">Quản lý chi tiết</a>
       </div>
     </div>
   </section>
 
-  <main class="container" style="padding-bottom:48px;">
+  <main class="container" style="padding-bottom:56px;">
     <div id="dashboard-error-banner" hidden></div>
 
+    <!-- 4 KPI Cards -->
     <div class="grid-4 mb-4" id="admin-kpis">
       <div class="card kpi-card" style="grid-column:1 / -1;"><div class="state-box state-loading"><span class="spinner-inline"></span>Đang tải số liệu tổng quan...</div></div>
     </div>
 
+    <!-- Main 2-Column Split (Quản lý tài khoản | Cấu hình & dữ liệu) -->
     <div class="grid-2 mb-4" style="align-items:start;">
+      <!-- Left: Quản lý tài khoản -->
       <section class="card">
-        <h3 class="mb-4">📊 Phân bổ học liệu theo chuyên đề</h3>
-        <div class="bar-chart" id="topic-content-chart"></div>
+        <div class="flex-between flex-wrap gap-2 mb-3">
+          <h3>Quản lý tài khoản</h3>
+          <div class="flex gap-2 flex-wrap" style="align-items:center;">
+            <input type="search" id="dash-user-search" class="form-control" placeholder="Lọc theo tên / email..." style="max-width:200px; padding:6px 10px; font-size:0.82rem;" aria-label="Lọc tài khoản" />
+            <select id="dash-user-status" class="form-select" style="width:auto; min-width:128px; padding:6px 10px; font-size:0.82rem;" aria-label="Lọc trạng thái tài khoản">
+              <option value="all">Tất cả</option>
+              <option value="pending">Chờ duyệt</option>
+              <option value="active">Hoạt động</option>
+              <option value="locked">Đã khóa</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tên</th>
+                <th>Vai trò</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="dash-users-tbody"></tbody>
+          </table>
+        </div>
       </section>
 
+      <!-- Right: Cấu hình & dữ liệu -->
       <section class="card">
-        <h3 class="mb-4">👥 Phân bổ người dùng theo vai trò</h3>
-        <div class="bar-chart" id="role-dist-chart"></div>
-        <div class="mt-4 text-xs text-muted" id="db-mode-info"></div>
+        <h3 class="mb-2">Cấu hình & dữ liệu</h3>
+
+        <div class="setting-row">
+          <div>
+            <strong class="text-sm">Giao diện tối</strong>
+            <div class="text-xs text-muted">Áp dụng cho toàn bộ website</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-dash-theme">Bật</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong class="text-sm">Xuất dữ liệu</strong>
+            <div class="text-xs text-muted">Tải toàn bộ dữ liệu hệ thống dưới dạng JSON</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-dash-export">Xuất</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong class="text-sm">Đặt lại dữ liệu mẫu</strong>
+            <div class="text-xs text-muted">Khôi phục toàn bộ dữ liệu từ db.json</div>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" id="btn-reset-db">Đặt lại</button>
+        </div>
+
+        <!-- Cấu hình vận hành -->
+        <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border-color);">
+          <div class="flex-between flex-wrap gap-2 mb-3">
+            <strong class="text-sm">Cấu hình vận hành</strong>
+            <a class="text-xs" style="color:var(--primary); font-weight:600;" href="./settings.html">Giao diện & API →</a>
+          </div>
+          <form id="system-config-form" novalidate>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="cfg-site-name">Tên hệ thống</label>
+                <input class="form-control" id="cfg-site-name" name="siteName" placeholder="PhysicsSim" style="padding:7px 10px; font-size:0.84rem;" />
+                <div class="form-error"></div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfg-pass-score">Ngưỡng đạt (thang 10)</label>
+                <input class="form-control mono" id="cfg-pass-score" name="passScore" type="number" step="0.5" min="1" max="10" style="padding:7px 10px; font-size:0.84rem;" />
+                <div class="form-error"></div>
+              </div>
+            </div>
+
+            <label class="config-toggle-row" for="cfg-approve-teachers" style="padding:8px 0;">
+              <div>
+                <strong class="text-xs">Duyệt tài khoản Giảng viên mới</strong>
+                <div class="text-xs text-muted">Giảng viên tự đăng ký sẽ ở trạng thái Chờ duyệt.</div>
+              </div>
+              <input type="checkbox" id="cfg-approve-teachers" name="requireApprovalForTeachers" />
+            </label>
+
+            <label class="config-toggle-row" for="cfg-approve-all" style="padding:8px 0;">
+              <div>
+                <strong class="text-xs">Duyệt tất cả tài khoản mới</strong>
+                <div class="text-xs text-muted">Áp dụng cho cả Sinh viên và Giảng viên.</div>
+              </div>
+              <input type="checkbox" id="cfg-approve-all" name="requireApprovalForAll" />
+            </label>
+
+            <label class="config-toggle-row" for="cfg-maintenance" style="padding:8px 0;">
+              <div>
+                <strong class="text-xs">Chế độ bảo trì</strong>
+                <div class="text-xs text-muted">Hiển thị banner cảnh báo trên thanh điều hướng.</div>
+              </div>
+              <input type="checkbox" id="cfg-maintenance" name="maintenanceMode" />
+            </label>
+
+            <div class="flex gap-2 mt-3">
+              <button type="submit" class="btn btn-primary btn-sm" id="btn-save-config">💾 Lưu cấu hình</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-config">↺ Mặc định</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Báo cáo nội dung -->
+        <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border-color);">
+          <div class="flex-between flex-wrap gap-2 mb-3">
+            <strong class="text-sm">Báo cáo nội dung</strong>
+            <a class="text-xs" style="color:var(--primary); font-weight:600;" href="./admin-topics.html">Quản lý chủ đề →</a>
+          </div>
+          <div class="bar-chart" id="topic-content-chart" style="gap:10px;"></div>
+        </div>
       </section>
     </div>
 
-    <section class="card mb-4">
-      <div class="flex-between flex-wrap mb-3">
-        <div>
-          <h3>⚙️ Cấu hình hệ thống</h3>
-          <p class="text-xs text-muted mt-2">Cập nhật quy tắc đăng ký, ngưỡng điểm đạt và trạng thái vận hành toàn hệ thống.</p>
-        </div>
-        <a class="btn btn-ghost btn-sm" href="./settings.html">Giao diện & API →</a>
-      </div>
-
-      <form id="system-config-form" novalidate>
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label" for="cfg-site-name">Tên hiển thị hệ thống</label>
-            <input class="form-control" id="cfg-site-name" name="siteName" placeholder="PhysicsSim" />
-            <div class="form-error"></div>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="cfg-pass-score">Ngưỡng điểm đạt (thang 10)</label>
-            <input class="form-control mono" id="cfg-pass-score" name="passScore" type="number" step="0.5" min="1" max="10" />
-            <div class="form-error"></div>
-          </div>
-        </div>
-
-        <label class="config-toggle-row" for="cfg-approve-teachers">
-          <div>
-            <strong>Yêu cầu duyệt tài khoản Giảng viên mới</strong>
-            <div class="text-xs text-muted">Khi bật, giảng viên tự đăng ký sẽ ở trạng thái Chờ duyệt cho tới khi Admin phê duyệt.</div>
-          </div>
-          <input type="checkbox" id="cfg-approve-teachers" name="requireApprovalForTeachers" />
-        </label>
-
-        <label class="config-toggle-row" for="cfg-approve-all">
-          <div>
-            <strong>Yêu cầu duyệt tất cả tài khoản đăng ký mới</strong>
-            <div class="text-xs text-muted">Áp dụng chế độ chờ duyệt cho cả Sinh viên và Giảng viên.</div>
-          </div>
-          <input type="checkbox" id="cfg-approve-all" name="requireApprovalForAll" />
-        </label>
-
-        <label class="config-toggle-row" for="cfg-maintenance">
-          <div>
-            <strong>Chế độ bảo trì (hiển thị banner cảnh báo)</strong>
-            <div class="text-xs text-muted">Hiển thị thông báo bảo trì trên thanh điều hướng để người dùng nắm tình trạng hệ thống.</div>
-          </div>
-          <input type="checkbox" id="cfg-maintenance" name="maintenanceMode" />
-        </label>
-
-        <div class="flex gap-2 mt-4">
-          <button type="submit" class="btn btn-primary" id="btn-save-config">💾 Lưu cấu hình</button>
-          <button type="button" class="btn btn-secondary" id="btn-reset-config">↺ Mặc định</button>
-        </div>
-      </form>
-    </section>
-
+    <!-- Bottom Card: Nhật ký hoạt động gần đây -->
     <section class="card">
-      <div class="flex-between flex-wrap mb-3">
-        <h3>🕒 Nhật ký hoạt động gần đây</h3>
+      <div class="flex-between flex-wrap gap-2 mb-3">
+        <div>
+          <h3>Nhật ký hoạt động gần đây</h3>
+          <div class="text-xs text-muted mt-1" id="db-mode-info"></div>
+        </div>
         <span class="text-xs text-muted" id="logs-count-label"></span>
       </div>
 
@@ -132,20 +192,73 @@
     </section>
   </main>
 
+  <!-- Modal Thêm nhanh tài khoản -->
+  <div class="modal-backdrop" id="dash-user-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Thêm tài khoản mới</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-dash-modal">✕</button>
+      </div>
+      <form id="dash-user-form" novalidate>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label" for="du-name">Họ và tên</label>
+            <input class="form-control" id="du-name" name="name" placeholder="Nguyễn Văn B" />
+            <div class="form-error"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="du-email">Email</label>
+            <input class="form-control" type="email" id="du-email" name="email" placeholder="user@physicssim.edu.vn" />
+            <div class="form-error"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="du-role">Vai trò</label>
+              <select class="form-select" id="du-role" name="role">
+                <option value="student">Sinh viên</option>
+                <option value="teacher">Giảng viên</option>
+                <option value="admin">Quản trị viên</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="du-status">Trạng thái</label>
+              <select class="form-select" id="du-status" name="status">
+                <option value="active">Hoạt động</option>
+                <option value="pending">Chờ duyệt</option>
+                <option value="locked">Tạm khóa</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="du-dept">Lớp / Bộ môn</label>
+            <input class="form-control" id="du-dept" name="department" placeholder="VD: K26-CNTT01" />
+            <div class="form-error"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-dash-modal">Hủy</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="btn-save-dash-user">💾 Tạo tài khoản</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, getCurrentUser, getSystemConfig, saveSystemConfig, DEFAULT_SYSTEM_CONFIG, escapeHtml, formatDate, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, getSystemConfig, saveSystemConfig, DEFAULT_SYSTEM_CONFIG, ROLE_LABELS, getInitials, getTheme, toggleTheme, escapeHtml, formatDate, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
-    import { validateForm, rules } from '../js/validation.js';
+    import { validateForm, rules, showFieldError } from '../js/validation.js';
 
     const ok = await initApp({ allowedRoles: ['admin'] });
     if (ok) {
       const adminUser = getCurrentUser();
       const errorBanner = document.getElementById('dashboard-error-banner');
       const kpisEl = document.getElementById('admin-kpis');
+      const dashUsersTbody = document.getElementById('dash-users-tbody');
+      const dashUserSearch = document.getElementById('dash-user-search');
+      const dashUserStatus = document.getElementById('dash-user-status');
       const topicChartEl = document.getElementById('topic-content-chart');
-      const roleChartEl = document.getElementById('role-dist-chart');
       const dbModeEl = document.getElementById('db-mode-info');
       const logsTbody = document.getElementById('logs-tbody');
       const logsCountLabel = document.getElementById('logs-count-label');
@@ -154,8 +267,18 @@
       const configForm = document.getElementById('system-config-form');
       const saveCfgBtn = document.getElementById('btn-save-config');
       const resetDbBtn = document.getElementById('btn-reset-db');
+      const themeBtn = document.getElementById('btn-dash-theme');
 
+      let allUsers = [];
       let allLogs = [];
+      let latestBundle = {};
+
+      function syncThemeBtn() {
+        if (themeBtn) themeBtn.textContent = getTheme() === 'dark' ? 'Tắt' : 'Bật';
+      }
+      syncThemeBtn();
+      themeBtn?.addEventListener('click', () => { toggleTheme(); syncThemeBtn(); });
+      window.addEventListener('physicssim:theme', syncThemeBtn);
 
       function populateConfigForm(cfg) {
         document.getElementById('cfg-site-name').value = cfg.siteName || 'PhysicsSim';
@@ -163,6 +286,79 @@
         document.getElementById('cfg-approve-teachers').checked = Boolean(cfg.requireApprovalForTeachers);
         document.getElementById('cfg-approve-all').checked = Boolean(cfg.requireApprovalForAll);
         document.getElementById('cfg-maintenance').checked = Boolean(cfg.maintenanceMode);
+      }
+
+      const STATUS_META = {
+        active: { label: 'Hoạt động', cls: 'badge-green' },
+        pending: { label: 'Chờ duyệt', cls: 'badge-yellow' },
+        locked: { label: 'Tạm khóa', cls: 'badge-gray' },
+        rejected: { label: 'Từ chối', cls: 'badge-gray' }
+      };
+
+      function renderUsersTable() {
+        const q = dashUserSearch.value.trim().toLowerCase();
+        const sf = dashUserStatus.value;
+        const filtered = allUsers.filter(u => {
+          const mQ = !q || (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q);
+          const mS = sf === 'all' || u.status === sf;
+          return mQ && mS;
+        });
+
+        if (!filtered.length) {
+          dashUsersTbody.innerHTML = `<tr><td colspan="4" class="text-muted" style="text-align:center; padding:22px;">Không tìm thấy tài khoản phù hợp.</td></tr>`;
+          return;
+        }
+
+        dashUsersTbody.innerHTML = filtered.slice(0, 12).map(u => {
+          const st = STATUS_META[u.status] || { label: u.status, cls: 'badge-gray' };
+          const isSelf = String(u.id) === String(adminUser?.id);
+          let actionBtn = '';
+          if (u.status === 'pending') {
+            actionBtn = `<button type="button" class="btn btn-success btn-sm" data-du-status="active" data-uid="${escapeHtml(u.id)}" data-verb="Duyệt">Duyệt</button>`;
+          } else if (u.status === 'active') {
+            actionBtn = `<button type="button" class="btn btn-secondary btn-sm" data-du-status="locked" data-uid="${escapeHtml(u.id)}" data-verb="Khóa" ${isSelf ? 'disabled title="Không thể tự khóa tài khoản đang đăng nhập"' : ''}>Khóa</button>`;
+          } else {
+            actionBtn = `<button type="button" class="btn btn-secondary btn-sm" data-du-status="active" data-uid="${escapeHtml(u.id)}" data-verb="Mở khóa">Mở</button>`;
+          }
+          return `
+            <tr>
+              <td>
+                <div class="student-cell">
+                  <span class="table-avatar">${getInitials(u.name)}</span>
+                  <div style="min-width:0;">
+                    <div style="font-weight:600; font-size:0.86rem;">${escapeHtml(u.name)}${isSelf ? ' <span class="badge badge-purple">Bạn</span>' : ''}</div>
+                    <div class="text-xs text-muted mono" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:190px;">${escapeHtml(u.email)}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="text-xs" style="font-weight:600;">${ROLE_LABELS[u.role] || escapeHtml(u.role)}</td>
+              <td><span class="badge ${st.cls}">${st.label}</span></td>
+              <td>${actionBtn}</td>
+            </tr>
+          `;
+        }).join('');
+
+        dashUsersTbody.querySelectorAll('[data-du-status]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const target = allUsers.find(x => String(x.id) === btn.dataset.uid);
+            if (!target) return;
+            const nextStatus = btn.dataset.duStatus;
+            if (String(target.id) === String(adminUser?.id) && nextStatus !== 'active') {
+              showToast('Không thể tự khóa tài khoản đang đăng nhập.', 'warning');
+              return;
+            }
+            btn.disabled = true;
+            try {
+              await api.update('users', target.id, { status: nextStatus });
+              await api.logActivity(adminUser?.name || 'Admin', `${btn.dataset.verb} tài khoản ${target.email}`, 'user');
+              showToast(`Đã ${btn.dataset.verb.toLowerCase()} tài khoản ${target.email}.`, 'success');
+              await loadDashboard();
+            } catch {
+              showToast('Cập nhật trạng thái thất bại.', 'error');
+              btn.disabled = false;
+            }
+          });
+        });
       }
 
       function renderLogs() {
@@ -187,47 +383,55 @@
           return;
         }
 
-        logsTbody.innerHTML = filtered.slice(0, 20).map(l => `
+        logsTbody.innerHTML = filtered.slice(0, 15).map(l => `
           <tr>
             <td><strong>${escapeHtml(l.actor)}</strong></td>
             <td>${escapeHtml(l.action)}</td>
             <td><span class="badge badge-blue">${escapeHtml(l.type || 'system')}</span></td>
-            <td>${formatDate(l.createdAt)}</td>
+            <td class="mono text-xs">${formatDate(l.createdAt)}</td>
           </tr>
         `).join('');
       }
 
       async function loadDashboard() {
         errorBanner.hidden = true;
-        kpisEl.innerHTML = `<div class="card kpi-card" style="grid-column:1 / -1;"><div class="state-box state-loading"><span class="spinner-inline"></span>Đang tải số liệu tổng quan...</div></div>`;
-        logsTbody.innerHTML = `<tr><td colspan="4"><div class="state-box state-loading"><span class="spinner-inline"></span>Đang tải nhật ký hoạt động...</div></td></tr>`;
-
         try {
-          const [users, topics, courses, lessons, sims, submissions, logs] = await Promise.all([
+          const [users, topics, courses, lessons, sims, questions, submissions, logs] = await Promise.all([
             api.getAll('users'),
             api.getAll('topics'),
             api.getAll('courses'),
             api.getAll('lessons'),
             api.getAll('simulations'),
+            api.getAll('questions'),
             api.getAll('submissions'),
             api.getAll('activityLogs')
           ]);
 
+          allUsers = users;
           allLogs = logs;
+          latestBundle = { exportedAt: new Date().toISOString(), users, topics, courses, lessons, simulations: sims, questions, submissions, activityLogs: logs };
 
-          const activeUsers = users.filter(u => u.status === 'active').length;
           const pendingUsers = users.filter(u => u.status === 'pending').length;
           const activeTopics = topics.filter(t => t.status === 'active').length;
-          const activeSims = sims.filter(s => s.status === 'active' || s.status === 'published').length;
           const totalRuns = sims.reduce((sum, s) => sum + Number(s.runsCount || 0), 0);
-          const gradedSubs = submissions.filter(s => s.status === 'graded').length;
-          const pendingSubs = submissions.length - gradedSubs;
 
           kpisEl.innerHTML = `
-            <div class="card kpi-card"><span class="kpi-label">Tổng người dùng</span><span class="kpi-value" style="color:var(--primary);">${users.length}</span><span class="text-xs text-muted">${activeUsers} hoạt động · ${pendingUsers} chờ duyệt</span></div>
-            <div class="card kpi-card"><span class="kpi-label">Khóa học & Bài giảng</span><span class="kpi-value">${courses.length} / ${lessons.length}</span><span class="text-xs text-muted">${activeTopics} chuyên đề hiển thị</span></div>
-            <div class="card kpi-card"><span class="kpi-label">Thí nghiệm ảo 3D</span><span class="kpi-value" style="color:var(--color-optics);">${activeSims} / ${sims.length}</span><span class="text-xs text-muted">${totalRuns} tổng lượt chạy</span></div>
-            <div class="card kpi-card"><span class="kpi-label">Lượt nộp bài kiểm tra</span><span class="kpi-value" style="color:var(--success);">${submissions.length}</span><span class="text-xs text-muted">${gradedSubs} đã chấm · ${pendingSubs} chờ chấm</span></div>
+            <div class="card kpi-card">
+              <span class="kpi-value">${lessons.length}</span>
+              <span class="kpi-label">Bài học · ${activeTopics} chuyên đề</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-value">${sims.length}</span>
+              <span class="kpi-label">Thí nghiệm 3D · ${totalRuns} lượt chạy</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-value">${questions.length}</span>
+              <span class="kpi-label">Câu hỏi · ${submissions.length} bài nộp</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-value">${users.length}</span>
+              <span class="kpi-label">Người dùng · ${pendingUsers} chờ duyệt</span>
+            </div>
           `;
 
           if (!topics.length) {
@@ -239,37 +443,21 @@
             topicChartEl.innerHTML = topics.map(t => {
               const lCount = lessons.filter(l => l.topicId === t.id).length;
               const sCount = sims.filter(s => s.topicId === t.id).length;
-              const total = lCount + sCount;
-              const pct = Math.round((total / maxItems) * 100);
+              const pct = Math.round(((lCount + sCount) / maxItems) * 100);
               return `
-                <div class="bar-row">
-                  <span>${escapeHtml(t.icon)} <strong>${escapeHtml(t.name)}</strong></span>
-                  <div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${escapeHtml(t.color)};"></div></div>
-                  <span class="mono text-xs" style="text-align:right;">${lCount}b / ${sCount}s</span>
+                <div class="bar-row" style="grid-template-columns: 120px 1fr 78px;">
+                  <span style="font-size:0.82rem;">${escapeHtml(t.icon)} <strong>${escapeHtml(t.name)}</strong></span>
+                  <div class="progress-track" style="height:8px;"><div class="progress-fill" style="width:${pct}%; background:${escapeHtml(t.color || 'var(--primary)')};"></div></div>
+                  <span class="mono text-xs text-muted" style="text-align:right;">${lCount}b · ${sCount} 3D</span>
                 </div>
               `;
             }).join('');
           }
 
-          const roles = [
-            { label: 'Sinh viên', count: users.filter(u => u.role === 'student').length, color: '#3b82f6' },
-            { label: 'Giảng viên', count: users.filter(u => u.role === 'teacher').length, color: '#10b981' },
-            { label: 'Quản trị viên', count: users.filter(u => u.role === 'admin').length, color: '#a855f7' }
-          ];
-          roleChartEl.innerHTML = roles.map(r => {
-            const pct = Math.round((r.count / Math.max(1, users.length)) * 100);
-            return `
-              <div class="bar-row">
-                <span>${r.label}</span>
-                <div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${r.color};"></div></div>
-                <span class="mono" style="text-align:right;">${r.count}</span>
-              </div>
-            `;
-          }).join('');
-
           dbModeEl.textContent =
-            `Nguồn dữ liệu hiện tại: ${api.getMode() === 'json-server' ? 'JSON Server API (http://localhost:3001)' : 'LocalStorage (tự động nạp từ db.json)'}`;
+            `Nguồn dữ liệu hiện tại: ${api.getMode() === 'json-server' ? 'JSON Server API (http://localhost:3001)' : 'LocalStorage (nạp từ db.json)'}`;
 
+          renderUsersTable();
           renderLogs();
         } catch (err) {
           console.error('[admin-dashboard]', err);
@@ -285,6 +473,67 @@
           document.getElementById('btn-retry-dashboard')?.addEventListener('click', loadDashboard);
         }
       }
+
+      // Export JSON bundle
+      document.getElementById('btn-dash-export').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(latestBundle, null, 2)], { type: 'application/json;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'physicssim-backup.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('Đã xuất toàn bộ dữ liệu hệ thống dưới dạng JSON!', 'success');
+      });
+
+      // Quick Add Account Modal
+      const duModal = document.getElementById('dash-user-modal');
+      const duForm = document.getElementById('dash-user-form');
+      const closeDuModal = () => duModal.classList.remove('open');
+      document.getElementById('btn-dash-add-user').addEventListener('click', () => {
+        duForm.reset();
+        duForm.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        duForm.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
+        duModal.classList.add('open');
+      });
+      document.getElementById('btn-close-dash-modal').addEventListener('click', closeDuModal);
+      document.getElementById('btn-cancel-dash-modal').addEventListener('click', closeDuModal);
+
+      duForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { valid, data } = validateForm(duForm, {
+          name: [rules.required(), rules.minLength(3)],
+          email: [rules.required(), rules.email()],
+          department: [rules.required()]
+        });
+        if (!valid) return;
+        const exists = allUsers.some(u => (u.email || '').toLowerCase() === data.email.toLowerCase());
+        if (exists) {
+          showFieldError(document.getElementById('du-email'), 'Email này đã tồn tại trong hệ thống.');
+          showToast('Email đã được sử dụng.', 'error');
+          return;
+        }
+        const saveBtn = document.getElementById('btn-save-dash-user');
+        saveBtn.disabled = true;
+        try {
+          await api.create('users', {
+            name: data.name,
+            email: data.email,
+            password: '123456',
+            role: data.role,
+            status: data.status,
+            department: data.department,
+            bio: 'Tài khoản do Quản trị viên khởi tạo.'
+          });
+          await api.logActivity(adminUser?.name || 'Admin', `Thêm tài khoản mới ${data.email}`, 'user');
+          showToast('Đã tạo tài khoản mới (mật khẩu mặc định: 123456)!', 'success');
+          closeDuModal();
+          await loadDashboard();
+        } catch {
+          showToast('Không thể tạo tài khoản. Vui lòng thử lại.', 'error');
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
 
       populateConfigForm(getSystemConfig());
 
@@ -312,11 +561,10 @@
             `Cập nhật cấu hình hệ thống (điểm đạt: ${next.passScore}, bảo trì: ${next.maintenanceMode ? 'Bật' : 'Tắt'})`,
             'system'
           );
-          showToast('Đã lưu cấu hình hệ thống! Tải lại banner trạng thái...', 'success');
+          showToast('Đã lưu cấu hình hệ thống!', 'success');
           setTimeout(() => window.location.reload(), 450);
-        } catch (err) {
-          console.error('[admin-dashboard config]', err);
-          showToast('Lưu cấu hình thất bại. Vui lòng thử lại.', 'error');
+        } catch {
+          showToast('Lưu cấu hình thất bại.', 'error');
         } finally {
           saveCfgBtn.disabled = false;
           saveCfgBtn.textContent = originalText;
@@ -337,14 +585,15 @@
           await api.resetDatabase();
           showToast('Đã khôi phục dữ liệu mẫu thành công!', 'success');
           setTimeout(() => window.location.reload(), 500);
-        } catch (err) {
-          console.error('[admin-dashboard reset]', err);
+        } catch {
           showToast('Khôi phục dữ liệu thất bại.', 'error');
           resetDbBtn.disabled = false;
           resetDbBtn.textContent = originalText;
         }
       });
 
+      dashUserSearch.addEventListener('input', renderUsersTable);
+      dashUserStatus.addEventListener('change', renderUsersTable);
       logSearch.addEventListener('input', renderLogs);
       logTypeFilter.addEventListener('change', renderLogs);
 

@@ -180,10 +180,18 @@ export function logoutUser() {
  * Chuyển nhanh vai trò demo (dành cho giảng viên/người đánh giá kiểm thử mọi màn hình).
  */
 export async function switchDemoRole(role) {
+  const currentFile = window.location.pathname.split('/').pop() || 'index.html';
+  const staffOnly = ['admin-dashboard.html', 'admin-users.html', 'admin-topics.html', 'class-stats.html', 'lesson-editor.html', 'sim-editor.html', 'assignment-manager.html', 'settings.html'];
+  const authOnly = [...staffOnly, 'profile.html', 'exam-taking.html'];
+
   if (role === 'guest') {
     setCurrentUser(null);
     showToast('Đã chuyển sang chế độ Khách.', 'info');
-    window.location.reload();
+    if (authOnly.includes(currentFile)) {
+      window.location.href = resolvePath('index.html');
+    } else {
+      window.location.reload();
+    }
     return;
   }
 
@@ -194,7 +202,17 @@ export async function switchDemoRole(role) {
   if (found) {
     setCurrentUser(found);
     showToast(`Đang xem với vai trò ${ROLE_LABELS[role]} (${found.name})`, 'success');
-    setTimeout(() => window.location.reload(), 250);
+    setTimeout(() => {
+      if (role === 'teacher') {
+        window.location.href = resolvePath('pages/class-stats.html');
+      } else if (role === 'admin') {
+        window.location.href = resolvePath('pages/admin-dashboard.html');
+      } else if (role === 'student' && staffOnly.includes(currentFile)) {
+        window.location.href = resolvePath('pages/my-progress.html');
+      } else {
+        window.location.reload();
+      }
+    }, 250);
   } else {
     showToast('Không tìm thấy tài khoản demo cho vai trò này.', 'error');
   }
@@ -256,11 +274,11 @@ function getNavItemsByRole(role) {
   }
   if (role === 'teacher') {
     return [
-      { label: 'Thư viện 3D', href: 'pages/sim-library.html' },
+      { label: 'Không gian GV', href: 'pages/class-stats.html' },
       { label: 'Soạn bài giảng', href: 'pages/lesson-editor.html' },
       { label: 'Cấu hình 3D', href: 'pages/sim-editor.html' },
       { label: 'Bài tập & Đề thi', href: 'pages/assignment-manager.html' },
-      { label: 'Thống kê lớp', href: 'pages/class-stats.html' }
+      { label: 'Thư viện 3D', href: 'pages/sim-library.html' }
     ];
   }
   if (role === 'admin') {
@@ -336,7 +354,10 @@ function renderNavbar() {
     <div class="container navbar-inner">
       <a class="nav-brand" href="${resolvePath('index.html')}">
         <span class="brand-mark">Φ</span>
-        <span>Physics<span style="color:var(--primary)">Sim</span></span>
+        <span class="nav-brand-text">
+          <span>Physics<span style="color:var(--primary)">Sim</span></span>
+          <span class="nav-brand-sub">BTL-04 · VẬT LÝ ĐẠI CƯƠNG</span>
+        </span>
       </a>
 
       <ul class="nav-links" id="nav-links-list">

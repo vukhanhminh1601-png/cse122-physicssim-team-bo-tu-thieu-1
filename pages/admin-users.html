@@ -22,9 +22,9 @@
   </section>
 
   <main class="container" style="padding-bottom:48px;">
-    <section class="card">
-      <div class="kpi-mini-strip" id="users-summary-strip" aria-live="polite"></div>
+    <div class="grid-4 mb-4" id="users-summary-strip" aria-live="polite"></div>
 
+    <section class="card">
       <div class="filter-bar">
         <input type="search" id="user-search" class="form-control" placeholder="Tìm theo họ tên, email, lớp..." style="flex:1; min-width:220px;" aria-label="Tìm kiếm người dùng" />
         <select id="user-role-filter" class="form-select" aria-label="Lọc theo vai trò">
@@ -116,7 +116,7 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, getCurrentUser, ROLE_LABELS, escapeHtml, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, getInitials, ROLE_LABELS, escapeHtml, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { validateForm, rules, showFieldError } from '../js/validation.js';
 
@@ -144,11 +144,22 @@
       function renderSummary() {
         const countBy = (st) => users.filter(u => u.status === st).length;
         summaryStrip.innerHTML = `
-          <span class="kpi-mini-pill">Tổng: <strong>${users.length}</strong></span>
-          <span class="kpi-mini-pill"><span class="badge badge-green">Hoạt động</span> <strong>${countBy('active')}</strong></span>
-          <span class="kpi-mini-pill"><span class="badge badge-yellow">Chờ duyệt</span> <strong>${countBy('pending')}</strong></span>
-          <span class="kpi-mini-pill"><span class="badge badge-red">Đã khóa</span> <strong>${countBy('locked')}</strong></span>
-          <span class="kpi-mini-pill"><span class="badge badge-gray">Bị từ chối</span> <strong>${countBy('rejected')}</strong></span>
+          <div class="card kpi-card">
+            <span class="kpi-value">${users.length}</span>
+            <span class="kpi-label">Tổng tài khoản</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-value">${countBy('active')}</span>
+            <span class="kpi-label">Đang hoạt động</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-value">${countBy('pending')}</span>
+            <span class="kpi-label">Chờ duyệt</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-value">${countBy('locked') + countBy('rejected')}</span>
+            <span class="kpi-label">Đã khóa / Từ chối</span>
+          </div>
         `;
       }
 
@@ -251,8 +262,13 @@
           return `
             <tr>
               <td>
-                <strong>${escapeHtml(u.name)}</strong>
-                ${isSelf ? '<span class="badge badge-purple" style="margin-left:6px;">Bạn</span>' : ''}
+                <div class="student-cell">
+                  <span class="table-avatar">${getInitials(u.name)}</span>
+                  <div>
+                    <strong>${escapeHtml(u.name)}</strong>
+                    ${isSelf ? '<span class="badge badge-purple" style="margin-left:6px;">Bạn</span>' : ''}
+                  </div>
+                </div>
               </td>
               <td class="mono text-xs">${escapeHtml(u.email)}</td>
               <td>${escapeHtml(u.department || '—')}</td>

@@ -3,86 +3,187 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Thống kê Lớp học — PhysicsSim</title>
+  <title>Không gian Giảng viên — PhysicsSim</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
 </head>
 <body>
   <header id="app-navbar"></header>
 
-  <main class="container" style="padding-bottom:36px;">
-    <div class="studio-bar">
+  <section class="page-header">
+    <div class="container page-header-row">
       <div>
-        <h1 style="font-size:1.25rem; font-weight:800;">📊 Thống kê & Quản lý Lớp học</h1>
-        <p class="text-xs text-muted" id="pass-score-hint">Lọc theo lớp, tìm sinh viên, xem hồ sơ chi tiết và gửi nhắc nhở trực tiếp.</p>
+        <span class="eyebrow">KHÔNG GIAN GIẢNG VIÊN</span>
+        <h1 class="page-title">Lớp Vật lý đại cương — Quản lý Giảng dạy</h1>
+        <p class="page-desc" id="pass-score-hint">Theo dõi tiến độ, chấm bài, bổ sung học liệu và đăng thông báo lớp.</p>
       </div>
       <div class="flex gap-2 flex-wrap" style="align-items:center;">
-        <input type="search" id="search-student" class="form-control" placeholder="Tìm tên sinh viên..." style="width:190px; padding:6px 10px; font-size:0.82rem;" />
-        <select id="filter-class" class="form-select" style="width:auto; min-width:140px; padding:6px 10px; font-size:0.82rem;">
-          <option value="all">Tất cả lớp</option>
-        </select>
-        <button class="btn btn-outline btn-sm" id="btn-export-csv">📥 Xuất CSV</button>
+        <span class="badge badge-blue" id="teacher-student-count">0 học viên</span>
+        <button class="btn btn-secondary btn-sm" id="btn-export-csv">📥 Xuất CSV</button>
       </div>
     </div>
-    <div class="grid-4 mb-4" id="class-kpis"></div>
+  </section>
 
-    <div class="grid-2 mb-4">
-      <section class="card">
-        <h3 class="mb-4">📊 Phổ điểm lớp học</h3>
-        <div class="bar-chart" id="score-dist-chart"></div>
-      </section>
-      <section class="card">
-        <h3 class="mb-4">🎯 Điểm trung bình theo bài kiểm tra</h3>
-        <div class="bar-chart" id="asg-avg-chart"></div>
-      </section>
+  <main class="container" style="padding-bottom:56px;">
+    <!-- Segmented Pill Tab Bar -->
+    <div class="btl-tabs" role="tablist" aria-label="Chức năng giảng viên">
+      <button type="button" class="btl-tab-btn active" role="tab" aria-selected="true" data-teach-tab="class">Lớp học</button>
+      <button type="button" class="btl-tab-btn" role="tab" aria-selected="false" data-teach-tab="grading">Chấm bài <span class="badge badge-yellow" id="teach-pending-count">0</span></button>
+      <button type="button" class="btl-tab-btn" role="tab" aria-selected="false" data-teach-tab="materials">Học liệu</button>
+      <button type="button" class="btl-tab-btn" role="tab" aria-selected="false" data-teach-tab="notices">Thông báo</button>
     </div>
 
-    <div class="grid-2 mb-4" style="align-items:start;">
-      <section class="card">
-        <h3 class="mb-2">⚠️ Sinh viên cần hỗ trợ (Điểm TB &lt; 7.0 hoặc ít bài)</h3>
-        <p class="text-xs text-muted mb-3">Tự động nhận diện sinh viên có điểm trung bình thấp hoặc chưa hoàn thành bài kiểm tra.</p>
-        <div id="weak-students-list" class="flex" style="flex-direction:column; gap:10px;"></div>
-      </section>
-      <section class="card">
-        <h3 class="mb-2">🧩 Phân tích độ khó câu hỏi theo chuyên đề</h3>
-        <p class="text-xs text-muted mb-3">Thống kê phân bổ câu hỏi (Cơ bản / Trung bình / Nâng cao) và tỷ lệ làm đúng theo chương.</p>
-        <div id="question-difficulty-list" class="flex" style="flex-direction:column; gap:10px;"></div>
-      </section>
-    </div>
+    <!-- TAB 1: LỚP HỌC -->
+    <section id="panel-class">
+      <div class="grid-3 mb-4" id="class-kpis"></div>
 
-    <section class="card mb-4">
-      <div class="flex-between flex-wrap gap-2 mb-3">
-        <div>
-          <h3>🧠 Phân tích Lỗi hiểu nhầm phổ biến (Misconception Analytics)</h3>
-          <p class="text-xs text-muted">Tổng hợp các khái niệm trọng tâm theo độ chính xác bài nộp, kèm đường dẫn mở nhanh Lab 3D để giảng lại trên lớp.</p>
+      <section class="card mb-4">
+        <div class="flex-between flex-wrap gap-2 mb-3">
+          <h3>Danh sách học viên</h3>
+          <div class="flex gap-2 flex-wrap" style="align-items:center;">
+            <input type="search" id="search-student" class="form-control" placeholder="Tìm tên hoặc email học viên..." style="width:220px; padding:7px 12px; font-size:0.84rem;" />
+            <select id="filter-class" class="form-select" style="width:auto; min-width:140px; padding:7px 12px; font-size:0.84rem;">
+              <option value="all">Tất cả lớp</option>
+            </select>
+          </div>
         </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Học viên</th>
+                <th style="min-width:160px;">Tiến độ</th>
+                <th>Điểm TB</th>
+                <th>Trạng thái</th>
+                <th style="min-width:200px;">Ghi chú</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="roster-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="grid-2 mb-4">
+        <section class="card">
+          <h3 class="mb-4">Phổ điểm lớp học</h3>
+          <div class="bar-chart" id="score-dist-chart"></div>
+        </section>
+        <section class="card">
+          <h3 class="mb-4">Điểm trung bình theo bài kiểm tra</h3>
+          <div class="bar-chart" id="asg-avg-chart"></div>
+        </section>
       </div>
-      <div class="grid-2" id="misconception-grid" style="gap:10px;"></div>
+
+      <section class="card">
+        <div class="flex-between flex-wrap gap-2 mb-3">
+          <div>
+            <h3>Phân tích lỗi hiểu nhầm phổ biến</h3>
+            <p class="text-xs text-muted mt-1">Tổng hợp khái niệm trọng tâm theo độ chính xác bài nộp, kèm đường dẫn mở nhanh Lab 3D để giảng lại.</p>
+          </div>
+          <a class="btn btn-secondary btn-sm" href="./sim-library.html">Thư viện 3D →</a>
+        </div>
+        <div class="grid-2" id="misconception-grid" style="gap:10px;"></div>
+      </section>
     </section>
 
-    <section class="card">
-      <div class="flex-between flex-wrap mb-3">
-        <h3>👥 Bảng tổng hợp điểm từng sinh viên</h3>
-        <select id="filter-asg" class="form-select" style="width:auto; min-width:220px;">
-          <option value="all">Tất cả bài kiểm tra</option>
-        </select>
+    <!-- TAB 2: CHẤM BÀI -->
+    <section id="panel-grading" hidden>
+      <section class="card">
+        <div class="flex-between flex-wrap gap-2 mb-3">
+          <div>
+            <h3>Chấm bài & phản hồi</h3>
+            <p class="text-xs text-muted mt-1">Nhập điểm trực tiếp trên bảng để lưu nhanh, hoặc bấm Chi tiết để xem từng câu làm của học viên.</p>
+          </div>
+          <div class="flex gap-2 flex-wrap" style="align-items:center;">
+            <select id="grade-status-filter" class="form-select" style="width:auto; min-width:150px; padding:7px 12px; font-size:0.84rem;">
+              <option value="all">Tất cả bài nộp</option>
+              <option value="pending">Chờ chấm</option>
+              <option value="graded">Đã chấm</option>
+            </select>
+            <a class="btn btn-secondary btn-sm" href="./assignment-manager.html">Ngân hàng đề & Tạo đề →</a>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Học viên</th>
+                <th>Bài nộp</th>
+                <th>Thời gian</th>
+                <th>Trạng thái</th>
+                <th>Điểm</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="grading-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- TAB 3: HỌC LIỆU -->
+    <section id="panel-materials" hidden>
+      <div class="grid-2" style="align-items:start;">
+        <section class="card">
+          <div class="flex-between flex-wrap gap-2 mb-3">
+            <div>
+              <h3>Học liệu hiện có</h3>
+              <p class="text-xs text-muted mt-1" id="materials-count-label">Các bài giảng đang xuất bản trên hệ thống.</p>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <a class="btn btn-secondary btn-sm" href="./lesson-editor.html">✏️ Soạn bài chi tiết</a>
+              <a class="btn btn-secondary btn-sm" href="./sim-editor.html">🧪 Cấu hình 3D</a>
+            </div>
+          </div>
+          <div id="materials-existing-list" class="studio-pane-scroll" style="display:flex; flex-direction:column; gap:4px; max-height:480px; padding-right:4px;"></div>
+        </section>
+
+        <section class="card">
+          <h3 class="mb-2">Thêm bài bổ sung</h3>
+          <p class="text-xs text-muted mb-3">Bổ sung nhanh một bài học mới vào lộ trình; sau đó có thể chỉnh sửa trực quan như Word.</p>
+          <form id="quick-add-lesson-form">
+            <div class="form-group">
+              <label class="form-label" for="ql-topic">Chuyên đề</label>
+              <select class="form-select" id="ql-topic" required></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ql-title">Tiêu đề bài</label>
+              <input class="form-control" id="ql-title" required maxlength="100" placeholder="Ví dụ: Ôn tập cuối chương Cơ học" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ql-summary">Tóm tắt</label>
+              <textarea class="form-textarea" id="ql-summary" rows="3" required maxlength="240" placeholder="Mục tiêu và nội dung chính của bài bổ sung..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Thêm vào lộ trình</button>
+          </form>
+
+          <div class="mt-4" style="padding-top:14px; border-top:1px solid var(--border-color);">
+            <div class="text-xs text-muted mb-2" style="font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Bài bổ sung đã thêm</div>
+            <div id="materials-added-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+        </section>
       </div>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Sinh viên</th>
-              <th>Lớp</th>
-              <th>Bài kiểm tra</th>
-              <th>Đúng / Tổng</th>
-              <th>Điểm</th>
-              <th>Ngày nộp</th>
-              <th>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody id="stats-tbody"></tbody>
-        </table>
-      </div>
+    </section>
+
+    <!-- TAB 4: THÔNG BÁO -->
+    <section id="panel-notices" hidden>
+      <section class="card">
+        <h3 class="mb-1">Thông báo lớp</h3>
+        <p class="text-xs text-muted mb-4">Thông báo gửi tới học viên sẽ xuất hiện ngay tại chuông Thông báo và trang Thông báo.</p>
+
+        <form id="class-notice-form" class="flex gap-2 flex-wrap mb-4" style="align-items:center;">
+          <select id="cn-target" class="form-select" style="width:auto; min-width:160px;">
+            <option value="all">Toàn bộ học viên</option>
+          </select>
+          <input type="text" id="cn-message" class="form-control" style="flex:1; min-width:220px;" maxlength="200" placeholder="Nhắc sinh viên nộp bài trước 20h thứ Sáu..." required />
+          <button type="submit" class="btn btn-primary">Đăng</button>
+        </form>
+
+        <div id="class-notices-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </section>
     </section>
   </main>
 
@@ -90,13 +191,13 @@
   <div class="modal-backdrop" id="student-detail-modal">
     <div class="modal" style="max-width:680px;">
       <div class="modal-header">
-        <h3 id="stu-modal-title">👤 Hồ sơ sinh viên</h3>
+        <h3 id="stu-modal-title">Hồ sơ học viên</h3>
         <button type="button" class="btn btn-ghost btn-sm" id="btn-close-stu-modal">✕</button>
       </div>
       <div class="modal-body" id="stu-modal-body"></div>
       <div class="modal-footer" style="justify-content:space-between; flex-wrap:wrap;">
         <div class="flex gap-2" style="flex:1; min-width:260px;">
-          <input type="text" id="stu-remind-msg" class="form-control" placeholder="Lời nhắc gửi trực tiếp tới sinh viên..." style="flex:1; padding:7px 10px; font-size:0.84rem;" />
+          <input type="text" id="stu-remind-msg" class="form-control" placeholder="Lời nhắc gửi trực tiếp tới học viên..." style="flex:1; padding:7px 10px; font-size:0.84rem;" />
           <button type="button" class="btn btn-primary btn-sm" id="btn-send-stu-remind">📩 Gửi nhắc nhở</button>
         </div>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-done-stu-modal">Đóng</button>
@@ -104,71 +205,165 @@
     </div>
   </div>
 
+  <!-- Modal Chấm bài chi tiết -->
+  <div class="modal-backdrop" id="quick-grade-modal">
+    <div class="modal" style="max-width:720px;">
+      <div class="modal-header">
+        <h3 id="qg-modal-title">Chi tiết bài nộp</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-qg-modal">✕</button>
+      </div>
+      <form id="qg-form">
+        <div class="modal-body">
+          <div id="qg-meta" class="mb-3"></div>
+          <div id="qg-review-box" class="mb-4"></div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="qg-score">Điểm số (thang 10)</label>
+              <input type="number" class="form-control mono" id="qg-score" min="0" max="10" step="0.5" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Nhận xét nhanh</label>
+              <div class="quick-fb-chips">
+                <button type="button" class="quick-fb-chip" data-qg-chip="Nắm vững bản chất vật lý, trình bày rõ ràng.">👍 Tốt</button>
+                <button type="button" class="quick-fb-chip" data-qg-chip="Cần chú ý đổi đúng đơn vị SI trước khi thế số.">⚠️ Sai đơn vị</button>
+                <button type="button" class="quick-fb-chip" data-qg-chip="Xem lại phần mô phỏng 3D và làm lại câu sai nhé.">🔬 Ôn 3D</button>
+                <button type="button" class="quick-fb-chip" data-qg-chip="Tiến bộ tốt, cố gắng phát huy ở chương tiếp theo!">🚀 Tiến bộ</button>
+              </div>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="qg-feedback">Nhận xét cho học viên</label>
+            <textarea class="form-textarea" id="qg-feedback" rows="3" placeholder="Ghi góp ý chi tiết để học viên cải thiện..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-qg-modal">Đóng</button>
+          <button type="submit" class="btn btn-primary btn-sm">Lưu điểm & Nhận xét</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, getCurrentUser, getSystemConfig, escapeHtml, formatDate, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, getSystemConfig, getInitials, getTopicBadge, escapeHtml, formatDate, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
+
+    const NOTES_STORAGE_KEY = 'physicssim_teacher_notes';
+    function loadTeacherNotes() {
+      try { return JSON.parse(localStorage.getItem(NOTES_STORAGE_KEY) || '{}') || {}; } catch { return {}; }
+    }
+    function saveTeacherNote(uid, text) {
+      const notes = loadTeacherNotes();
+      notes[uid] = text;
+      localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+    }
 
     const ok = await initApp({ allowedRoles: ['teacher', 'admin'] });
     if (ok) {
       const teacherUser = getCurrentUser();
       const passScore = Number(getSystemConfig().passScore ?? 5);
       const passHintEl = document.getElementById('pass-score-hint');
-      if (passHintEl) passHintEl.textContent = `Ngưỡng đạt hiện tại: ≥ ${passScore} điểm (theo Cấu hình hệ thống) • Lọc theo lớp, xem hồ sơ & nhắc nhở SV.`;
+      if (passHintEl) passHintEl.textContent = `Theo dõi tiến độ, chấm bài, bổ sung học liệu và thông báo lớp · Ngưỡng đạt hiện tại: ≥ ${passScore} điểm.`;
 
-      const [users, assignments, submissions, progress, questions, topics, lessons] = await Promise.all([
+      let [users, assignments, submissions, progress, questions, topics, lessons, courses, notifications] = await Promise.all([
         api.getAll('users'),
         api.getAll('assignments'),
         api.getAll('submissions'),
         api.getAll('progress'),
         api.getAll('questions'),
         api.getAll('topics'),
-        api.getAll('lessons', { status: 'published' })
+        api.getAll('lessons'),
+        api.getAll('courses'),
+        api.getAll('notifications')
       ]);
 
       const allStudents = users.filter(u => u.role === 'student');
       const userMap = Object.fromEntries(users.map(u => [u.id, u]));
       const asgMap = Object.fromEntries(assignments.map(a => [a.id, a]));
+      const qMap = Object.fromEntries(questions.map(q => [q.id, q]));
 
+      document.getElementById('teacher-student-count').textContent = `${allStudents.length} học viên`;
+
+      // Populate class filters & notice targets
       const filterClassEl = document.getElementById('filter-class');
       const searchStuEl = document.getElementById('search-student');
+      const noticeTargetEl = document.getElementById('cn-target');
       const classes = [...new Set(allStudents.map(s => s.department).filter(Boolean))];
       classes.forEach(cls => {
-        const opt = document.createElement('option');
-        opt.value = cls;
-        opt.textContent = cls;
-        filterClassEl.appendChild(opt);
+        const opt1 = document.createElement('option');
+        opt1.value = cls;
+        opt1.textContent = cls;
+        filterClassEl.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = `class:${cls}`;
+        opt2.textContent = `Lớp ${cls}`;
+        noticeTargetEl.appendChild(opt2);
       });
 
-      const filterEl = document.getElementById('filter-asg');
-      assignments.forEach(a => {
-        const opt = document.createElement('option');
-        opt.value = a.id;
-        opt.textContent = a.title;
-        filterEl.appendChild(opt);
-      });
+      // Populate quick-add lesson topic dropdown
+      const qlTopicEl = document.getElementById('ql-topic');
+      qlTopicEl.innerHTML = topics.map(t => `<option value="${escapeHtml(t.id)}">${t.icon} ${escapeHtml(t.name)}</option>`).join('');
 
-      const stuModal = document.getElementById('student-detail-modal');
-      let activeStuId = null;
+      // Tab switching (supports ?tab=grading|materials|notices)
+      const tabBtns = document.querySelectorAll('[data-teach-tab]');
+      const panels = {
+        class: document.getElementById('panel-class'),
+        grading: document.getElementById('panel-grading'),
+        materials: document.getElementById('panel-materials'),
+        notices: document.getElementById('panel-notices')
+      };
 
+      function switchTab(name) {
+        if (!panels[name]) name = 'class';
+        tabBtns.forEach(btn => {
+          const active = btn.dataset.teachTab === name;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+        Object.entries(panels).forEach(([k, el]) => { el.hidden = k !== name; });
+      }
+      tabBtns.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.teachTab)));
+      const initialTab = new URLSearchParams(window.location.search).get('tab');
+      if (initialTab) switchTab(initialTab);
+
+      function updatePendingBadge() {
+        const pendingCount = submissions.filter(s => s.status === 'pending').length;
+        const badge = document.getElementById('teach-pending-count');
+        if (badge) {
+          badge.textContent = String(pendingCount);
+          badge.className = pendingCount > 0 ? 'badge badge-yellow' : 'badge badge-green';
+        }
+      }
+
+      // Send reminder helper
       async function sendReminder(studentId, studentName, customMsg = '') {
-        const msg = customMsg || `Bạn hãy hoàn thành các bài giảng còn lại và xem lại các câu sai trong bài kiểm tra gần nhất nhé!`;
-        await api.create('notifications', {
+        const msg = customMsg || 'Bạn hãy hoàn thành các bài giảng còn lại và xem lại các câu sai trong bài kiểm tra gần nhất nhé!';
+        const created = await api.create('notifications', {
           userId: studentId,
           title: 'Nhắc nhở học tập từ Giảng viên',
           message: `${teacherUser?.name || 'Giảng viên'}: ${msg}`,
           type: 'warning',
-          read: false
+          read: false,
+          senderRole: 'teacher'
         });
+        notifications.push(created);
+        renderNotices();
         showToast(`Đã gửi nhắc nhở tới ${studentName}!`, 'success');
       }
+
+      // Student Detail Modal
+      const stuModal = document.getElementById('student-detail-modal');
+      let activeStuId = null;
 
       function openStudentModal(studentId) {
         const sv = userMap[studentId];
         if (!sv) return;
         activeStuId = studentId;
-        document.getElementById('stu-modal-title').textContent = `👤 ${sv.name} (${sv.department || 'Chưa phân lớp'})`;
+        const pubLessons = lessons.filter(l => l.status === 'published');
+        document.getElementById('stu-modal-title').textContent = `${sv.name}${sv.department ? ' · ' + sv.department : ''}`;
         document.getElementById('stu-remind-msg').value = '';
         const mySubs = submissions.filter(s => s.userId === studentId && s.status !== 'disabled');
         const myDoneIds = new Set(progress.filter(p => p.userId === studentId && p.completed).map(p => p.lessonId));
@@ -177,17 +372,17 @@
         document.getElementById('stu-modal-body').innerHTML = `
           <div class="grid-3 mb-3" style="gap:10px;">
             <div class="telemetry-item"><div class="telemetry-label">Email</div><div class="text-xs" style="font-weight:700; word-break:break-all;">${escapeHtml(sv.email)}</div></div>
-            <div class="telemetry-item"><div class="telemetry-label">Bài giảng hoàn thành</div><div class="telemetry-value">${myDoneIds.size} / ${lessons.length}</div></div>
+            <div class="telemetry-item"><div class="telemetry-label">Bài giảng hoàn thành</div><div class="telemetry-value">${myDoneIds.size} / ${pubLessons.length}</div></div>
             <div class="telemetry-item"><div class="telemetry-label">Điểm TB kiểm tra</div><div class="telemetry-value">${myAvg}</div></div>
           </div>
           <div class="mb-3">
-            <div class="text-xs text-muted mb-2" style="font-weight:700; text-transform:uppercase;">Tiến độ theo 6 chuyên đề</div>
+            <div class="text-xs text-muted mb-2" style="font-weight:700; text-transform:uppercase;">Tiến độ theo chuyên đề</div>
             <div class="bar-chart" style="gap:8px;">
               ${topics.map(t => {
-                const tLessons = lessons.filter(l => l.topicId === t.id);
+                const tLessons = pubLessons.filter(l => l.topicId === t.id);
                 const done = tLessons.filter(l => myDoneIds.has(l.id)).length;
                 const pct = tLessons.length ? Math.round((done / tLessons.length) * 100) : 0;
-                return `<div class="bar-row"><span>${t.icon} ${escapeHtml(t.name)}</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${t.color};"></div></div><span class="mono text-xs" style="text-align:right;">${pct}%</span></div>`;
+                return `<div class="bar-row"><span>${t.icon} ${escapeHtml(t.name)}</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${escapeHtml(t.color || 'var(--primary)')};"></div></div><span class="mono text-xs" style="text-align:right;">${pct}%</span></div>`;
               }).join('')}
             </div>
           </div>
@@ -197,11 +392,11 @@
               <div class="grade-review-item flex-between flex-wrap gap-2">
                 <div>
                   <strong>${escapeHtml(asgMap[s.assignmentId]?.title || s.assignmentId)}</strong>
-                  <div class="text-xs text-muted">${formatDate(s.submittedAt)} • ${escapeHtml(s.feedback || 'Chưa có nhận xét')}</div>
+                  <div class="text-xs text-muted">${formatDate(s.submittedAt)} · ${escapeHtml(s.feedback || 'Chưa có nhận xét')}</div>
                 </div>
                 <span class="badge ${s.score >= 8 ? 'badge-green' : s.score >= passScore ? 'badge-yellow' : 'badge-red'} mono">${s.score}/10</span>
               </div>
-            `).join('')}</div>` : `<div class="text-xs text-muted">Sinh viên chưa nộp bài kiểm tra nào.</div>`}
+            `).join('')}</div>` : `<div class="text-xs text-muted">Học viên chưa nộp bài kiểm tra nào.</div>`}
           </div>
         `;
         stuModal.classList.add('open');
@@ -212,11 +407,13 @@
       document.getElementById('btn-send-stu-remind').addEventListener('click', async () => {
         if (!activeStuId) return;
         const msg = document.getElementById('stu-remind-msg').value.trim();
-        await sendReminder(activeStuId, userMap[activeStuId]?.name || 'sinh viên', msg);
+        await sendReminder(activeStuId, userMap[activeStuId]?.name || 'học viên', msg);
         document.getElementById('stu-remind-msg').value = '';
       });
 
-      function renderAll() {
+      // Render TAB 1: Lớp học
+      function renderClassTab() {
+        const pubLessons = lessons.filter(l => l.status === 'published');
         const clsVal = filterClassEl.value;
         const kw = searchStuEl.value.trim().toLowerCase();
         const students = allStudents.filter(sv => {
@@ -225,176 +422,463 @@
           return mC && mK;
         });
         const stuIdSet = new Set(students.map(s => s.id));
-        const scopedSubs = submissions.filter(s => stuIdSet.has(s.userId));
-        const scopedProg = progress.filter(p => stuIdSet.has(p.userId));
+        const scopedSubs = submissions.filter(s => stuIdSet.has(s.userId) && s.status !== 'disabled');
+        const scopedProg = progress.filter(p => stuIdSet.has(p.userId) && p.completed);
+        const pendingSubs = scopedSubs.filter(s => s.status === 'pending').length;
 
-        const avg = scopedSubs.length
-          ? (scopedSubs.reduce((s, x) => s + Number(x.score), 0) / scopedSubs.length).toFixed(2)
-          : '0.00';
-        const passRate = scopedSubs.length
-          ? Math.round((scopedSubs.filter(s => s.score >= passScore).length / scopedSubs.length) * 100)
+        const avgProgress = students.length && pubLessons.length
+          ? Math.round(students.reduce((acc, sv) => {
+              const done = new Set(scopedProg.filter(p => p.userId === sv.id).map(p => p.lessonId)).size;
+              return acc + Math.min(100, Math.round((done / pubLessons.length) * 100));
+            }, 0) / students.length)
           : 0;
 
+        const avgScore = scopedSubs.length
+          ? (scopedSubs.reduce((sum, x) => sum + Number(x.score), 0) / scopedSubs.length).toFixed(1)
+          : '—';
+
         document.getElementById('class-kpis').innerHTML = `
-          <div class="card kpi-card"><span class="kpi-label">Số sinh viên đang lọc</span><span class="kpi-value">${students.length}</span><span class="text-xs text-muted">Tổng ${allStudents.length} sinh viên</span></div>
-          <div class="card kpi-card"><span class="kpi-label">Lượt nộp bài kiểm tra</span><span class="kpi-value" style="color:var(--primary);">${scopedSubs.length}</span><span class="text-xs text-muted">Trên ${assignments.length} đề</span></div>
-          <div class="card kpi-card"><span class="kpi-label">Điểm trung bình lớp</span><span class="kpi-value" style="color:var(--success);">${avg}</span><span class="text-xs text-muted">Thang 10 điểm</span></div>
-          <div class="card kpi-card"><span class="kpi-label">Tỷ lệ đạt (≥ ${passScore})</span><span class="kpi-value">${passRate}%</span><span class="text-xs text-muted">${scopedProg.filter(p => p.completed).length} lượt xong bài học</span></div>
+          <div class="card kpi-card">
+            <span class="kpi-value">${students.length}</span>
+            <span class="kpi-label">Học viên${clsVal !== 'all' ? ' · ' + escapeHtml(clsVal) : ''}</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-value">${avgProgress}%</span>
+            <span class="kpi-label">Tiến độ trung bình</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-value">${pendingSubs}</span>
+            <span class="kpi-label">Bài chờ chấm (Điểm TB: ${avgScore})</span>
+          </div>
         `;
 
+        // Roster table
+        const notesMap = loadTeacherNotes();
+        const rosterBody = document.getElementById('roster-tbody');
+        if (!students.length) {
+          rosterBody.innerHTML = `<tr><td colspan="6" class="text-muted" style="text-align:center; padding:24px;">Không tìm thấy học viên phù hợp bộ lọc.</td></tr>`;
+        } else {
+          rosterBody.innerHTML = students.map(sv => {
+            const myDone = new Set(scopedProg.filter(p => p.userId === sv.id).map(p => p.lessonId)).size;
+            const pct = pubLessons.length ? Math.min(100, Math.round((myDone / pubLessons.length) * 100)) : 0;
+            const mySubs = scopedSubs.filter(s => s.userId === sv.id);
+            const myAvgNum = mySubs.length ? mySubs.reduce((a, s) => a + Number(s.score), 0) / mySubs.length : null;
+            const myAvgText = myAvgNum !== null ? myAvgNum.toFixed(1) : '—';
+
+            let stLabel = 'Đang học';
+            let stCls = 'badge-gray';
+            if ((myAvgNum !== null && myAvgNum >= 8) || pct >= 80) {
+              stLabel = 'Tốt'; stCls = 'badge-green';
+            } else if ((myAvgNum !== null && myAvgNum < 7) || (mySubs.length === 0 && pct < 40)) {
+              stLabel = 'Cần hỗ trợ'; stCls = 'badge-yellow';
+            }
+
+            const savedNote = notesMap[sv.id] || '';
+            return `
+              <tr>
+                <td>
+                  <div class="student-cell">
+                    <span class="table-avatar">${getInitials(sv.name)}</span>
+                    <div>
+                      <div style="font-weight:600;">${escapeHtml(sv.name)}</div>
+                      <div class="text-xs text-muted">${escapeHtml(sv.department || '—')}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="progress-track" style="height:8px;">
+                    <div class="progress-fill" style="width:${pct}%;"></div>
+                  </div>
+                  <div class="mono text-xs text-muted mt-1">${pct}% (${myDone}/${pubLessons.length})</div>
+                </td>
+                <td class="mono" style="font-weight:600;">${myAvgText}</td>
+                <td><span class="badge ${stCls}">${stLabel}</span></td>
+                <td>
+                  <input type="text" class="inline-note-input" data-note-uid="${escapeHtml(sv.id)}" value="${escapeHtml(savedNote)}" placeholder="Thêm ghi chú..." />
+                </td>
+                <td>
+                  <button type="button" class="btn btn-secondary btn-sm" data-view-stu="${escapeHtml(sv.id)}">Hồ sơ</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+          rosterBody.querySelectorAll('[data-view-stu]').forEach(btn => {
+            btn.addEventListener('click', () => openStudentModal(btn.dataset.viewStu));
+          });
+          rosterBody.querySelectorAll('[data-note-uid]').forEach(inp => {
+            inp.addEventListener('change', () => {
+              saveTeacherNote(inp.dataset.noteUid, inp.value.trim());
+              showToast('Đã lưu ghi chú học viên.', 'success');
+            });
+          });
+        }
+
+        // Charts: Phổ điểm & Điểm TB theo bài
         const buckets = [
-          { label: 'Xuất sắc (9–10)', count: scopedSubs.filter(s => s.score >= 9).length, color: '#10b981' },
-          { label: 'Khá / Giỏi (7–8.9)', count: scopedSubs.filter(s => s.score >= 7 && s.score < 9).length, color: '#3b82f6' },
-          { label: `Đạt (${passScore}–6.9)`, count: scopedSubs.filter(s => s.score >= passScore && s.score < 7).length, color: '#f59e0b' },
-          { label: `Chưa đạt (<${passScore})`, count: scopedSubs.filter(s => s.score < passScore).length, color: '#ef4444' }
+          { label: 'Xuất sắc (9–10)', count: scopedSubs.filter(s => s.score >= 9).length, color: '#15803d' },
+          { label: 'Khá / Giỏi (7–8.9)', count: scopedSubs.filter(s => s.score >= 7 && s.score < 9).length, color: '#0284c7' },
+          { label: `Đạt (${passScore}–6.9)`, count: scopedSubs.filter(s => s.score >= passScore && s.score < 7).length, color: '#b45309' },
+          { label: `Chưa đạt (<${passScore})`, count: scopedSubs.filter(s => s.score < passScore).length, color: '#b91c1c' }
         ];
         const totalSub = Math.max(1, scopedSubs.length);
         document.getElementById('score-dist-chart').innerHTML = buckets.map(b => {
           const pct = Math.round((b.count / totalSub) * 100);
-          return `<div class="bar-row"><span>${b.label}</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${b.color};"></div></div><span class="mono" style="text-align:right;">${b.count} (${pct}%)</span></div>`;
+          return `<div class="bar-row"><span>${b.label}</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${b.color};"></div></div><span class="mono text-xs" style="text-align:right;">${b.count} (${pct}%)</span></div>`;
         }).join('');
 
         document.getElementById('asg-avg-chart').innerHTML = assignments.map(a => {
           const list = scopedSubs.filter(s => s.assignmentId === a.id);
-          const aAvg = list.length ? (list.reduce((sum, x) => sum + x.score, 0) / list.length) : 0;
+          const aAvg = list.length ? (list.reduce((sum, x) => sum + Number(x.score), 0) / list.length) : 0;
           const pct = Math.round((aAvg / 10) * 100);
-          return `<div class="bar-row"><span class="text-xs" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(a.title)}">${escapeHtml(a.title)}</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div><span class="mono" style="text-align:right; font-weight:700;">${aAvg.toFixed(1)}</span></div>`;
+          return `<div class="bar-row"><span class="text-xs" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(a.title)}">${escapeHtml(a.title)}</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div><span class="mono text-xs" style="text-align:right; font-weight:700;">${aAvg.toFixed(1)}</span></div>`;
         }).join('');
 
-        const weakListEl = document.getElementById('weak-students-list');
-        const weakRows = students.map(sv => {
-          const mySubs = scopedSubs.filter(s => s.userId === sv.id && s.status !== 'disabled');
-          const myAvg = mySubs.length ? mySubs.reduce((acc, s) => acc + Number(s.score), 0) / mySubs.length : 0;
-          const myDoneLessons = scopedProg.filter(p => p.userId === sv.id && p.completed).length;
-          return { sv, myAvg, count: mySubs.length, myDoneLessons };
-        }).filter(item => item.count === 0 || item.myAvg < 7.0);
+        // Misconceptions
+        const misGrid = document.getElementById('misconception-grid');
+        const misRows = questions
+          .filter(q => q.misconceptionTag)
+          .map(q => {
+            const relAsgIds = new Set(assignments.filter(a => (a.questionIds || []).includes(q.id)).map(a => a.id));
+            const relSubs = scopedSubs.filter(s => relAsgIds.has(s.assignmentId));
+            const acc = relSubs.length
+              ? Math.round((relSubs.reduce((acc2, s) => acc2 + s.correctCount, 0) / Math.max(1, relSubs.reduce((acc2, s) => acc2 + s.totalQuestions, 0))) * 100)
+              : null;
+            return { q, acc };
+          })
+          .sort((a, b) => (a.acc ?? 101) - (b.acc ?? 101))
+          .slice(0, 6);
 
-        weakListEl.innerHTML = !weakRows.length
-          ? `<div class="empty-state">Tất cả sinh viên đang lọc đều đạt kết quả tốt (≥ 7.0 điểm).</div>`
-          : weakRows.map(item => `
-              <div class="flex-between flex-wrap gap-2" style="padding:10px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm);">
-                <div>
-                  <strong>${escapeHtml(item.sv.name)}</strong>
-                  <div class="text-xs text-muted">${escapeHtml(item.sv.department || '—')} • ${item.count} bài nộp • ${item.myDoneLessons} bài học xong</div>
+        misGrid.innerHTML = misRows.length
+          ? misRows.map(({ q, acc }) => `
+              <div class="flex-between flex-wrap gap-2" style="padding:10px 12px; border:1px solid var(--border-color); border-radius:12px; background:var(--bg-surface);">
+                <div style="flex:1; min-width:180px;">
+                  <strong class="text-sm">${escapeHtml(q.misconceptionTag)}</strong>
+                  <div class="text-xs text-muted">${escapeHtml(q.difficulty || 'Cơ bản')} · ${escapeHtml((q.question || '').slice(0, 58))}...</div>
                 </div>
-                <div class="flex gap-2 flex-wrap" style="align-items:center;">
-                  <span class="badge ${item.count === 0 ? 'badge-red' : 'badge-yellow'} mono">
-                    ${item.count === 0 ? 'Chưa nộp bài' : `TB: ${item.myAvg.toFixed(1)}`}
-                  </span>
-                  <button type="button" class="btn btn-secondary btn-sm" data-view-stu="${item.sv.id}">👤 Hồ sơ</button>
-                  <button type="button" class="btn btn-outline btn-sm" data-remind-stu="${item.sv.id}">📩 Nhắc nhở</button>
+                <div class="flex gap-2" style="align-items:center;">
+                  <span class="badge ${acc === null ? 'badge-gray' : acc >= 75 ? 'badge-green' : acc >= 55 ? 'badge-yellow' : 'badge-red'} mono">${acc === null ? 'Mới' : `${acc}% đúng`}</span>
+                  ${q.simId ? `<a class="btn btn-secondary btn-sm" href="./simulation.html?id=${encodeURIComponent(q.simId)}">3D</a>` : ''}
                 </div>
               </div>
-            `).join('');
-
-        weakListEl.querySelectorAll('[data-view-stu]').forEach(btn => {
-          btn.addEventListener('click', () => openStudentModal(btn.dataset.viewStu));
-        });
-        weakListEl.querySelectorAll('[data-remind-stu]').forEach(btn => {
-          btn.addEventListener('click', () => sendReminder(btn.dataset.remindStu, userMap[btn.dataset.remindStu]?.name || 'SV'));
-        });
-
-        renderRows(scopedSubs);
+            `).join('')
+          : `<div class="empty-state">Chưa có nhãn lỗi hiểu nhầm trong ngân hàng câu hỏi.</div>`;
       }
 
-      const qDiffEl = document.getElementById('question-difficulty-list');
-      qDiffEl.innerHTML = topics.map(t => {
-        const qs = questions.filter(q => q.topicId === t.id);
-        const basic = qs.filter(q => q.difficulty === 'Cơ bản').length;
-        const mid = qs.filter(q => q.difficulty === 'Trung bình').length;
-        const hard = qs.filter(q => q.difficulty === 'Nâng cao').length;
-        const tAsgIds = new Set(assignments.filter(a => a.topicId === t.id).map(a => a.id));
-        const tSubs = submissions.filter(s => tAsgIds.has(s.assignmentId));
-        const accPct = tSubs.length
-          ? Math.round((tSubs.reduce((a, s) => a + s.correctCount, 0) / Math.max(1, tSubs.reduce((a, s) => a + s.totalQuestions, 0))) * 100)
-          : null;
-        return `
-          <div class="flex-between flex-wrap gap-2" style="padding:10px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm);">
-            <div>
-              <strong>${t.icon} ${escapeHtml(t.name)}</strong>
-              <div class="text-xs text-muted">${qs.length} câu (Cơ bản: ${basic}, TB: ${mid}, Nâng cao: ${hard})</div>
-            </div>
-            <span class="badge ${accPct === null ? 'badge-gray' : accPct >= 75 ? 'badge-green' : 'badge-yellow'} mono">
-              ${accPct === null ? 'Chưa có bài nộp' : `Độ chính xác: ${accPct}%`}
-            </span>
-          </div>
-        `;
-      }).join('');
+      // Render TAB 2: Chấm bài
+      const gradeFilterEl = document.getElementById('grade-status-filter');
+      const gradingBody = document.getElementById('grading-tbody');
+      const qgModal = document.getElementById('quick-grade-modal');
+      let activeSubId = null;
 
-      const misGrid = document.getElementById('misconception-grid');
-      const misRows = questions
-        .filter(q => q.misconceptionTag)
-        .map(q => {
-          const relAsgIds = new Set(assignments.filter(a => (a.questionIds || []).includes(q.id)).map(a => a.id));
-          const relSubs = submissions.filter(s => relAsgIds.has(s.assignmentId));
-          const acc = relSubs.length
-            ? Math.round((relSubs.reduce((acc2, s) => acc2 + s.correctCount, 0) / Math.max(1, relSubs.reduce((acc2, s) => acc2 + s.totalQuestions, 0))) * 100)
-            : null;
-          return { q, acc, count: relSubs.length };
-        })
-        .sort((a, b) => (a.acc ?? 101) - (b.acc ?? 101))
-        .slice(0, 8);
-
-      misGrid.innerHTML = misRows.length
-        ? misRows.map(({ q, acc }) => `
-            <div class="flex-between flex-wrap gap-2" style="padding:10px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm);">
-              <div style="flex:1; min-width:180px;">
-                <strong class="text-sm">${escapeHtml(q.misconceptionTag)}</strong>
-                <div class="text-xs text-muted">${escapeHtml(q.difficulty || 'Cơ bản')} • ${escapeHtml(q.question.slice(0, 62))}...</div>
-              </div>
-              <div class="flex gap-2" style="align-items:center;">
-                <span class="badge ${acc === null ? 'badge-gray' : acc >= 75 ? 'badge-green' : acc >= 55 ? 'badge-yellow' : 'badge-red'} mono">
-                  ${acc === null ? 'Mới' : `${acc}% đúng`}
-                </span>
-                ${q.simId ? `<a class="btn btn-outline btn-sm" href="./simulation.html?id=${encodeURIComponent(q.simId)}">🔬 3D</a>` : ''}
-              </div>
-            </div>
-          `).join('')
-        : `<div class="empty-state">Chưa có nhãn lỗi hiểu nhầm trong ngân hàng câu hỏi.</div>`;
-
-      const tbody = document.getElementById('stats-tbody');
-      function renderRows(scopedSubs = null) {
-        const base = scopedSubs || submissions.filter(s => {
-          const sv = userMap[s.userId];
-          const clsOk = filterClassEl.value === 'all' || sv?.department === filterClassEl.value;
-          const kw = searchStuEl.value.trim().toLowerCase();
-          const kwOk = !kw || (sv?.name || '').toLowerCase().includes(kw) || (sv?.email || '').toLowerCase().includes(kw);
-          return clsOk && kwOk;
+      function renderGradingTab() {
+        updatePendingBadge();
+        const stFilter = gradeFilterEl.value;
+        const list = [...submissions].reverse().filter(s => {
+          if (s.status === 'disabled') return false;
+          if (stFilter === 'all') return true;
+          return (s.status || 'graded') === stFilter;
         });
-        const val = filterEl.value;
-        const list = val === 'all' ? base : base.filter(s => s.assignmentId === val);
+
         if (!list.length) {
-          tbody.innerHTML = `<tr><td colspan="7" class="text-muted" style="text-align:center;">Chưa có dữ liệu bài nộp phù hợp bộ lọc.</td></tr>`;
+          gradingBody.innerHTML = `<tr><td colspan="6" class="text-muted" style="text-align:center; padding:28px;">Không có bài nộp nào trong trạng thái này.</td></tr>`;
           return;
         }
-        tbody.innerHTML = list.map(s => {
+
+        gradingBody.innerHTML = list.map(s => {
           const sv = userMap[s.userId];
           const asg = asgMap[s.assignmentId];
+          const isPending = s.status === 'pending';
           return `
             <tr>
-              <td><strong>${escapeHtml(sv?.name || s.userId)}</strong></td>
-              <td>${escapeHtml(sv?.department || '—')}</td>
-              <td>${escapeHtml(asg?.title || s.assignmentId)}</td>
-              <td class="mono">${s.correctCount}/${s.totalQuestions}</td>
-              <td><span class="badge ${s.score >= 8 ? 'badge-green' : s.score >= passScore ? 'badge-yellow' : 'badge-red'} mono">${s.score}</span></td>
-              <td>${formatDate(s.submittedAt)}</td>
-              <td><button type="button" class="btn btn-secondary btn-sm" data-row-stu="${s.userId}">👤 Hồ sơ</button></td>
+              <td>
+                <div class="student-cell">
+                  <span class="table-avatar">${getInitials(sv?.name || s.userId)}</span>
+                  <strong>${escapeHtml(sv?.name || s.userId)}</strong>
+                </div>
+              </td>
+              <td>
+                <div style="font-weight:600;">${escapeHtml(asg?.title || s.assignmentId)}</div>
+                <div class="text-xs text-muted mono">Đúng ${s.correctCount ?? 0}/${s.totalQuestions ?? 0} câu</div>
+              </td>
+              <td class="mono text-xs">${formatDate(s.submittedAt)}</td>
+              <td><span class="badge ${isPending ? 'badge-yellow' : 'badge-green'}">${isPending ? 'Chờ chấm' : 'Đã chấm'}</span></td>
+              <td>
+                <div class="inline-grade-wrap">
+                  <input type="number" class="inline-grade-input" min="0" max="10" step="0.5" data-inline-score="${escapeHtml(s.id)}" value="${s.score ?? 0}" aria-label="Điểm bài nộp" />
+                  <span class="text-xs text-muted">/10</span>
+                </div>
+              </td>
+              <td>
+                <div class="flex gap-2">
+                  <button type="button" class="btn btn-primary btn-sm" data-save-inline="${escapeHtml(s.id)}">Lưu</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-open-grade="${escapeHtml(s.id)}">Chi tiết</button>
+                </div>
+              </td>
             </tr>
           `;
         }).join('');
-        tbody.querySelectorAll('[data-row-stu]').forEach(btn => {
-          btn.addEventListener('click', () => openStudentModal(btn.dataset.rowStu));
+
+        gradingBody.querySelectorAll('[data-save-inline]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.saveInline;
+            const sub = submissions.find(x => String(x.id) === String(id));
+            if (!sub) return;
+            const inp = gradingBody.querySelector(`[data-inline-score="${id}"]`);
+            const score = Math.max(0, Math.min(10, Number(inp?.value ?? sub.score ?? 0)));
+            btn.disabled = true;
+            try {
+              await api.update('submissions', sub.id, { score, status: 'graded' });
+              sub.score = score;
+              sub.status = 'graded';
+              await api.create('notifications', {
+                userId: sub.userId,
+                title: 'Bài kiểm tra đã được chấm điểm',
+                message: `${asgMap[sub.assignmentId]?.title || 'Bài kiểm tra'}: ${score}/10 điểm.`,
+                type: 'success',
+                read: false,
+                senderRole: 'teacher'
+              });
+              showToast(`Đã lưu điểm ${score}/10 cho ${userMap[sub.userId]?.name || 'học viên'}!`, 'success');
+              renderGradingTab();
+              renderClassTab();
+            } finally {
+              btn.disabled = false;
+            }
+          });
+        });
+
+        gradingBody.querySelectorAll('[data-open-grade]').forEach(btn => {
+          btn.addEventListener('click', () => openGradeModal(btn.dataset.openGrade));
         });
       }
 
-      filterEl.addEventListener('change', () => renderRows());
-      filterClassEl.addEventListener('change', renderAll);
-      searchStuEl.addEventListener('input', renderAll);
-      renderAll();
+      function openGradeModal(subId) {
+        const sub = submissions.find(x => String(x.id) === String(subId));
+        if (!sub) return;
+        activeSubId = sub.id;
+        const sv = userMap[sub.userId];
+        const asg = asgMap[sub.assignmentId];
+        document.getElementById('qg-modal-title').textContent = `Chấm bài: ${sv?.name || sub.userId}`;
+        document.getElementById('qg-score').value = sub.score ?? 0;
+        document.getElementById('qg-feedback').value = sub.feedback || '';
+        document.getElementById('qg-meta').innerHTML = `
+          <div class="flex-between flex-wrap gap-2" style="padding:10px 12px; border-radius:12px; background:var(--bg-surface-2); border:1px solid var(--border-color);">
+            <div>
+              <strong>${escapeHtml(asg?.title || sub.assignmentId)}</strong>
+              <div class="text-xs text-muted">Nộp ngày ${formatDate(sub.submittedAt)} · Đúng ${sub.correctCount ?? 0}/${sub.totalQuestions ?? 0}</div>
+            </div>
+            <span class="badge ${sub.status === 'pending' ? 'badge-yellow' : 'badge-green'}">${sub.status === 'pending' ? 'Chờ chấm' : 'Đã chấm'}</span>
+          </div>
+        `;
 
-      // Xuất CSV
+        const reviewBox = document.getElementById('qg-review-box');
+        if (sub.answers && typeof sub.answers === 'object' && Object.keys(sub.answers).length > 0) {
+          const qIds = asg?.questionIds?.length ? asg.questionIds : Object.keys(sub.answers);
+          reviewBox.innerHTML = `
+            <div class="text-xs text-muted mb-2" style="font-weight:700; text-transform:uppercase;">Chi tiết câu trả lời</div>
+            <div class="grade-review-list">
+              ${qIds.map((qid, idx) => {
+                const q = qMap[qid];
+                const picked = sub.answers[qid];
+                if (!q) return '';
+                const isCorrect = Number(picked) === Number(q.answerIndex);
+                return `
+                  <div class="grade-review-item ${isCorrect ? 'is-correct' : 'is-wrong'}">
+                    <div><strong>Câu ${idx + 1}:</strong> ${escapeHtml(q.question)}</div>
+                    <div class="text-xs mt-1">Chọn: <strong>${picked !== undefined ? escapeHtml(q.options?.[picked] || picked) : 'Chưa trả lời'}</strong> ${isCorrect ? '✅' : `❌ (Đúng: <strong>${escapeHtml(q.options?.[q.answerIndex] || '')}</strong>)`}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else {
+          reviewBox.innerHTML = `<div class="text-xs text-muted">Bài nộp này chưa lưu chi tiết đáp án từng câu.</div>`;
+        }
+        qgModal.classList.add('open');
+      }
+
+      document.querySelectorAll('[data-qg-chip]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const fb = document.getElementById('qg-feedback');
+          fb.value = fb.value.trim() ? `${fb.value.trim()} ${chip.dataset.qgChip}` : chip.dataset.qgChip;
+        });
+      });
+
+      document.getElementById('qg-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const sub = submissions.find(x => String(x.id) === String(activeSubId));
+        if (!sub) return;
+        const score = Math.max(0, Math.min(10, Number(document.getElementById('qg-score').value || 0)));
+        const feedback = document.getElementById('qg-feedback').value.trim();
+        await api.update('submissions', sub.id, { score, feedback, status: 'graded' });
+        sub.score = score;
+        sub.feedback = feedback;
+        sub.status = 'graded';
+        await api.create('notifications', {
+          userId: sub.userId,
+          title: 'Giảng viên đã chấm bài & phản hồi',
+          message: `${asgMap[sub.assignmentId]?.title || 'Bài kiểm tra'}: ${score}/10 — ${feedback || 'Đã cập nhật điểm.'}`,
+          type: 'success',
+          read: false,
+          senderRole: 'teacher'
+        });
+        qgModal.classList.remove('open');
+        showToast('Đã lưu điểm & nhận xét!', 'success');
+        renderGradingTab();
+        renderClassTab();
+      });
+
+      document.getElementById('btn-close-qg-modal').addEventListener('click', () => qgModal.classList.remove('open'));
+      document.getElementById('btn-cancel-qg-modal').addEventListener('click', () => qgModal.classList.remove('open'));
+      gradeFilterEl.addEventListener('change', renderGradingTab);
+
+      // Render TAB 3: Học liệu
+      function renderMaterialsTab() {
+        const pubLessons = lessons.filter(l => l.status === 'published');
+        document.getElementById('materials-count-label').textContent = `${pubLessons.length} bài giảng đang xuất bản trên hệ thống.`;
+        const existingEl = document.getElementById('materials-existing-list');
+        existingEl.innerHTML = pubLessons.map(l => {
+          const badge = getTopicBadge(l.topicId);
+          return `
+            <div class="material-list-item">
+              <div style="min-width:0; flex:1;">
+                <a href="./lesson-view.html?lesson=${encodeURIComponent(l.id)}" style="font-weight:600; font-size:0.87rem; color:var(--text-primary); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(l.title)}</a>
+                <div class="text-xs text-muted">${badge.icon} ${badge.label} · ${l.durationMin || 30} phút</div>
+              </div>
+              <a class="btn btn-ghost btn-sm" href="./lesson-editor.html">Sửa</a>
+            </div>
+          `;
+        }).join('');
+
+        const addedEl = document.getElementById('materials-added-list');
+        const supplements = lessons.filter(l => l.isSupplement);
+        if (!supplements.length) {
+          addedEl.innerHTML = `<div class="text-xs text-muted">Chưa có bài bổ sung mới.</div>`;
+        } else {
+          addedEl.innerHTML = supplements.map(l => `
+            <div class="notice-item" style="padding:10px 12px;">
+              <div style="min-width:0;">
+                <div style="font-weight:600; font-size:0.86rem;">${escapeHtml(l.title)}</div>
+                <div class="text-xs text-muted">${escapeHtml(l.summary || '')}</div>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" data-del-lesson="${escapeHtml(l.id)}">Xóa</button>
+            </div>
+          `).join('');
+          addedEl.querySelectorAll('[data-del-lesson]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const id = btn.dataset.delLesson;
+              await api.remove('lessons', id);
+              lessons = lessons.filter(x => String(x.id) !== String(id));
+              showToast('Đã xóa bài bổ sung.', 'info');
+              renderMaterialsTab();
+              renderClassTab();
+            });
+          });
+        }
+      }
+
+      document.getElementById('quick-add-lesson-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const topicId = qlTopicEl.value;
+        const title = document.getElementById('ql-title').value.trim();
+        const summary = document.getElementById('ql-summary').value.trim();
+        if (!title || !summary) return;
+        const matchedCourse = courses.find(c => c.topicId === topicId) || courses[0];
+        const created = await api.create('lessons', {
+          title,
+          topicId,
+          courseId: matchedCourse?.id || '',
+          simId: '',
+          durationMin: 25,
+          status: 'published',
+          summary,
+          formulas: [],
+          content: `<h3>Nội dung chính</h3><p>${escapeHtml(summary)}</p>`,
+          isSupplement: true,
+          authorId: teacherUser?.id || 'u-gv-1'
+        });
+        lessons.push(created);
+        e.target.reset();
+        showToast('Đã thêm bài bổ sung vào lộ trình!', 'success');
+        renderMaterialsTab();
+        renderClassTab();
+      });
+
+      // Render TAB 4: Thông báo
+      function renderNotices() {
+        const listEl = document.getElementById('class-notices-list');
+        const items = [...notifications].reverse().slice(0, 12);
+        if (!items.length) {
+          listEl.innerHTML = `<div class="empty-state">Chưa có thông báo lớp nào.</div>`;
+          return;
+        }
+        listEl.innerHTML = items.map(n => {
+          const targetLabel = n.userId === 'all' ? 'Toàn bộ lớp' : (userMap[n.userId]?.name || n.userId);
+          return `
+            <div class="notice-item">
+              <div style="min-width:0; flex:1;">
+                <div style="font-weight:600; font-size:0.9rem;">${escapeHtml(n.message || n.title)}</div>
+                <div class="text-xs text-muted mt-1">Gửi tới: <strong>${escapeHtml(targetLabel)}</strong> · ${formatDate(n.createdAt)}</div>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" data-del-notice="${escapeHtml(n.id)}">Xóa</button>
+            </div>
+          `;
+        }).join('');
+        listEl.querySelectorAll('[data-del-notice]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.delNotice;
+            await api.remove('notifications', id);
+            notifications = notifications.filter(x => String(x.id) !== String(id));
+            showToast('Đã xóa thông báo.', 'info');
+            renderNotices();
+          });
+        });
+      }
+
+      document.getElementById('class-notice-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const target = noticeTargetEl.value;
+        const message = document.getElementById('cn-message').value.trim();
+        if (!message) return;
+        if (target === 'all') {
+          const created = await api.create('notifications', {
+            userId: 'all',
+            title: 'Thông báo từ Giảng viên',
+            message,
+            type: 'info',
+            read: false,
+            senderRole: 'teacher'
+          });
+          notifications.push(created);
+        } else if (target.startsWith('class:')) {
+          const cls = target.slice(6);
+          const targets = allStudents.filter(s => s.department === cls);
+          for (const sv of targets) {
+            const created = await api.create('notifications', {
+              userId: sv.id,
+              title: `Thông báo lớp ${cls}`,
+              message,
+              type: 'info',
+              read: false,
+              senderRole: 'teacher'
+            });
+            notifications.push(created);
+          }
+        }
+        await api.logActivity(teacherUser?.name || 'Giảng viên', `Đăng thông báo lớp: "${message.slice(0, 60)}"`, 'system');
+        document.getElementById('cn-message').value = '';
+        showToast('Đã đăng thông báo lớp thành công!', 'success');
+        renderNotices();
+      });
+
+      // Bind search & filter
+      filterClassEl.addEventListener('change', renderClassTab);
+      searchStuEl.addEventListener('input', renderClassTab);
+
+      // Export CSV
       document.getElementById('btn-export-csv').addEventListener('click', () => {
-        const rows = [['Sinh vien', 'Lop', 'Bai kiem tra', 'So cau dung', 'Diem', 'Ngay nop']];
+        const rows = [['Sinh vien', 'Lop', 'Bai kiem tra', 'So cau dung', 'Diem', 'Trang thai', 'Ngay nop']];
         submissions.forEach(s => {
           rows.push([
             userMap[s.userId]?.name || s.userId,
@@ -402,6 +886,7 @@
             asgMap[s.assignmentId]?.title || s.assignmentId,
             `${s.correctCount}/${s.totalQuestions}`,
             s.score,
+            s.status === 'pending' ? 'Cho cham' : 'Da cham',
             formatDate(s.submittedAt)
           ]);
         });
@@ -411,8 +896,15 @@
         a.href = URL.createObjectURL(blob);
         a.download = 'physicssim-bang-diem-lop.csv';
         a.click();
+        URL.revokeObjectURL(a.href);
         showToast('Đã xuất tệp bảng điểm CSV!', 'success');
       });
+
+      // Initial renders
+      renderClassTab();
+      renderGradingTab();
+      renderMaterialsTab();
+      renderNotices();
     }
   </script>
 </body>
