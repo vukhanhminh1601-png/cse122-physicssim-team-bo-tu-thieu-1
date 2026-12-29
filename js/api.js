@@ -40,12 +40,25 @@ function readLocalDb() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    if (raw.includes('\u20d7')) {
-      const cleaned = raw.replace(/\u20d7/g, '');
-      localStorage.setItem(STORAGE_KEY, cleaned);
-      return JSON.parse(cleaned);
+    let changed = false;
+    let text = raw;
+    if (text.includes('\u20d7')) {
+      text = text.replace(/\u20d7/g, '');
+      changed = true;
     }
-    return JSON.parse(raw);
+    const db = JSON.parse(text);
+    if (Array.isArray(db?.courses) && !db.courses.some(c => c.level === 'Nâng cao')) {
+      for (const c of db.courses) {
+        if (c.id === 'c-phys105' || c.id === 'c-phys106') {
+          c.level = 'Nâng cao';
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+    return db;
   } catch {
     return null;
   }
