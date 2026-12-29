@@ -13,7 +13,7 @@
 | **Trang Demo Live (GitHub Pages)** | https://vukhanhminh1601-png.github.io/cse122-physicssim-team-bo-tu-thieu-1/ |
 | **Figma Design (23 Screens — 1 Page, Warm Editorial)** | https://www.figma.com/design/teBHt54kGjxHNUHiaULeYI?node-id=28-2 |
 | **Figma Interactive Prototype (567 Connections)** | https://www.figma.com/proto/teBHt54kGjxHNUHiaULeYI?node-id=124-2&starting-point-node-id=124-2 |
-| **Bảng công việc Trello / Notion** | *[Chèn link bảng Trello / Notion 5 cột của nhóm tại đây]* |
+| **Bảng công việc Trello (5 cột — Public)** | https://trello.com/b/HKcyvlbo/btl-04-physicssim-qu%E1%BA%A3n-l%C3%BD-d%E1%BB%B1-%C3%A1n-cse122 |
 
 ---
 
