@@ -255,6 +255,8 @@
         correctCount,
         totalQuestions: examQuestions.length,
         timeSpentSec,
+        answers: { ...answers },
+        status: 'pending',
         submittedAt: new Date().toISOString()
       });
 

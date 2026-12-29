@@ -2639,3 +2639,81 @@ body.projector-mode .studio-projector-wrap {
 .studio-pane-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Teacher Editor & Grading Helpers */
+.editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-2);
+}
+.editor-tool-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition);
+}
+.editor-tool-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.editor-tool-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border-strong);
+  margin: 0 2px;
+}
+.quick-fb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.quick-fb-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-2);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition), color var(--transition);
+}
+.quick-fb-chip:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.grade-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.grade-review-item {
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-2);
+  font-size: 0.81rem;
+  line-height: 1.4;
+}
+.grade-review-item.is-correct {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: var(--success-soft);
+}
+.grade-review-item.is-wrong {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: var(--danger-soft);
+}

@@ -155,6 +155,19 @@
         },
         thermo: {
           label: 'Nhiệt học Khí lý tưởng 3D', topicId: 't-thermo',
+          selects: [
+            { key: 'process', label: 'Quá trình nhiệt động', def: 'isochoric', options: [
+              ['isochoric', 'Đẳng tích (V = const)'],
+              ['isobaric', 'Đẳng áp (p = const)'],
+              ['isothermal', 'Đẳng nhiệt (T = const)'],
+              ['adiabatic', 'Đoạn nhiệt (Q = 0)'],
+              ['carnot', 'Chu trình Carnot (4 kỳ)']
+            ]},
+            { key: 'gasType', label: 'Loại khí lý tưởng', def: 'diatomic', options: [
+              ['diatomic', 'N₂ — Lưỡng nguyên tử (i=5)'],
+              ['monatomic', 'He — Đơn nguyên tử (i=3)']
+            ]}
+          ],
           fields: [
             { key: 'temperature', label: 'Nhiệt độ T (K)', min: 120, max: 700, step: 10, def: 360 },
             { key: 'volume', label: 'Thể tích V (L)', min: 4, max: 20, step: 0.5, def: 10 },
@@ -163,6 +176,12 @@
         },
         circuit: {
           label: 'Mạch điện 3D', topicId: 't-electric',
+          selects: [
+            { key: 'topology', label: 'Sơ đồ mắc mạch', def: 'series', options: [
+              ['series', '🔗 Mắc nối tiếp (chia áp)'],
+              ['parallel', '🔀 Mắc song song (chia dòng)']
+            ]}
+          ],
           fields: [
             { key: 'voltage', label: 'Hiệu điện thế U (V)', min: 1, max: 24, step: 0.5, def: 12 },
             { key: 'resistance', label: 'Biến trở R (Ω)', min: 1, max: 40, step: 1, def: 8 },
@@ -171,6 +190,17 @@
         },
         magnetism: {
           label: 'Từ trường & Lorentz 3D', topicId: 't-magnetism',
+          selects: [
+            { key: 'mode', label: 'Mô hình Từ học 3D', def: 'bar', options: [
+              ['bar', '🧲 Nam châm thẳng & La bàn'],
+              ['solenoid', '🌀 Ống dây Solenoid'],
+              ['lorentz', '⚛️ Hạt mang điện & Lorentz']
+            ]},
+            { key: 'chargeQ', label: 'Loại hạt (Lorentz)', def: -1, numeric: true, options: [
+              [-1, '🔵 Electron (q < 0)'],
+              [1, '🟠 Proton (q > 0)']
+            ]}
+          ],
           fields: [
             { key: 'fieldB', label: 'Cảm ứng từ B (T)', min: 0.4, max: 2.5, step: 0.1, def: 1.2 },
             { key: 'currentI', label: 'Dòng điện Solenoid I (A)', min: -15, max: 15, step: 1, def: 8 },
@@ -188,10 +218,19 @@
         },
         waves: {
           label: 'Sóng cơ, Sóng dừng & Giao thoa 3D', topicId: 't-waves',
+          selects: [
+            { key: 'mode', label: 'Chế độ Sóng 3D', def: 'transverse', options: [
+              ['transverse', '〰️ Sóng ngang trên dây'],
+              ['longitudinal', '🔊 Sóng dọc (Sóng âm)'],
+              ['standing', '🔴 Sóng dừng (Nút & Bụng)'],
+              ['interference', '🌊 Giao thoa mặt nước 3D']
+            ]}
+          ],
           fields: [
             { key: 'amplitude', label: 'Biên độ sóng A', min: 0.3, max: 2.2, step: 0.1, def: 1.2 },
             { key: 'frequency', label: 'Tần số f (Hz)', min: 0.4, max: 3.0, step: 0.1, def: 1.2 },
-            { key: 'wavelength', label: 'Bước sóng λ (m)', min: 1.2, max: 7.0, step: 0.2, def: 4.0 }
+            { key: 'wavelength', label: 'Bước sóng λ (m)', min: 1.2, max: 7.0, step: 0.2, def: 4.0 },
+            { key: 'harmonic', label: 'Bậc sóng dừng n', min: 1, max: 5, step: 1, def: 3 }
           ]
         }
       };
@@ -206,6 +245,10 @@
         document.getElementById('active-engine-label').textContent = cfg.label;
 
         currentParams = {};
+        const selects = cfg.selects || [];
+        selects.forEach(s => {
+          currentParams[s.key] = customParams && customParams[s.key] !== undefined ? customParams[s.key] : s.def;
+        });
         cfg.fields.forEach(f => {
           currentParams[f.key] = customParams && customParams[f.key] !== undefined ? customParams[f.key] : f.def;
         });
@@ -220,7 +263,16 @@
         else if (type === 'optics') previewSim = createOpticsSim(previewHost, currentParams);
         else if (type === 'waves') previewSim = createWavesSim(previewHost, currentParams);
 
-        paramsHost.innerHTML = cfg.fields.map(f => `
+        const selectsHtml = selects.map(s => `
+          <div class="control-group ${selects.length === 1 ? 'ctrl-full' : ''}">
+            <div class="control-label-row"><label>${s.label}</label></div>
+            <select class="form-select" data-param-select="${s.key}">
+              ${s.options.map(([val, lbl]) => `<option value="${val}" ${String(currentParams[s.key]) === String(val) ? 'selected' : ''}>${lbl}</option>`).join('')}
+            </select>
+          </div>
+        `).join('');
+
+        paramsHost.innerHTML = selectsHtml + cfg.fields.map(f => `
           <div class="control-group">
             <div class="control-label-row">
               <label>${f.label}</label>
@@ -229,6 +281,16 @@
             <input type="range" data-param-key="${f.key}" min="${f.min}" max="${f.max}" step="${f.step}" value="${currentParams[f.key]}" />
           </div>
         `).join('');
+
+        paramsHost.querySelectorAll('[data-param-select]').forEach(sel => {
+          sel.addEventListener('change', () => {
+            const k = sel.dataset.paramSelect;
+            const meta = selects.find(x => x.key === k);
+            const v = meta?.numeric ? Number(sel.value) : sel.value;
+            currentParams[k] = v;
+            previewSim?.setParams({ [k]: v });
+          });
+        });
 
         paramsHost.querySelectorAll('[data-param-key]').forEach(slider => {
           slider.addEventListener('input', () => {

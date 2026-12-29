@@ -45,8 +45,17 @@
 
     <!-- Biểu mẫu tạo / sửa bài giảng cuộn độc lập -->
     <section class="card studio-pane-scroll">
-      <h3 class="mb-3" id="editor-heading">✏️ Tạo bài giảng mới</h3>
-        <form id="lesson-form" novalidate>
+      <div class="flex-between flex-wrap gap-2 mb-3">
+        <h3 id="editor-heading">✏️ Tạo bài giảng mới</h3>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-mode-edit">✏️ Soạn thảo</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-mode-preview">👁️ Xem trước</button>
+        </div>
+      </div>
+
+      <div id="lesson-preview-box" style="display:none;"></div>
+
+      <form id="lesson-form" novalidate>
           <input type="hidden" name="id" id="field-id" />
 
           <div class="form-group">
@@ -94,13 +103,31 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Công thức chính (mỗi dòng: Tên | Biểu thức)</label>
-            <textarea class="form-textarea mono" name="formulasText" id="field-formulas" rows="2" placeholder="Định luật Ohm | I = U / R"></textarea>
+            <label class="form-label">Công thức chính (mỗi dòng: Tên | Biểu thức | Ghi chú tùy chọn)</label>
+            <textarea class="form-textarea mono" name="formulasText" id="field-formulas" rows="2" placeholder="Định luật Ohm | I = U / R | Đơn vị: A, V, Ω"></textarea>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Nội dung bài giảng (hỗ trợ HTML cơ bản)</label>
-            <textarea class="form-textarea" name="content" id="field-content" rows="5" placeholder="<h3>1. Lý thuyết</h3><p>Nội dung chi tiết...</p>"></textarea>
+            <label class="form-label">Nội dung bài giảng (dùng nút chèn nhanh hoặc HTML)</label>
+            <div class="editor-toolbar" id="editor-toolbar">
+              <button type="button" class="editor-tool-btn" data-fmt="h3" title="Chèn tiêu đề mục">H3 Tiêu đề</button>
+              <button type="button" class="editor-tool-btn" data-fmt="bold" title="Chữ in đậm"><strong>B</strong></button>
+              <button type="button" class="editor-tool-btn" data-fmt="ul" title="Danh sách gạch đầu dòng">• Danh sách</button>
+              <button type="button" class="editor-tool-btn" data-fmt="note" title="Hộp lưu ý">💡 Lưu ý</button>
+              <span class="editor-tool-sep"></span>
+              <button type="button" class="editor-tool-btn mono" data-sym="θ">θ</button>
+              <button type="button" class="editor-tool-btn mono" data-sym="α">α</button>
+              <button type="button" class="editor-tool-btn mono" data-sym="λ">λ</button>
+              <button type="button" class="editor-tool-btn mono" data-sym="μ">μ</button>
+              <button type="button" class="editor-tool-btn mono" data-sym="Δ">Δ</button>
+              <button type="button" class="editor-tool-btn mono" data-sym="ω">ω</button>
+              <button type="button" class="editor-tool-btn mono" data-sym="π">π</button>
+              <button type="button" class="editor-tool-btn mono" data-sym="±">±</button>
+              <button type="button" class="editor-tool-btn mono" data-sym="²">²</button>
+              <button type="button" class="editor-tool-btn mono" data-sym="₀">₀</button>
+              <button type="button" class="editor-tool-btn mono" data-sym="→">→</button>
+            </div>
+            <textarea class="form-textarea" name="content" id="field-content" rows="6" placeholder="<h3>1. Lý thuyết</h3><p>Nội dung chi tiết...</p>"></textarea>
             <div class="form-error"></div>
           </div>
 
@@ -204,14 +231,91 @@
         });
       }
 
+      function parseFormulas(rawText) {
+        return (rawText || '')
+          .split('\n')
+          .map(line => line.trim())
+          .filter(Boolean)
+          .map(line => {
+            const parts = line.split('|').map(s => s?.trim() || '');
+            return { name: parts[0] || 'Công thức', expression: parts[1] || parts[0], note: parts[2] || '' };
+          });
+      }
+
+      const previewBox = document.getElementById('lesson-preview-box');
+      const btnModeEdit = document.getElementById('btn-mode-edit');
+      const btnModePreview = document.getElementById('btn-mode-preview');
+      const formulasInput = document.getElementById('field-formulas');
+      const contentInput = document.getElementById('field-content');
+      let lastInputEl = contentInput;
+
+      formulasInput.addEventListener('focus', () => { lastInputEl = formulasInput; });
+      contentInput.addEventListener('focus', () => { lastInputEl = contentInput; });
+
+      function insertAtCursor(el, text) {
+        const start = el.selectionStart ?? el.value.length;
+        const end = el.selectionEnd ?? el.value.length;
+        el.value = el.value.slice(0, start) + text + el.value.slice(end);
+        el.focus();
+        el.selectionStart = el.selectionEnd = start + text.length;
+      }
+
+      document.querySelectorAll('[data-fmt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sel = contentInput.value.slice(contentInput.selectionStart, contentInput.selectionEnd);
+          const f = btn.dataset.fmt;
+          if (f === 'h3') insertAtCursor(contentInput, `\n<h3>${sel || 'Tiêu đề mục'}</h3>\n`);
+          else if (f === 'bold') insertAtCursor(contentInput, `<strong>${sel || 'từ khóa'}</strong>`);
+          else if (f === 'ul') insertAtCursor(contentInput, `\n<ul>\n  <li>${sel || 'Ý chính 1'}</li>\n  <li>Ý chính 2</li>\n</ul>\n`);
+          else if (f === 'note') insertAtCursor(contentInput, `\n<p><strong>Lưu ý:</strong> ${sel || 'Nhấn mạnh hiện tượng hoặc đơn vị SI.'}</p>\n`);
+        });
+      });
+
+      document.querySelectorAll('[data-sym]').forEach(btn => {
+        btn.addEventListener('click', () => insertAtCursor(lastInputEl || contentInput, btn.dataset.sym));
+      });
+
+      function setEditorMode(isPreview) {
+        form.style.display = isPreview ? 'none' : 'block';
+        previewBox.style.display = isPreview ? 'block' : 'none';
+        btnModeEdit.classList.toggle('btn-primary', !isPreview);
+        btnModeEdit.classList.toggle('btn-secondary', isPreview);
+        btnModePreview.classList.toggle('btn-primary', isPreview);
+        btnModePreview.classList.toggle('btn-secondary', !isPreview);
+        if (isPreview) {
+          const fList = parseFormulas(formulasInput.value);
+          const badge = getTopicBadge(document.getElementById('field-topic').value);
+          previewBox.innerHTML = `
+            <div class="flex gap-2 mb-3">
+              <span class="badge ${badge.cls}">${badge.icon} ${badge.label}</span>
+              <span class="badge badge-gray">⏱ ${escapeHtml(document.getElementById('field-duration').value || 35)} phút</span>
+            </div>
+            <h2 style="font-size:1.35rem; margin-bottom:8px;">${escapeHtml(document.getElementById('field-title').value || 'Tiêu đề bài giảng')}</h2>
+            <p class="text-secondary text-sm mb-4">${escapeHtml(document.getElementById('field-summary').value || '')}</p>
+            ${fList.length ? `<div class="flex mb-4" style="flex-direction:column; gap:8px;">${fList.map(f => `
+              <div class="formula-box">
+                <div class="text-xs text-muted">${escapeHtml(f.name)}</div>
+                <div class="mono" style="font-weight:700;">${escapeHtml(f.expression)}</div>
+                ${f.note ? `<div class="text-xs text-muted mt-1">${escapeHtml(f.note)}</div>` : ''}
+              </div>`).join('')}</div>` : ''}
+            <div style="font-size:0.9rem; line-height:1.65; padding-top:10px; border-top:1px solid var(--border-color);">${contentInput.value || '<p class="text-muted">Chưa có nội dung.</p>'}</div>
+          `;
+        }
+      }
+
+      btnModeEdit.addEventListener('click', () => setEditorMode(false));
+      btnModePreview.addEventListener('click', () => setEditorMode(true));
+
       function resetForm() {
         form.reset();
+        setEditorMode(false);
         document.getElementById('field-id').value = '';
         heading.textContent = '✏️ Tạo bài giảng mới';
       }
 
       function fillForm(lesson) {
         if (!lesson) return;
+        setEditorMode(false);
         heading.textContent = `✏️ Chỉnh sửa: ${lesson.title}`;
         document.getElementById('field-id').value = lesson.id;
         document.getElementById('field-title').value = lesson.title || '';
@@ -221,7 +325,7 @@
         document.getElementById('field-duration').value = lesson.durationMin || 35;
         document.getElementById('field-status').value = lesson.status || 'published';
         document.getElementById('field-summary').value = lesson.summary || '';
-        document.getElementById('field-formulas').value = (lesson.formulas || []).map(f => `${f.name} | ${f.expression}`).join('\n');
+        document.getElementById('field-formulas').value = (lesson.formulas || []).map(f => f.note ? `${f.name} | ${f.expression} | ${f.note}` : `${f.name} | ${f.expression}`).join('\n');
         document.getElementById('field-content').value = lesson.content || '';
       }
 
@@ -235,14 +339,7 @@
         });
         if (!valid) return;
 
-        const formulas = (data.formulasText || '')
-          .split('\n')
-          .map(line => line.trim())
-          .filter(Boolean)
-          .map(line => {
-            const [name, expression] = line.split('|').map(s => s?.trim() || '');
-            return { name: name || 'Công thức', expression: expression || name, note: '' };
-          });
+        const formulas = parseFormulas(data.formulasText);
 
         const payload = {
           title: data.title,
