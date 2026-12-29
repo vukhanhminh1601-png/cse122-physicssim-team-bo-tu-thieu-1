@@ -17,6 +17,17 @@
     grid-template-columns: 1fr;
   }
 
+  .sticky-panel,
+  .sticky-panel-scroll {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .practice-split {
+    grid-template-columns: 1fr;
+  }
+
   .sim-canvas-wrap {
     height: 440px;
   }

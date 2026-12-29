@@ -82,56 +82,82 @@ export function initFlashcardsWidget(container, allCards = []) {
         const badge = getTopicBadge(card.topicId);
         const isDone = mastered.has(card.id);
         return `
-          <div class="flashcard-scene" id="fc-scene" title="Nhấn để lật thẻ (hoặc phím Space)">
-            <div class="flashcard ${isFlipped ? 'is-flipped' : ''}" id="fc-card">
-              <div class="flashcard-face flashcard-front">
-                <div class="flex-between">
-                  <span class="badge ${badge.cls}">${badge.icon} ${badge.label}</span>
-                  <span class="badge ${isDone ? 'badge-green' : 'badge-gray'}">
-                    ${isDone ? '✓ Đã thuộc' : `Thẻ ${currentIndex + 1} / ${list.length}`}
-                  </span>
-                </div>
-                <div style="text-align:center; padding: 12px 0;">
-                  <div class="text-xs text-muted mb-2" style="text-transform:uppercase;letter-spacing:.08em;">Câu hỏi / Khái niệm</div>
-                  <h3 style="font-size:1.25rem; line-height:1.45;">${escapeHtml(card.front)}</h3>
-                </div>
-                <div class="flex-between text-xs text-muted">
-                  <span>💡 Gợi ý: ${escapeHtml(card.hint || 'Suy luận từ định luật cơ bản')}</span>
-                  <span>Nhấn để lật mặt sau ↻</span>
-                </div>
-              </div>
+          <div class="practice-split">
+            <div>
+              <div class="flashcard-scene" id="fc-scene" title="Nhấn để lật thẻ (hoặc phím Space)">
+                <div class="flashcard ${isFlipped ? 'is-flipped' : ''}" id="fc-card">
+                  <div class="flashcard-face flashcard-front">
+                    <div class="flex-between">
+                      <span class="badge ${badge.cls}">${badge.icon} ${badge.label}</span>
+                      <span class="badge ${isDone ? 'badge-green' : 'badge-gray'}">
+                        ${isDone ? '✓ Đã thuộc' : `Thẻ ${currentIndex + 1} / ${list.length}`}
+                      </span>
+                    </div>
+                    <div style="text-align:center; padding: 12px 0;">
+                      <div class="text-xs text-muted mb-2" style="text-transform:uppercase;letter-spacing:.08em;">Câu hỏi / Khái niệm</div>
+                      <h3 style="font-size:1.25rem; line-height:1.45;">${escapeHtml(card.front)}</h3>
+                    </div>
+                    <div class="flex-between text-xs text-muted">
+                      <span>💡 Gợi ý: ${escapeHtml(card.hint || 'Suy luận từ định luật cơ bản')}</span>
+                      <span>Nhấn để lật mặt sau ↻</span>
+                    </div>
+                  </div>
 
-              <div class="flashcard-face flashcard-back">
-                <div class="flex-between">
-                  <span class="badge ${badge.cls}">Đáp án & Công thức</span>
-                  <span class="text-xs text-muted">Thẻ ${currentIndex + 1} / ${list.length}</span>
-                </div>
-                <div style="text-align:center; padding: 8px 0;">
-                  <p style="font-size:1.05rem; margin-bottom:14px;">${escapeHtml(card.back)}</p>
-                  <div class="formula-box" style="display:inline-block; text-align:center;">
-                    ${escapeHtml(card.formula || '')}
+                  <div class="flashcard-face flashcard-back">
+                    <div class="flex-between">
+                      <span class="badge ${badge.cls}">Đáp án & Công thức</span>
+                      <span class="text-xs text-muted">Thẻ ${currentIndex + 1} / ${list.length}</span>
+                    </div>
+                    <div style="text-align:center; padding: 8px 0;">
+                      <p style="font-size:1.05rem; margin-bottom:14px;">${escapeHtml(card.back)}</p>
+                      <div class="formula-box" style="display:inline-block; text-align:center;">
+                        ${escapeHtml(card.formula || '')}
+                      </div>
+                    </div>
+                    <div class="flex-between text-xs text-muted">
+                      <span>Nhấn lại để xem câu hỏi</span>
+                      <span>Phím ← / → để chuyển thẻ</span>
+                    </div>
                   </div>
                 </div>
-                <div class="flex-between text-xs text-muted">
-                  <span>Nhấn lại để xem câu hỏi</span>
-                  <span>Phím ← / → để chuyển thẻ</span>
+              </div>
+
+              <div class="flex-between flex-wrap gap-3">
+                <div class="flex gap-2">
+                  <button class="btn btn-secondary" id="fc-prev">← Thẻ trước</button>
+                  <button class="btn btn-secondary" id="fc-flip">↻ Lật thẻ</button>
+                  <button class="btn btn-secondary" id="fc-next">Thẻ sau →</button>
+                </div>
+                <div class="flex gap-2">
+                  <button class="btn ${isDone ? 'btn-success' : 'btn-outline'}" id="fc-toggle-master">
+                    ${isDone ? '✓ Đã nhớ thẻ này' : 'Đánh dấu đã nhớ'}
+                  </button>
+                  <button class="btn btn-ghost" id="fc-shuffle">🔀 Xáo trộn</button>
                 </div>
               </div>
             </div>
-          </div>
 
-          <div class="flex-between flex-wrap gap-3" style="max-width:680px; margin:0 auto;">
-            <div class="flex gap-2">
-              <button class="btn btn-secondary" id="fc-prev">← Thẻ trước</button>
-              <button class="btn btn-secondary" id="fc-flip">↻ Lật thẻ</button>
-              <button class="btn btn-secondary" id="fc-next">Thẻ sau →</button>
-            </div>
-            <div class="flex gap-2">
-              <button class="btn ${isDone ? 'btn-success' : 'btn-outline'}" id="fc-toggle-master">
-                ${isDone ? '✓ Đã nhớ thẻ này' : 'Đánh dấu đã nhớ'}
-              </button>
-              <button class="btn btn-ghost" id="fc-shuffle">🔀 Xáo trộn</button>
-            </div>
+            <aside class="card sticky-panel" style="padding:18px;">
+              <div class="flex-between mb-3">
+                <h4>📚 Danh sách thẻ (${list.length})</h4>
+                <span class="text-xs text-muted">${masteredCount} đã nhớ</span>
+              </div>
+              <div class="practice-side-list">
+                ${list.map((c, idx) => {
+                  const doneItem = mastered.has(c.id);
+                  return `
+                    <button type="button" class="practice-card-item ${idx === currentIndex ? 'active' : ''}" data-fc-jump="${idx}" title="${escapeHtml(c.front)}">
+                      <span class="mono text-xs text-muted">#${idx + 1}</span>
+                      <span class="practice-card-item-text">${escapeHtml(c.front)}</span>
+                      <span class="badge ${doneItem ? 'badge-green' : 'badge-gray'}">${doneItem ? '✓' : '○'}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <div class="text-xs text-muted mt-3" style="padding-top:10px; border-top:1px solid var(--border-color);">
+                Phím tắt: <strong>Space</strong> để lật • <strong>← / →</strong> để chuyển thẻ
+              </div>
+            </aside>
           </div>
         `;
       })()}
@@ -195,6 +221,14 @@ export function initFlashcardsWidget(container, allCards = []) {
       showToast('Đã xáo trộn bộ thẻ ghi nhớ.', 'info');
       render();
     });
+
+    container.querySelectorAll('[data-fc-jump]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentIndex = Number(btn.dataset.fcJump);
+        isFlipped = false;
+        render();
+      });
+    });
   }
 
   // Hỗ trợ phím tắt Space / Mũi tên khi đang xem Flashcards
@@ -234,6 +268,7 @@ export function initQuickQuizWidget(container, allQuestions = []) {
   let selectedOption = null;
   let score = 0;
   let finished = false;
+  let results = [];
 
   function startQuiz(selectedTopic = topic) {
     topic = selectedTopic;
@@ -243,7 +278,47 @@ export function initQuickQuizWidget(container, allQuestions = []) {
     selectedOption = null;
     score = 0;
     finished = false;
+    results = new Array(quizSet.length).fill(null);
     render();
+  }
+
+  function renderQuizSidebar() {
+    const answeredCount = results.filter(r => r !== null).length;
+    const accuracy = answeredCount ? Math.round((score / answeredCount) * 100) : 0;
+    const progressPct = quizSet.length ? Math.round((answeredCount / quizSet.length) * 100) : 0;
+    return `
+      <aside class="card sticky-panel" style="padding:18px;">
+        <h4 class="mb-3">📊 Tiến độ phiên làm bài</h4>
+        <div class="quiz-nav-grid mb-4">
+          ${quizSet.map((_, idx) => {
+            let cls = '';
+            if (results[idx] === 'correct') cls = 'correct';
+            else if (results[idx] === 'wrong') cls = 'wrong';
+            else if (!finished && idx === qIndex) cls = 'current';
+            return `<div class="quiz-pill ${cls}">${idx + 1}</div>`;
+          }).join('')}
+        </div>
+        <div class="flex-between text-xs text-muted mb-2">
+          <span>Hoàn thành: <strong>${answeredCount}/${quizSet.length}</strong> câu</span>
+          <span>Chính xác: <strong>${accuracy}%</strong></span>
+        </div>
+        <div class="progress-track mb-4">
+          <div class="progress-fill" style="width:${progressPct}%"></div>
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div style="padding:10px; border-radius:var(--radius-sm); background:var(--bg-surface-2); border:1px solid var(--border-color); text-align:center;">
+            <div class="text-xs text-muted">Đã trả lời</div>
+            <div class="mono" style="font-size:1.15rem; font-weight:700;">${answeredCount}</div>
+          </div>
+          <div style="padding:10px; border-radius:var(--radius-sm); background:var(--success-soft); border:1px solid var(--success); text-align:center;">
+            <div class="text-xs text-muted">Trả lời đúng</div>
+            <div class="mono" style="font-size:1.15rem; font-weight:700; color:var(--success);">${score}</div>
+          </div>
+        </div>
+        <p class="text-xs text-muted mt-3">Sau khi trả lời, bạn có thể nhấn nút kiểm chứng trực tiếp trên mô hình 3D (nếu có).</p>
+        <a class="btn btn-outline btn-sm mt-3" style="width:100%;" href="./exam-taking.html">📝 Làm đề kiểm tra bấm giờ</a>
+      </aside>
+    `;
   }
 
   function render() {
@@ -280,12 +355,15 @@ export function initQuickQuizWidget(container, allQuestions = []) {
       const pct = Math.round((score / quizSet.length) * 100);
       container.innerHTML = `
         ${headerHtml}
-        <div class="card" style="max-width:620px; margin:0 auto; text-align:center;">
-          <div style="font-size:3rem;">${pct >= 80 ? '🏆' : pct >= 50 ? '👏' : '📘'}</div>
-          <h3 class="mt-2">Hoàn thành Luyện tập nhanh!</h3>
-          <p class="text-secondary mt-2">Bạn trả lời đúng <strong>${score} / ${quizSet.length}</strong> câu hỏi (${pct}%).</p>
-          <div class="progress-track mt-4 mb-4"><div class="progress-fill" style="width:${pct}%"></div></div>
-          <button class="btn btn-primary" id="qz-play-again">Luyện tập tiếp</button>
+        <div class="practice-split">
+          <div class="card" style="text-align:center; padding:36px 24px;">
+            <div style="font-size:3rem;">${pct >= 80 ? '🏆' : pct >= 50 ? '👏' : '📘'}</div>
+            <h3 class="mt-2">Hoàn thành Luyện tập nhanh!</h3>
+            <p class="text-secondary mt-2">Bạn trả lời đúng <strong>${score} / ${quizSet.length}</strong> câu hỏi (${pct}%).</p>
+            <div class="progress-track mt-4 mb-4"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <button class="btn btn-primary" id="qz-play-again">Luyện tập tiếp</button>
+          </div>
+          ${renderQuizSidebar()}
         </div>
       `;
       bindCommon();
@@ -298,42 +376,45 @@ export function initQuickQuizWidget(container, allQuestions = []) {
 
     container.innerHTML = `
       ${headerHtml}
-      <div class="card" style="max-width:720px; margin:0 auto;">
-        <div class="flex-between mb-3">
-          <span class="badge ${badge.cls}">${badge.icon} ${badge.label}</span>
-          <span class="text-sm text-muted">Câu ${qIndex + 1} / ${quizSet.length} • Đúng: ${score}</span>
-        </div>
-        <h3 style="font-size:1.12rem; margin-bottom:18px;">${escapeHtml(q.question)}</h3>
+      <div class="practice-split">
+        <div class="card">
+          <div class="flex-between mb-3">
+            <span class="badge ${badge.cls}">${badge.icon} ${badge.label}</span>
+            <span class="text-sm text-muted">Câu ${qIndex + 1} / ${quizSet.length} • Đúng: ${score}</span>
+          </div>
+          <h3 style="font-size:1.12rem; margin-bottom:18px;">${escapeHtml(q.question)}</h3>
 
-        <div>
-          ${q.options.map((opt, idx) => {
-            let cls = '';
-            if (selectedOption !== null) {
-              if (idx === q.correctIndex) cls = 'correct';
-              else if (idx === selectedOption) cls = 'wrong';
-            }
-            return `
-              <button type="button" class="option-item ${cls}" data-opt="${idx}" style="width:100%; text-align:left;" ${selectedOption !== null ? 'disabled' : ''}>
-                <span class="badge badge-gray">${String.fromCharCode(65 + idx)}</span>
-                <span>${escapeHtml(opt)}</span>
+          <div>
+            ${q.options.map((opt, idx) => {
+              let cls = '';
+              if (selectedOption !== null) {
+                if (idx === q.correctIndex) cls = 'correct';
+                else if (idx === selectedOption) cls = 'wrong';
+              }
+              return `
+                <button type="button" class="option-item ${cls}" data-opt="${idx}" style="width:100%; text-align:left;" ${selectedOption !== null ? 'disabled' : ''}>
+                  <span class="badge badge-gray">${String.fromCharCode(65 + idx)}</span>
+                  <span>${escapeHtml(opt)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${selectedOption !== null ? `
+            <div class="formula-box mt-4">
+              <strong>${selectedOption === q.correctIndex ? '✅ Chính xác!' : '❌ Chưa chính xác.'}</strong>
+              ${escapeHtml(q.explanation)}
+              ${q.simId ? `<div class="mt-2"><a class="btn btn-outline btn-sm" href="./simulation.html?id=${encodeURIComponent(q.simId)}">🔬 Kiểm chứng bằng Lab 3D</a></div>` : ''}
+            </div>
+            <div class="flex-between mt-4">
+              <span></span>
+              <button class="btn btn-primary" id="qz-next">
+                ${qIndex + 1 < quizSet.length ? 'Câu tiếp theo →' : 'Xem kết quả'}
               </button>
-            `;
-          }).join('')}
+            </div>
+          ` : ''}
         </div>
-
-        ${selectedOption !== null ? `
-          <div class="formula-box mt-4">
-            <strong>${selectedOption === q.correctIndex ? '✅ Chính xác!' : '❌ Chưa chính xác.'}</strong>
-            ${escapeHtml(q.explanation)}
-            ${q.simId ? `<div class="mt-2"><a class="btn btn-outline btn-sm" href="./simulation.html?id=${encodeURIComponent(q.simId)}">🔬 Kiểm chứng bằng Lab 3D</a></div>` : ''}
-          </div>
-          <div class="flex-between mt-4">
-            <span></span>
-            <button class="btn btn-primary" id="qz-next">
-              ${qIndex + 1 < quizSet.length ? 'Câu tiếp theo →' : 'Xem kết quả'}
-            </button>
-          </div>
-        ` : ''}
+        ${renderQuizSidebar()}
       </div>
     `;
 
@@ -341,7 +422,9 @@ export function initQuickQuizWidget(container, allQuestions = []) {
     container.querySelectorAll('[data-opt]').forEach(btn => {
       btn.addEventListener('click', () => {
         selectedOption = Number(btn.dataset.opt);
-        if (selectedOption === q.correctIndex) score++;
+        const isCorrect = selectedOption === q.correctIndex;
+        if (isCorrect) score++;
+        results[qIndex] = isCorrect ? 'correct' : 'wrong';
         render();
       });
     });

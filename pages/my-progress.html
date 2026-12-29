@@ -29,11 +29,18 @@
     <div class="grid-4 mb-4" id="progress-kpis"></div>
 
     <div class="grid-2 mb-4" style="align-items:start;">
-      <!-- Tiến độ theo 4 chuyên đề -->
-      <section class="card">
-        <h3 class="mb-4">📊 Mức độ hoàn thành theo chuyên đề</h3>
-        <div class="bar-chart" id="topic-progress-bars"></div>
-      </section>
+      <!-- Tiến độ theo 6 chuyên đề + Gợi ý bước tiếp theo -->
+      <div class="sticky-panel" style="display:flex; flex-direction:column; gap:18px;">
+        <section class="card">
+          <h3 class="mb-4">📊 Mức độ hoàn thành theo chuyên đề</h3>
+          <div class="bar-chart" id="topic-progress-bars"></div>
+        </section>
+
+        <section class="card" id="next-step-card">
+          <h3 class="mb-3">🎯 Gợi ý bước tiếp theo</h3>
+          <div id="next-step-body" class="text-sm text-secondary"></div>
+        </section>
+      </div>
 
       <!-- Danh sách bài giảng & trạng thái -->
       <section class="card">
@@ -154,6 +161,34 @@
         </div>
       `;
     }).join('');
+
+    // Gợi ý bước tiếp theo dựa trên tiến độ hiện tại
+    const nextStepEl = document.getElementById('next-step-body');
+    const nextLesson = lessons.find(l => !completedIds.has(l.id));
+    if (nextLesson) {
+      const nb = getTopicBadge(nextLesson.topicId);
+      nextStepEl.innerHTML = `
+        <div class="mb-3">
+          <span class="badge ${nb.cls} mb-2">${nb.icon} ${nb.label}</span>
+          <div style="font-weight:700; color:var(--text-primary); font-size:0.95rem; margin-top:4px;">${escapeHtml(nextLesson.title)}</div>
+          <p class="text-xs text-muted mt-2">Hoàn thành bài giảng tiếp theo hoặc kết hợp thực hành 3D và ôn thẻ để tăng độ thông thạo.</p>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <a class="btn btn-primary btn-sm" href="./lesson-view.html?lesson=${encodeURIComponent(nextLesson.id)}">Học bài này →</a>
+          <a class="btn btn-secondary btn-sm" href="./simulation.html?topic=${encodeURIComponent(nextLesson.topicId)}">🔬 Mở Lab 3D</a>
+          <a class="btn btn-outline btn-sm" href="./practice.html">🃏 Ôn Flashcards</a>
+        </div>
+      `;
+    } else {
+      nextStepEl.innerHTML = `
+        <div style="font-weight:700; color:var(--success); margin-bottom:8px;">🏆 Bạn đã hoàn thành toàn bộ ${lessons.length} bài giảng!</div>
+        <p class="text-xs text-muted mb-3">Hãy thử làm bài kiểm tra chính thức hoặc ôn lại bộ thẻ Flashcards để giữ vững phong độ.</p>
+        <div class="flex gap-2 flex-wrap">
+          <a class="btn btn-primary btn-sm" href="./exam-taking.html">📝 Làm bài kiểm tra</a>
+          <a class="btn btn-secondary btn-sm" href="./practice.html">🃏 Ôn Flashcards</a>
+        </div>
+      `;
+    }
 
     // Bảng lịch sử điểm
     const asgMap = Object.fromEntries(assignments.map(a => [a.id, a]));

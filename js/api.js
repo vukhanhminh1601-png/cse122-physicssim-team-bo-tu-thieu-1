@@ -39,7 +39,13 @@ async function probeJsonServer() {
 function readLocalDb() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    if (raw.includes('\u20d7')) {
+      const cleaned = raw.replace(/\u20d7/g, '');
+      localStorage.setItem(STORAGE_KEY, cleaned);
+      return JSON.parse(cleaned);
+    }
+    return JSON.parse(raw);
   } catch {
     return null;
   }
