@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phòng thí nghiệm 3D (Bản thử Studio v2) — PhysicsSim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header id="app-navbar"></header>
+
+  <main>
+    <div class="studio-projector-wrap">
+      <div class="projector-topbar" id="projector-topbar" aria-live="polite">
+        <div class="flex gap-2" style="align-items:center; min-width:0;">
+          <span class="badge badge-blue">🖥️ Chế độ Giảng đường</span>
+          <strong id="projector-sim-title" style="font-size:1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Phòng thí nghiệm Mô phỏng 3D</strong>
+        </div>
+        <div class="flex gap-2" style="align-items:center;">
+          <span class="text-xs text-muted">Nhấn <strong>Esc</strong> để thoát</span>
+          <button type="button" class="btn btn-danger btn-sm" id="btn-projector-exit">✕ Thoát trình chiếu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LinguaFlow-style 3-Pane Zero-Scroll Studio -->
+    <div class="studio-shell">
+      <!-- Cột 1: Sidebar chọn 6 chương & 30 ví dụ (không cần cuộn trang) -->
+      <aside class="card studio-sidebar" aria-label="Danh mục 6 chương và 30 ví dụ 3D">
+        <div class="studio-sidebar-head">
+          <div class="flex-between gap-2">
+            <span class="studio-preview-pill">✨ Bản thử Studio v2</span>
+            <a class="text-xs text-muted" href="./simulation.html" title="Quay về bản cũ">Bản cũ ↗</a>
+          </div>
+          <input type="search" id="studio-search" class="form-control studio-search" placeholder="Tìm nhanh trong 30 ví dụ..." aria-label="Tìm nhanh ví dụ 3D" />
+        </div>
+
+        <div class="studio-chapter-list" id="studio-chapter-list"></div>
+
+        <div class="studio-sidebar-foot">
+          <a class="btn btn-secondary btn-sm" href="#poe-card">🎯 POE</a>
+          <a class="btn btn-secondary btn-sm" href="#datalog-section">📑 Bảng đo</a>
+          <a class="btn btn-secondary btn-sm" href="./sim-library.html">📚 Thư viện</a>
+        </div>
+      </aside>
+
+      <!-- Cột 2: Sân khấu WebGL 3D full-height -->
+      <section class="studio-stage">
+        <div class="sim-canvas-wrap">
+          <div id="sim-3d-canvas" style="width:100%; height:100%;"></div>
+          <div class="sim-hud-top">
+            <div class="flex gap-2" style="flex-direction:column; align-items:flex-start; max-width:66%; pointer-events:none;">
+              <div class="sim-hud-badge" id="sim-page-title" style="font-size:0.84rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;">Phòng thí nghiệm Mô phỏng 3D</div>
+              <div class="sim-hud-badge" id="sim-hud-status">Đang khởi tạo WebGL...</div>
+            </div>
+            <div class="sim-hud-badge">🖱️ Kéo xoay • Cuộn zoom</div>
+          </div>
+          <div class="sim-hud-bottom" id="sim-realworld-panel" aria-live="polite"></div>
+        </div>
+
+        <div class="sim-toolbar">
+          <div class="flex gap-2 flex-wrap" style="align-items:center;">
+            <button class="btn btn-primary btn-sm" id="btn-play-toggle">⏸ Tạm dừng</button>
+            <button class="btn btn-secondary btn-sm" id="btn-sim-step" title="Tạm dừng và tiến 1 bước 0.05 giây">⏭ +0.05s</button>
+            <select id="sim-speed-select" class="form-select speed-select" aria-label="Tốc độ mô phỏng">
+              <option value="0.25">0.25x</option>
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1x</option>
+              <option value="2">2x</option>
+            </select>
+            <button class="btn btn-secondary btn-sm" id="btn-sim-reset">↻ Chạy lại</button>
+            <button class="btn btn-secondary btn-sm" id="btn-cam-reset">🎥 Góc nhìn</button>
+            <button class="btn btn-secondary btn-sm" id="btn-pin-ghost" style="display:none;" title="Ghim quỹ đạo hiện tại để so sánh">📌 So sánh</button>
+            <button class="btn btn-ghost btn-sm" id="btn-clear-ghost" style="display:none;">Xóa ghim</button>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button class="btn btn-secondary btn-sm" id="btn-projector-toggle" title="Phóng lớn phục vụ giảng dạy (Esc để thoát)">🖥️ Giảng đường</button>
+            <button class="btn btn-secondary btn-sm" id="btn-snapshot-png" title="Tải ảnh 3D kèm thông số thí nghiệm">📸 PNG</button>
+            <button class="btn btn-outline btn-sm" id="btn-log-data">📋 Ghi đo</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cột 3: 3 bảng điều khiển & đo lường gói gọn cùng 1 khung hình -->
+      <aside class="studio-inspector">
+        <div class="card">
+          <h3>🎛️ Bảng thông số thí nghiệm</h3>
+          <div id="sim-controls-body" class="sim-controls-grid"></div>
+        </div>
+
+        <div class="card">
+          <h3>📊 Số liệu đo thời gian thực</h3>
+          <div class="telemetry-grid" id="sim-telemetry-grid"></div>
+          <div class="formula-box live-formula-box mt-4">
+            <div id="sim-formula-box"></div>
+            <div id="sim-formula-live" class="live-formula-sub"></div>
+          </div>
+        </div>
+
+        <div class="card sim-chart-panel" id="sim-chart-panel">
+          <div class="flex-between mb-2">
+            <h3 style="margin-bottom:0 !important;">📈 Đồ thị Vật lý đồng bộ</h3>
+            <span class="text-xs text-muted" id="sim-chart-hint">Thời gian thực</span>
+          </div>
+          <canvas id="sim-live-chart"></canvas>
+        </div>
+      </aside>
+    </div>
+
+    <div class="container" style="padding: 16px 24px 48px;">
+      <!-- Thử thách dự đoán POE (Predict – Observe – Explain) -->
+      <section class="card poe-card" id="poe-card"></section>
+
+      <!-- Bảng ghi nhật ký đo đạc thí nghiệm -->
+      <section class="card mt-5" id="datalog-section">
+      <div class="flex-between flex-wrap gap-2 mb-3">
+        <div>
+          <h3>📑 Bảng ghi nhận kết quả thực nghiệm (Data Logger)</h3>
+          <p class="text-xs text-muted">Lưu tự động trong trình duyệt — xuất CSV hoặc vẽ đồ thị so sánh giữa các lần đo.</p>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <button class="btn btn-secondary btn-sm" id="btn-plot-log">📈 Vẽ đồ thị từ bảng đo</button>
+          <button class="btn btn-outline btn-sm" id="btn-export-log-csv">📥 Xuất CSV</button>
+          <button class="btn btn-ghost btn-sm" id="btn-clear-log">Xóa bảng đo</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Lần đo</th>
+              <th>Thí nghiệm</th>
+              <th>Thông số đầu vào</th>
+              <th>Kết quả đo</th>
+            </tr>
+          </thead>
+          <tbody id="data-log-tbody">
+            <tr><td colspan="4" class="text-muted" style="text-align:center;">Nhấn "Ghi nhận phép đo" để lưu thông số hiện tại vào bảng so sánh.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="datalog-chart-wrap" id="datalog-chart-wrap" style="display:none;">
+        <div class="flex-between mb-2">
+          <strong class="text-xs" id="datalog-chart-title">Biểu đồ từ dữ liệu đo đạc</strong>
+          <button class="btn btn-ghost btn-sm" id="btn-close-log-chart">✕ Đóng biểu đồ</button>
+        </div>
+        <canvas id="datalog-chart-canvas"></canvas>
+      </div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script type="module">
+    import { initApp, escapeHtml, showToast } from '../js/main.js';
+    import { api } from '../js/api.js';
+    import { createProjectileSim } from '../js/modules/sim-projectile-3d.js';
+    import { createFbdSim } from '../js/modules/sim-fbd-3d.js';
+    import { createThermoSim } from '../js/modules/sim-thermo-3d.js';
+    import { createCircuitSim } from '../js/modules/sim-circuit-3d.js';
+    import { createMagnetismSim } from '../js/modules/sim-magnetism-3d.js';
+    import { createOpticsSim } from '../js/modules/sim-optics-3d.js';
+    import { createWavesSim } from '../js/modules/sim-waves-3d.js';
+    import { createSimChartWidget } from '../js/modules/sim-charts.js';
+    import { getPoeChallenge } from '../js/modules/poe-challenges.js';
+    import { getRealWorldApp } from '../js/modules/realworld-apps.js';
+
+    await initApp();
+
+    const canvasHost = document.getElementById('sim-3d-canvas');
+    const controlsBody = document.getElementById('sim-controls-body');
+    const telemetryGrid = document.getElementById('sim-telemetry-grid');
+    const formulaBox = document.getElementById('sim-formula-box');
+    const formulaLiveEl = document.getElementById('sim-formula-live');
+    const poeCardEl = document.getElementById('poe-card');
+    const realworldPanelEl = document.getElementById('sim-realworld-panel');
+    const chartWidget = createSimChartWidget(document.getElementById('sim-live-chart'));
+    const hudStatus = document.getElementById('sim-hud-status');
+    const titleEl = document.getElementById('sim-page-title');
+    const descEl = document.getElementById('sim-page-desc');
+    const playBtn = document.getElementById('btn-play-toggle');
+    const speedSelect = document.getElementById('sim-speed-select');
+    const pinGhostBtn = document.getElementById('btn-pin-ghost');
+    const clearGhostBtn = document.getElementById('btn-clear-ghost');
+    const projectorBtn = document.getElementById('btn-projector-toggle');
+    const projectorTitleEl = document.getElementById('projector-sim-title');
+    const projectorExitBtn = document.getElementById('btn-projector-exit');
+    const studioChapterListEl = document.getElementById('studio-chapter-list');
+    const studioSearchEl = document.getElementById('studio-search');
+    const presetSelect = null;
+    const chapterTabsEl = null;
+    const examplesBarEl = null;
+    const logTbody = document.getElementById('data-log-tbody');
+    const datalogChartWrap = document.getElementById('datalog-chart-wrap');
+    const datalogChartCanvas = document.getElementById('datalog-chart-canvas');
+
+    const DATALOG_KEY = 'physicssim_datalog_v1';
+    const POE_KEY = 'physicssim_poe_solved_v1';
+    const KATEX_FORMULAS = {
+      projectile: 'x = v_0\\cos\\theta\\,t,\\quad y = h_0 + v_0\\sin\\theta\\,t - \\tfrac{1}{2}gt^2',
+      fbd: 'P_x = mg\\sin\\alpha,\\quad N = mg\\cos\\alpha,\\quad a = g(\\sin\\alpha - \\mu_k\\cos\\alpha)',
+      thermo: 'pV = nRT,\\quad U = \\tfrac{i}{2}nRT,\\quad T V^{\\gamma-1} = \\text{const}',
+      circuit: 'I = \\dfrac{E}{R_{\\text{ng}} + r},\\quad P_{\\text{đèn}} = I_{\\text{đèn}}^2 R_{\\text{đèn}}',
+      magnetism: 'B = \\mu_0\\dfrac{N}{L}I,\\quad \\vec{F}_L = q(\\vec{v}\\times\\vec{B}),\\quad R = \\dfrac{mv_\\perp}{|q|B}',
+      optics: 'n_1\\sin i_1 = n_2\\sin r_1,\\quad r_1+r_2 = A,\\quad D = i_1+i_2-A',
+      waves: 'v = \\lambda f,\\quad L = n\\dfrac{\\lambda}{2},\\quad d_2 - d_1 = k\\lambda'
+    };
+
+    function renderLatexSafe(el, tex, fallbackText) {
+      if (!el) return;
+      if (window.katex && typeof window.katex.render === 'function' && tex) {
+        try {
+          window.katex.render(tex, el, { throwOnError: false, displayMode: false });
+          return;
+        } catch { /* fall through */ }
+      }
+      el.textContent = fallbackText || tex;
+    }
+
+    // Nạp KaTeX bất đồng bộ (không chặn DOMContentLoaded / hoạt động tốt cả khi offline)
+    (function loadKatexAsync() {
+      if (window.katex) return;
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css';
+      css.crossOrigin = 'anonymous';
+      document.head.appendChild(css);
+
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js';
+      sc.async = true;
+      sc.crossOrigin = 'anonymous';
+      sc.onload = () => {
+        const curType = typeof activeType === 'string' ? activeType : 'projectile';
+        const meta = SIM_META[curType] || SIM_META.projectile;
+        renderLatexSafe(formulaBox, KATEX_FORMULAS[curType], meta.formula);
+      };
+      document.head.appendChild(sc);
+    })();
+
+    function updateLiveSubstitution(type, p, data) {
+      if (!formulaLiveEl || !p || !data) return;
+      if (type === 'projectile') {
+        formulaLiveEl.textContent = `Thế số: R = ${data.range} m | H_max = ${data.maxHeight} m (v₀=${p.v0}, θ=${p.angle}°, g=${p.g})`;
+      } else if (type === 'fbd') {
+        formulaLiveEl.textContent = `Thế số: Px = ${data.Px} N vs μs·N = ${data.FmsMax} N → a = ${data.a} m/s²`;
+      } else if (type === 'thermo') {
+        formulaLiveEl.textContent = `Thế số: p = ${p.moles}×8.314×${data.T}/${data.V} = ${data.P} kPa | U = ${data.U} kJ (i=${data.dof})`;
+      } else if (type === 'circuit') {
+        formulaLiveEl.textContent = `Thế số: I = ${p.voltage}/${data.Rtotal} = ${data.I} A | U_ng = ${data.Uout} V | P_đèn = ${data.Pbulb} W`;
+      } else if (type === 'magnetism') {
+        formulaLiveEl.textContent = `Trạng thái: B = ${data.B} | ${data.forceOrFlux} | ${data.radius}`;
+      } else if (type === 'optics') {
+        formulaLiveEl.textContent = `Thế số: sin(r₁) = sin(${p.incidence}°)/${p.ior} → r₁ = ${data.r1}° | D_min = ${data.minDeviation}°`;
+      } else if (type === 'waves') {
+        formulaLiveEl.textContent = `Thế số: v = ${data.lambda} × ${p.frequency} = ${data.v} m/s${data.probeInfo ? ` | Δd = ${data.probeInfo.deltaD} m` : ''}`;
+      }
+    }
+
+    let realworldCollapsed = false;
+
+    function renderRealWorldPanel(type) {
+      if (!realworldPanelEl) return;
+      const app = getRealWorldApp(activeSimId, type);
+      realworldPanelEl.innerHTML = `
+        <div class="sim-realworld-hud ${realworldCollapsed ? 'is-collapsed' : ''}">
+          <div class="sim-realworld-hud-top">
+            <div class="sim-realworld-hud-heading">
+              <span class="sim-realworld-hud-pill">🌍 Ứng dụng thực tế</span>
+              <strong class="sim-realworld-hud-title">${escapeHtml(app.title)}</strong>
+            </div>
+            <div class="sim-realworld-hud-right">
+              ${realworldCollapsed ? '' : (app.tags || []).map(tag => `<span class="sim-realworld-hud-tag">${escapeHtml(tag)}</span>`).join('')}
+              <button type="button" class="sim-realworld-toggle" id="btn-toggle-realworld">${realworldCollapsed ? 'Xem ▴' : 'Thu gọn ▾'}</button>
+            </div>
+          </div>
+          ${realworldCollapsed ? '' : `<p class="sim-realworld-hud-detail">${escapeHtml(app.detail)}</p>`}
+        </div>
+      `;
+      realworldPanelEl.querySelector('#btn-toggle-realworld')?.addEventListener('click', () => {
+        realworldCollapsed = !realworldCollapsed;
+        renderRealWorldPanel(activeType);
+      });
+    }
+
+    let poeSolvedMap = {};
+    try { poeSolvedMap = JSON.parse(localStorage.getItem(POE_KEY) || '{}'); } catch { poeSolvedMap = {}; }
+
+    function renderPoeCard() {
+      if (!poeCardEl) return;
+      const ch = getPoeChallenge(activeTopicId, activeSimId);
+      const savedPick = poeSolvedMap[ch.id];
+      const answered = savedPick !== undefined;
+      poeCardEl.innerHTML = `
+        <div class="flex-between mb-2">
+          <span class="badge badge-purple">🎯 Dự đoán POE</span>
+          <span class="text-xs text-muted">${answered ? 'Đã trả lời' : 'Chọn trước khi quan sát'}</span>
+        </div>
+        <p class="text-sm mb-3" style="font-weight:600; line-height:1.4;">${escapeHtml(ch.question)}</p>
+        <div class="poe-options-grid">
+          ${ch.options.map((opt, idx) => {
+            let cls = '';
+            if (answered) {
+              if (idx === ch.correctIndex) cls = 'correct';
+              else if (idx === savedPick) cls = 'wrong';
+            }
+            return `<button type="button" class="poe-option ${cls}" data-poe-opt="${idx}" ${answered ? 'disabled' : ''}>
+              <span class="badge badge-gray">${String.fromCharCode(65 + idx)}</span>
+              <span>${escapeHtml(opt)}</span>
+            </button>`;
+          }).join('')}
+        </div>
+        ${answered ? `
+          <div class="formula-box text-xs mt-3">
+            <strong>${savedPick === ch.correctIndex ? '✅ Dự đoán chuẩn!' : '📘 Giải thích lại:'}</strong> ${escapeHtml(ch.explanation)}
+          </div>
+          <div class="flex gap-2 mt-2 flex-wrap">
+            ${ch.verifyParams ? `<button type="button" class="btn btn-primary btn-sm" id="poe-verify-btn">🔬 Kiểm chứng ngay trên 3D</button>` : ''}
+            <button type="button" class="btn btn-ghost btn-sm" id="poe-retry-btn">Làm lại</button>
+          </div>
+        ` : ''}
+      `;
+      poeCardEl.querySelectorAll('[data-poe-opt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          poeSolvedMap[ch.id] = Number(btn.dataset.poeOpt);
+          localStorage.setItem(POE_KEY, JSON.stringify(poeSolvedMap));
+          renderPoeCard();
+        });
+      });
+      poeCardEl.querySelector('#poe-verify-btn')?.addEventListener('click', () => {
+        if (ch.verifyParams && activeSim) {
+          activeSim.setParams(ch.verifyParams);
+          buildControls(activeType, activeSim.getParams());
+          showToast('Đã áp dụng thông số để kiểm chứng trực tiếp trên mô hình 3D!', 'success');
+        }
+      });
+      poeCardEl.querySelector('#poe-retry-btn')?.addEventListener('click', () => {
+        delete poeSolvedMap[ch.id];
+        localStorage.setItem(POE_KEY, JSON.stringify(poeSolvedMap));
+        renderPoeCard();
+      });
+    }
+
+    const [topics, savedSims] = await Promise.all([
+      api.getAll('topics', { status: 'active' }),
+      api.getAll('simulations', { status: 'published' })
+    ]);
+
+    topics.sort((a, b) => (a.order || 0) - (b.order || 0));
+
+    // Live sidebar accordion search (3-pane studio)
+    let searchKeyword = '';
+    studioSearchEl?.addEventListener('input', () => {
+      searchKeyword = studioSearchEl.value.trim().toLowerCase();
+      renderChapterTabs();
+    });
+
+    const SIM_META = {
+      projectile: {
+        topicId: 't-mechanics',
+        title: 'Cơ học 3D — Chuyển động Ném xiên',
+        desc: 'Điều chỉnh vận tốc ban đầu, góc ném, độ cao, môi trường trọng lực (mũi tên đỏ luôn hướng xuống) và lực cản không khí.',
+        formula: 'x(t) = v₀·cos(θ)·t  |  y(t) = h₀ + v₀·sin(θ)·t − ½·g·t²  |  g = (0, −g)'
+      },
+      fbd: {
+        topicId: 't-mechanics',
+        title: 'Cơ học 3D — Biểu đồ lực tự do (FBD) mặt phẳng nghiêng',
+        desc: 'Quan sát 5 vector lực P (Đỏ), Px (Cam), Py (Vàng), N (Xanh lá), Fms (Tím) và điều kiện trượt tan(α) > μ.',
+        formula: 'P_x = m·g·sin(α)  |  N = m·g·cos(α)  |  a = g·(sin α − μ·cos α)'
+      },
+      thermo: {
+        topicId: 't-thermo',
+        title: 'Nhiệt học 3D — Khí lý tưởng & Chu trình Carnot',
+        desc: 'Quan sát chuyển động nhiệt của 42 phân tử khí, piston di động và cột áp suất qua các quá trình Đẳng tích, Đẳng áp, Đẳng nhiệt, Đoạn nhiệt & Carnot.',
+        formula: 'p·V = n·R·T  |  v_rms = √(3RT/M)  |  H_Carnot = 1 − T₂/T₁'
+      },
+      circuit: {
+        topicId: 't-electric',
+        title: 'Điện học 3D — Mạch điện, Electron & Độ sáng bóng đèn',
+        desc: 'Đóng/ngắt công tắc K, thay đổi U, R để quan sát tốc độ trôi của hạt electron và độ sáng dây tóc đèn.',
+        formula: 'I = U / (R + R_đèn)  |  P_đèn = I² · R_đèn  |  U_đèn = I · R_đèn'
+      },
+      magnetism: {
+        topicId: 't-magnetism',
+        title: 'Từ học 3D — Nam châm, Solenoid & Lực Lorentz',
+        desc: 'Khám phá đường sức từ 3D, 12 kim la bàn định hướng, quy tắc nắm tay phải ống dây và quỹ đạo tròn/xoắn ốc của hạt mang điện.',
+        formula: 'B_solenoid = μ₀·(N/L)·I  |  F_L = q·(v × B)  |  R = m·v_⊥ / (|q|·B)'
+      },
+      optics: {
+        topicId: 't-optics',
+        title: 'Quang học 3D — Lăng kính, Khúc xạ & Tán sắc Laser',
+        desc: 'Kiểm chứng định luật Snell, phản xạ toàn phần và tán sắc ánh sáng trắng 7 màu qua lăng kính thủy tinh.',
+        formula: 'n₁·sin(i₁) = n₂·sin(r₁)  |  r₁ + r₂ = A  |  D = i₁ + i₂ − A'
+      },
+      waves: {
+        topicId: 't-waves',
+        title: 'Sóng 3D — Sóng ngang, Sóng dọc, Sóng dừng & Giao thoa',
+        desc: 'Quan sát sóng ngang trên dây, sóng dọc âm học (miền nén/dãn), sóng dừng nút–bụng và giao thoa sóng mặt nước 3D.',
+        formula: 'v = λ · f  |  Sóng dừng: L = n·(λ/2)  |  Giao thoa: d₂ − d₁ = k·λ'
+      }
+    };
+
+    const TOPIC_DEFAULT_ENGINE = {
+      't-mechanics': 'projectile',
+      't-thermo': 'thermo',
+      't-electric': 'circuit',
+      't-magnetism': 'magnetism',
+      't-optics': 'optics',
+      't-waves': 'waves'
+    };
+
+    let activeTopicId = 't-mechanics';
+    let activeSimId = null;
+    let activeType = 'projectile';
+    let activeSim = null;
+    let measureLogs = [];
+    try { measureLogs = JSON.parse(localStorage.getItem(DATALOG_KEY) || '[]'); } catch { measureLogs = []; }
+    let chartRafLast = 0;
+
+    function renderChapterTabs() {
+      if (!studioChapterListEl) return;
+      const q = searchKeyword;
+      studioChapterListEl.innerHTML = topics.map(t => {
+        const allInTopic = savedSims.filter(s => s.topicId === t.id);
+        const filtered = q
+          ? allInTopic.filter(s => (s.title || '').toLowerCase().includes(q) || (s.description || '').toLowerCase().includes(q) || (t.name || '').toLowerCase().includes(q))
+          : allInTopic;
+        if (q && !filtered.length) return '';
+        const isOpen = Boolean(q) || t.id === activeTopicId;
+        return `
+          <div class="studio-chapter-group">
+            <button type="button" class="studio-chapter-btn ${isOpen ? 'active' : ''}" data-chapter-tab="${t.id}">
+              <span>${t.icon} ${escapeHtml(t.name)}</span>
+              <span class="badge badge-gray" style="font-size:0.66rem; padding:2px 6px;">${filtered.length}</span>
+            </button>
+            ${isOpen ? `
+              <div class="studio-example-list">
+                ${filtered.map((s, idx) => {
+                  const isActive = s.id === activeSimId;
+                  const cleanTitle = s.title.replace(/^VD\s*\d+\s*:\s*/i, '');
+                  return `
+                    <button type="button" class="studio-example-item ${isActive ? 'active' : ''}" data-example-id="${s.id}" title="${escapeHtml(s.description)}">
+                      <span class="mono text-xs" style="opacity:0.75;">${idx + 1}.</span> ${escapeHtml(cleanTitle)}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('') || `<div class="text-xs text-muted" style="padding:12px 6px; text-align:center;">Không tìm thấy ví dụ phù hợp.</div>`;
+
+      studioChapterListEl.querySelectorAll('[data-chapter-tab]').forEach(btn => {
+        btn.addEventListener('click', () => selectChapter(btn.dataset.chapterTab));
+      });
+      studioChapterListEl.querySelectorAll('[data-example-id]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const simObj = savedSims.find(s => s.id === btn.dataset.exampleId);
+          if (!simObj) return;
+          await activateExample(simObj, true);
+        });
+      });
+    }
+
+    function renderChapterExamples() {
+      // Đã hiển thị hợp nhất trong Accordion sidebar bên trái
+    }
+
+    function renderTelemetry(type, data) {
+      if (type === 'projectile') {
+        hudStatus.textContent = `t = ${data.t}s • g = ${data.g} m/s² (↓) • Tầm xa R = ${data.range}m`;
+        telemetryGrid.innerHTML = `
+          <div class="telemetry-item"><div class="telemetry-label">Tầm bay xa (R)</div><div class="telemetry-value">${data.range} m</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Độ cao cực đại (H_max)</div><div class="telemetry-value">${data.maxHeight} m</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Thời gian bay (T)</div><div class="telemetry-value">${data.flightTime} s</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Vận tốc tức thời v(t)</div><div class="telemetry-value">${data.v} m/s</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Tọa độ (X, Y)</div><div class="telemetry-value">${data.x}, ${data.y} m</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Trọng trường g (↓ Đỏ)</div><div class="telemetry-value">${data.g} m/s²</div></div>
+        `;
+      } else if (type === 'fbd') {
+        hudStatus.textContent = data.status;
+        telemetryGrid.innerHTML = `
+          <div class="telemetry-item"><div class="telemetry-label">Trọng lực P (Đỏ)</div><div class="telemetry-value">${data.P} N</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Phản lực N (Xanh lá)</div><div class="telemetry-value">${data.N} N</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Thành phần kéo Px (Cam)</div><div class="telemetry-value">${data.Px} N</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Nghỉ max μs·N</div><div class="telemetry-value">${data.FmsMax} N</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Ma sát thực Fms (Tím)</div><div class="telemetry-value">${data.Fms} N</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Gia tốc trượt a</div><div class="telemetry-value">${data.a} m/s²</div></div>
+        `;
+      } else if (type === 'thermo') {
+        hudStatus.textContent = data.status;
+        telemetryGrid.innerHTML = `
+          <div class="telemetry-item"><div class="telemetry-label">Áp suất khí (p)</div><div class="telemetry-value">${data.P} kPa</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Nhiệt độ tuyệt đối (T)</div><div class="telemetry-value">${data.T} K</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Thể tích xi-lanh (V)</div><div class="telemetry-value">${data.V} L</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Vận tốc phân tử v_rms</div><div class="telemetry-value">${data.vRms} m/s</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Nội năng U (i=${data.dof})</div><div class="telemetry-value">${data.U} kJ</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Hiệu suất Carnot</div><div class="telemetry-value">${data.efficiency}</div></div>
+        `;
+      } else if (type === 'circuit') {
+        hudStatus.textContent = `${data.status} • I = ${data.I} A`;
+        telemetryGrid.innerHTML = `
+          <div class="telemetry-item"><div class="telemetry-label">Dòng tổng I / I_đèn</div><div class="telemetry-value">${data.I} / ${data.Ibulb} A</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Tổng trở R_tđ</div><div class="telemetry-value">${data.Rtotal} Ω</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Công suất đèn P</div><div class="telemetry-value">${data.Pbulb} W</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Áp ngoài U_ng (U_r)</div><div class="telemetry-value">${data.Uout} (${data.Uinternal}) V</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Áp trên đèn U_đèn</div><div class="telemetry-value">${data.Ubulb} V</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Độ sáng bóng đèn</div><div class="telemetry-value">${data.brightness}%</div></div>
+        `;
+      } else if (type === 'magnetism') {
+        hudStatus.textContent = data.status;
+        telemetryGrid.innerHTML = `
+          <div class="telemetry-item"><div class="telemetry-label">Cảm ứng từ B</div><div class="telemetry-value">${data.B}</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Từ thông / Lực / Sức từ</div><div class="telemetry-value">${data.forceOrFlux}</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Bán kính / Cấu hình</div><div class="telemetry-value">${data.radius}</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Chiều tương tác</div><div class="telemetry-value" style="font-size:0.86rem;">${data.direction}</div></div>
+        `;
+      } else if (type === 'optics') {
+        hudStatus.textContent = data.status;
+        telemetryGrid.innerHTML = `
+          <div class="telemetry-item"><div class="telemetry-label">Góc tới i₁</div><div class="telemetry-value">${data.i1}°</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Góc khúc xạ r₁</div><div class="telemetry-value">${data.r1}°</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Góc tới mặt 2 (r₂)</div><div class="telemetry-value">${data.r2}°</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Góc ló i₂</div><div class="telemetry-value">${data.i2}</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Góc lệch D</div><div class="telemetry-value">${data.deviation}</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Góc giới hạn i_gh</div><div class="telemetry-value">${data.criticalAngle}°</div></div>
+        `;
+      } else if (type === 'waves') {
+        hudStatus.textContent = data.status;
+        telemetryGrid.innerHTML = `
+          <div class="telemetry-item"><div class="telemetry-label">Tốc độ truyền sóng v</div><div class="telemetry-value">${data.v} m/s</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Bước sóng λ</div><div class="telemetry-value">${data.lambda} m</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Chu kỳ T</div><div class="telemetry-value">${data.T} s</div></div>
+          <div class="telemetry-item"><div class="telemetry-label">Tần số góc ω</div><div class="telemetry-value">${data.omega} rad/s</div></div>
+          <div class="telemetry-item" style="grid-column:1/-1;"><div class="telemetry-label">Đặc trưng chế độ</div><div class="telemetry-value" style="font-size:0.9rem;">${data.detail}</div></div>
+        `;
+      }
+
+      if (activeSim) {
+        const curParams = activeSim.getParams();
+        updateLiveSubstitution(type, curParams, data);
+        const now = performance.now();
+        if (now - chartRafLast > 65) {
+          chartRafLast = now;
+          const extra = type === 'projectile' && activeSim.getSamples ? { samples: activeSim.getSamples() } : {};
+          chartWidget.update(type, curParams, data, extra);
+        }
+      }
+    }
+
+    function bindRange(id, key, unit = '') {
+      const el = document.getElementById(`ctrl-${id}`);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        const v = Number(el.value);
+        const valEl = document.getElementById(`val-${id}`);
+        if (valEl) valEl.textContent = `${v}${unit}`;
+        activeSim?.setParams({ [key]: v });
+      });
+    }
+
+    function buildControls(type, initP) {
+      if (type === 'projectile') {
+        controlsBody.innerHTML = `
+          <div class="control-group">
+            <div class="control-label-row"><label>Vận tốc ban đầu (v₀)</label><span class="control-val" id="val-v0">${initP.v0} m/s</span></div>
+            <input type="range" id="ctrl-v0" min="5" max="40" step="0.5" value="${initP.v0}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Góc ném (θ)</label><span class="control-val" id="val-angle">${initP.angle}°</span></div>
+            <input type="range" id="ctrl-angle" min="5" max="85" step="1" value="${initP.angle}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Độ cao bệ phóng (h₀)</label><span class="control-val" id="val-h0">${initP.h0} m</span></div>
+            <input type="range" id="ctrl-h0" min="0" max="15" step="0.5" value="${initP.h0}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Hệ số cản không khí (k)</label><span class="control-val" id="val-drag">${initP.drag}</span></div>
+            <input type="range" id="ctrl-drag" min="0" max="0.06" step="0.005" value="${initP.drag}" />
+          </div>
+          <div class="control-group ctrl-full">
+            <div class="control-label-row"><label>Môi trường trọng lực (g)</label><span class="control-val" id="val-g">${initP.g} m/s²</span></div>
+            <select class="form-select" id="ctrl-g">
+              <option value="9.81" ${initP.g === 9.81 ? 'selected' : ''}>🌍 Trái Đất (9.81 m/s²)</option>
+              <option value="1.62" ${initP.g === 1.62 ? 'selected' : ''}>🌕 Mặt Trăng (1.62 m/s²)</option>
+              <option value="3.71" ${initP.g === 3.71 ? 'selected' : ''}>🔴 Sao Hỏa (3.71 m/s²)</option>
+              <option value="24.79" ${initP.g === 24.79 ? 'selected' : ''}>🟠 Sao Mộc (24.79 m/s²)</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="badge badge-red">↓ Đỏ: Trọng lực g (luôn hướng xuống)</span>
+            <span class="badge badge-yellow">● Vàng: Vận tốc tổng v</span>
+            <span class="badge badge-blue">● Xanh lam: v_x</span>
+            <span class="badge badge-green">● Xanh lá: v_y</span>
+          </div>
+        `;
+        bindRange('v0', 'v0', ' m/s');
+        bindRange('angle', 'angle', '°');
+        bindRange('h0', 'h0', ' m');
+        bindRange('g', 'g', ' m/s²');
+        bindRange('drag', 'drag', '');
+      } else if (type === 'fbd') {
+        controlsBody.innerHTML = `
+          <div class="control-group">
+            <div class="control-label-row"><label>Góc nghiêng mặt phẳng (α)</label><span class="control-val" id="val-angle">${initP.angle}°</span></div>
+            <input type="range" id="ctrl-angle" min="5" max="60" step="1" value="${initP.angle}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Khối lượng vật (m)</label><span class="control-val" id="val-mass">${initP.mass} kg</span></div>
+            <input type="range" id="ctrl-mass" min="1" max="20" step="0.5" value="${initP.mass}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Hệ số ma sát nghỉ (μ_s)</label><span class="control-val" id="val-muStatic">${initP.muStatic}</span></div>
+            <input type="range" id="ctrl-muStatic" min="0" max="0.9" step="0.02" value="${initP.muStatic}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Hệ số ma sát trượt (μ_k ≤ μ_s)</label><span class="control-val" id="val-muKinetic">${initP.muKinetic}</span></div>
+            <input type="range" id="ctrl-muKinetic" min="0" max="0.9" step="0.02" value="${initP.muKinetic}" />
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="ctrl-comp" ${initP.showComponents ? 'checked' : ''} />
+            <span>Hiển thị thành phần phân tích Px (Cam) & Py (Vàng)</span>
+          </label>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="badge badge-red">● P: Trọng lực</span>
+            <span class="badge badge-green">● N: Phản lực</span>
+            <span class="badge badge-purple">● Fms: Ma sát</span>
+            <span class="badge badge-orange">● Px: Kéo xuống</span>
+            <span class="badge badge-yellow">● Py: Nén mặt</span>
+          </div>
+        `;
+        bindRange('angle', 'angle', '°');
+        bindRange('mass', 'mass', ' kg');
+        bindRange('muStatic', 'muStatic', '');
+        bindRange('muKinetic', 'muKinetic', '');
+        document.getElementById('ctrl-comp').addEventListener('change', (e) => {
+          activeSim?.setParams({ showComponents: e.target.checked });
+        });
+      } else if (type === 'thermo') {
+        controlsBody.innerHTML = `
+          <div class="control-group">
+            <div class="control-label-row"><label>Quá trình nhiệt động</label></div>
+            <select class="form-select" id="ctrl-process">
+              <option value="isochoric" ${initP.process === 'isochoric' ? 'selected' : ''}>Đẳng tích (V = const)</option>
+              <option value="isobaric" ${initP.process === 'isobaric' ? 'selected' : ''}>Đẳng áp (p = const)</option>
+              <option value="isothermal" ${initP.process === 'isothermal' ? 'selected' : ''}>Đẳng nhiệt (T = const)</option>
+              <option value="adiabatic" ${initP.process === 'adiabatic' ? 'selected' : ''}>Đoạn nhiệt (Q = 0)</option>
+              <option value="carnot" ${initP.process === 'carnot' ? 'selected' : ''}>Chu trình Carnot (4 kỳ)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Loại khí lý tưởng</label></div>
+            <select class="form-select" id="ctrl-gasType">
+              <option value="diatomic" ${initP.gasType !== 'monatomic' ? 'selected' : ''}>N₂ — Lưỡng nguyên tử (i=5, γ=1.40)</option>
+              <option value="monatomic" ${initP.gasType === 'monatomic' ? 'selected' : ''}>He — Đơn nguyên tử (i=3, γ=1.67)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Nhiệt độ nguồn nóng / T (K)</label><span class="control-val" id="val-temperature">${initP.temperature} K</span></div>
+            <input type="range" id="ctrl-temperature" min="120" max="700" step="10" value="${initP.temperature}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Thể tích xi-lanh (V)</label><span class="control-val" id="val-volume">${initP.volume} L</span></div>
+            <input type="range" id="ctrl-volume" min="4" max="20" step="0.5" value="${initP.volume}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Số mol khí (n)</label><span class="control-val" id="val-moles">${initP.moles} mol</span></div>
+            <input type="range" id="ctrl-moles" min="0.5" max="3.0" step="0.1" value="${initP.moles}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Nhiệt độ nguồn lạnh T₂ (Carnot)</label><span class="control-val" id="val-coldTemp">${initP.coldTemp} K</span></div>
+            <input type="range" id="ctrl-coldTemp" min="100" max="450" step="10" value="${initP.coldTemp}" />
+          </div>
+        `;
+        document.getElementById('ctrl-process').addEventListener('change', (e) => {
+          activeSim?.setParams({ process: e.target.value });
+        });
+        document.getElementById('ctrl-gasType').addEventListener('change', (e) => {
+          activeSim?.setParams({ gasType: e.target.value });
+        });
+        bindRange('temperature', 'temperature', ' K');
+        bindRange('volume', 'volume', ' L');
+        bindRange('moles', 'moles', ' mol');
+        bindRange('coldTemp', 'coldTemp', ' K');
+      } else if (type === 'circuit') {
+        controlsBody.innerHTML = `
+          <div class="control-group ctrl-full">
+            <div class="control-label-row"><label>Sơ đồ mắc mạch</label></div>
+            <select class="form-select" id="ctrl-topology">
+              <option value="series" ${initP.topology !== 'parallel' ? 'selected' : ''}>🔗 Mắc nối tiếp (chia áp)</option>
+              <option value="parallel" ${initP.topology === 'parallel' ? 'selected' : ''}>🔀 Mắc song song (chia dòng)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Suất điện động nguồn (E)</label><span class="control-val" id="val-voltage">${initP.voltage} V</span></div>
+            <input type="range" id="ctrl-voltage" min="0" max="24" step="0.5" value="${initP.voltage}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Biến trở (R — đổi vạch màu 3D)</label><span class="control-val" id="val-resistance">${initP.resistance} Ω</span></div>
+            <input type="range" id="ctrl-resistance" min="1" max="40" step="1" value="${initP.resistance}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Điện trở bóng đèn (R_đèn)</label><span class="control-val" id="val-bulbResistance">${initP.bulbResistance} Ω</span></div>
+            <input type="range" id="ctrl-bulbResistance" min="2" max="20" step="1" value="${initP.bulbResistance}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Điện trở trong nguồn (r)</label><span class="control-val" id="val-internalR">${initP.internalR || 0} Ω</span></div>
+            <input type="range" id="ctrl-internalR" min="0" max="5" step="0.5" value="${initP.internalR || 0}" />
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="ctrl-switch" ${initP.switchClosed ? 'checked' : ''} />
+            <span>Đóng công tắc K (Cho dòng điện chạy qua mạch)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="ctrl-conv" ${initP.showConventional ? 'checked' : ''} />
+            <span>Hiển thị chiều dòng điện quy ước (+ sang −) thay cho Electron</span>
+          </label>
+        `;
+        document.getElementById('ctrl-topology').addEventListener('change', (e) => {
+          activeSim?.setParams({ topology: e.target.value });
+        });
+        bindRange('voltage', 'voltage', ' V');
+        bindRange('resistance', 'resistance', ' Ω');
+        bindRange('bulbResistance', 'bulbResistance', ' Ω');
+        bindRange('internalR', 'internalR', ' Ω');
+        document.getElementById('ctrl-switch').addEventListener('change', (e) => {
+          activeSim?.setParams({ switchClosed: e.target.checked });
+        });
+        document.getElementById('ctrl-conv').addEventListener('change', (e) => {
+          activeSim?.setParams({ showConventional: e.target.checked });
+        });
+      } else if (type === 'magnetism') {
+        controlsBody.innerHTML = `
+          <div class="control-group">
+            <div class="control-label-row"><label>Mô hình Từ học 3D</label></div>
+            <select class="form-select" id="ctrl-magMode">
+              <option value="bar" ${initP.mode === 'bar' ? 'selected' : ''}>🧲 Nam châm thẳng & 12 Kim la bàn</option>
+              <option value="solenoid" ${initP.mode === 'solenoid' ? 'selected' : ''}>🌀 Ống dây Solenoid (Nắm tay phải)</option>
+              <option value="lorentz" ${initP.mode === 'lorentz' ? 'selected' : ''}>⚛️ Hạt mang điện & Lực Lorentz</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Loại hạt mang điện (Lorentz)</label></div>
+            <select class="form-select" id="ctrl-chargeQ">
+              <option value="-1" ${initP.chargeQ < 0 ? 'selected' : ''}>🔵 Electron (q < 0)</option>
+              <option value="1" ${initP.chargeQ > 0 ? 'selected' : ''}>🟠 Proton (q > 0)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Cảm ứng từ B</label><span class="control-val" id="val-fieldB">${initP.fieldB} T</span></div>
+            <input type="range" id="ctrl-fieldB" min="0.4" max="2.5" step="0.1" value="${initP.fieldB}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Dòng điện Solenoid (I)</label><span class="control-val" id="val-currentI">${initP.currentI} A</span></div>
+            <input type="range" id="ctrl-currentI" min="-15" max="15" step="1" value="${initP.currentI}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Số vòng dây Solenoid (N)</label><span class="control-val" id="val-turnsN">${initP.turnsN} vòng</span></div>
+            <input type="range" id="ctrl-turnsN" min="6" max="20" step="1" value="${initP.turnsN}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Góc nâng xoắn ốc (Lorentz)</label><span class="control-val" id="val-pitchAngle">${initP.pitchAngle}°</span></div>
+            <input type="range" id="ctrl-pitchAngle" min="0" max="55" step="5" value="${initP.pitchAngle}" />
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="badge badge-teal">● Đường sức từ B</span>
+            <span class="badge badge-yellow">● Vận tốc v</span>
+            <span class="badge badge-green">● Lực Lorentz F_L</span>
+          </div>
+        `;
+        document.getElementById('ctrl-magMode').addEventListener('change', (e) => {
+          activeSim?.setParams({ mode: e.target.value });
+        });
+        document.getElementById('ctrl-chargeQ').addEventListener('change', (e) => {
+          activeSim?.setParams({ chargeQ: Number(e.target.value) });
+        });
+        bindRange('fieldB', 'fieldB', ' T');
+        bindRange('currentI', 'currentI', ' A');
+        bindRange('turnsN', 'turnsN', ' vòng');
+        bindRange('pitchAngle', 'pitchAngle', '°');
+      } else if (type === 'optics') {
+        controlsBody.innerHTML = `
+          <div class="control-group">
+            <div class="control-label-row"><label>Góc tới i₁</label><span class="control-val" id="val-incidence">${initP.incidence}°</span></div>
+            <input type="range" id="ctrl-incidence" min="10" max="78" step="1" value="${initP.incidence}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Chiết suất lăng kính (n)</label><span class="control-val" id="val-ior">${initP.ior}</span></div>
+            <input type="range" id="ctrl-ior" min="1.2" max="2.42" step="0.02" value="${initP.ior}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Góc chiết quang đỉnh (A)</label><span class="control-val" id="val-apexAngle">${initP.apexAngle}°</span></div>
+            <input type="range" id="ctrl-apexAngle" min="35" max="75" step="1" value="${initP.apexAngle}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Bước sóng tia Laser (λ)</label><span class="control-val" id="val-wavelength">${initP.wavelength} nm</span></div>
+            <input type="range" id="ctrl-wavelength" min="400" max="700" step="2" value="${initP.wavelength}" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn btn-secondary btn-sm" data-ior="1.33">Nước (1.33)</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-ior="1.52">Crown (1.52)</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-ior="1.66">Flint (1.66)</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-ior="2.42">Kim cương (2.42)</button>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="ctrl-white" ${initP.whiteLight ? 'checked' : ''} />
+            <span>🌈 Chế độ Tán sắc ánh sáng trắng (7 màu cầu vồng)</span>
+          </label>
+        `;
+        bindRange('incidence', 'incidence', '°');
+        bindRange('ior', 'ior', '');
+        bindRange('apexAngle', 'apexAngle', '°');
+        bindRange('wavelength', 'wavelength', ' nm');
+
+        controlsBody.querySelectorAll('[data-ior]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const val = Number(btn.dataset.ior);
+            document.getElementById('ctrl-ior').value = val;
+            document.getElementById('val-ior').textContent = val;
+            activeSim?.setParams({ ior: val });
+          });
+        });
+
+        document.getElementById('ctrl-white').addEventListener('change', (e) => {
+          activeSim?.setParams({ whiteLight: e.target.checked });
+        });
+      } else if (type === 'waves') {
+        controlsBody.innerHTML = `
+          <div class="control-group ctrl-full">
+            <div class="control-label-row"><label>Chế độ Sóng 3D</label></div>
+            <select class="form-select" id="ctrl-waveMode">
+              <option value="transverse" ${initP.mode === 'transverse' ? 'selected' : ''}>〰️ Sóng ngang trên dây 3D</option>
+              <option value="longitudinal" ${initP.mode === 'longitudinal' ? 'selected' : ''}>🔊 Sóng dọc (Sóng âm ống khí)</option>
+              <option value="standing" ${initP.mode === 'standing' ? 'selected' : ''}>🔴 Sóng dừng (Nút & Bụng sóng)</option>
+              <option value="interference" ${initP.mode === 'interference' ? 'selected' : ''}>🌊 Giao thoa sóng mặt nước 3D</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Biên độ sóng (A)</label><span class="control-val" id="val-amplitude">${initP.amplitude}</span></div>
+            <input type="range" id="ctrl-amplitude" min="0.3" max="2.2" step="0.1" value="${initP.amplitude}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Tần số (f)</label><span class="control-val" id="val-frequency">${initP.frequency} Hz</span></div>
+            <input type="range" id="ctrl-frequency" min="0.4" max="3.0" step="0.1" value="${initP.frequency}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Bước sóng (λ)</label><span class="control-val" id="val-wavelength">${initP.wavelength} m</span></div>
+            <input type="range" id="ctrl-wavelength" min="1.2" max="7.0" step="0.2" value="${initP.wavelength}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Số bụng sóng dừng (n)</label><span class="control-val" id="val-harmonic">${initP.harmonic} bụng</span></div>
+            <input type="range" id="ctrl-harmonic" min="1" max="5" step="1" value="${initP.harmonic}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Khoảng cách 2 nguồn S₁S₂ (Giao thoa)</label><span class="control-val" id="val-sourceDist">${initP.sourceDist} m</span></div>
+            <input type="range" id="ctrl-sourceDist" min="2.0" max="8.0" step="0.5" value="${initP.sourceDist}" />
+          </div>
+          <div class="control-group">
+            <div class="control-label-row"><label>Độ lệch pha 2 nguồn (Δφ)</label><span class="control-val" id="val-phaseDiff">${initP.phaseDiff}°</span></div>
+            <select class="form-select" id="ctrl-phaseDiff">
+              <option value="0" ${initP.phaseDiff === 0 ? 'selected' : ''}>0° (Hai nguồn cùng pha)</option>
+              <option value="90" ${initP.phaseDiff === 90 ? 'selected' : ''}>90° (Vuông pha)</option>
+              <option value="180" ${initP.phaseDiff === 180 ? 'selected' : ''}>180° (Hai nguồn ngược pha)</option>
+            </select>
+          </div>
+          <div class="text-xs text-muted" style="padding:8px 10px; border-radius:8px; background:var(--bg-surface-2);">
+            💡 Ở chế độ <strong>Giao thoa</strong>, hãy <strong>click trực tiếp lên mặt nước 3D</strong> để dời đầu dò M(x, z) đo d₁, d₂ và xác định vân Cực đại / Cực tiểu.
+          </div>
+        `;
+        document.getElementById('ctrl-waveMode').addEventListener('change', (e) => {
+          activeSim?.setParams({ mode: e.target.value });
+        });
+        bindRange('amplitude', 'amplitude', '');
+        bindRange('frequency', 'frequency', ' Hz');
+        bindRange('wavelength', 'wavelength', ' m');
+        bindRange('harmonic', 'harmonic', ' bụng');
+        bindRange('sourceDist', 'sourceDist', ' m');
+        bindRange('phaseDiff', 'phaseDiff', '°');
+      }
+    }
+
+    function mountSimulation(type, overrideParams = {}, exampleObj = null) {
+      if (activeSim) {
+        activeSim.dispose();
+        activeSim = null;
+      }
+      activeType = type;
+
+      const meta = SIM_META[type] || SIM_META.projectile;
+      titleEl.textContent = exampleObj ? exampleObj.title : meta.title;
+      if (projectorTitleEl) projectorTitleEl.textContent = titleEl.textContent;
+      if (descEl) descEl.textContent = exampleObj ? exampleObj.description : meta.desc;
+      renderLatexSafe(formulaBox, KATEX_FORMULAS[type], (exampleObj && exampleObj.formulaText) ? exampleObj.formulaText : meta.formula);
+      playBtn.textContent = '⏸ Tạm dừng';
+      pinGhostBtn.style.display = type === 'projectile' ? 'inline-flex' : 'none';
+      clearGhostBtn.style.display = 'none';
+
+      const onUpdate = (tel) => renderTelemetry(type, tel);
+      if (type === 'projectile') activeSim = createProjectileSim(canvasHost, overrideParams, onUpdate);
+      else if (type === 'fbd') activeSim = createFbdSim(canvasHost, overrideParams, onUpdate);
+      else if (type === 'thermo') activeSim = createThermoSim(canvasHost, overrideParams, onUpdate);
+      else if (type === 'circuit') activeSim = createCircuitSim(canvasHost, overrideParams, onUpdate);
+      else if (type === 'magnetism') activeSim = createMagnetismSim(canvasHost, overrideParams, onUpdate);
+      else if (type === 'optics') activeSim = createOpticsSim(canvasHost, overrideParams, onUpdate);
+      else if (type === 'waves') activeSim = createWavesSim(canvasHost, overrideParams, onUpdate);
+
+      activeSim?.setTimeScale?.(Number(speedSelect.value) || 1);
+      buildControls(type, activeSim.getParams());
+      chartRafLast = 0;
+      const curTel = activeSim.getTelemetry();
+      updateLiveSubstitution(type, activeSim.getParams(), curTel);
+      chartWidget.update(type, activeSim.getParams(), curTel, type === 'projectile' ? { samples: activeSim.getSamples() } : {});
+      renderRealWorldPanel(type);
+      renderPoeCard();
+    }
+
+    async function activateExample(simObj, trackRun = false) {
+      activeTopicId = simObj.topicId;
+      activeSimId = simObj.id;
+      renderChapterTabs();
+      renderChapterExamples();
+      mountSimulation(simObj.type, simObj.defaultParams || {}, simObj);
+      if (trackRun) {
+        await api.update('simulations', simObj.id, { runsCount: (simObj.runsCount || 0) + 1 });
+      }
+    }
+
+    async function selectChapter(topicId) {
+      activeTopicId = topicId;
+      const firstExample = savedSims.find(s => s.topicId === topicId);
+      if (firstExample) {
+        await activateExample(firstExample, false);
+      } else {
+        activeSimId = null;
+        renderChapterTabs();
+        renderChapterExamples();
+        mountSimulation(TOPIC_DEFAULT_ENGINE[topicId] || 'projectile');
+      }
+    }
+
+    presetSelect?.addEventListener('change', async () => {
+      const preset = savedSims.find(s => s.id === presetSelect.value);
+      if (!preset) return;
+      await activateExample(preset, true);
+      showToast(`Đã nạp ví dụ: ${preset.title}`, 'info');
+    });
+
+    playBtn.addEventListener('click', () => {
+      if (!activeSim) return;
+      const playing = activeSim.togglePlay();
+      playBtn.textContent = playing ? '⏸ Tạm dừng' : '▶ Tiếp tục';
+    });
+
+    document.getElementById('btn-sim-step').addEventListener('click', () => {
+      if (!activeSim) return;
+      activeSim.step?.(0.05);
+      playBtn.textContent = '▶ Tiếp tục';
+      chartRafLast = 0;
+      const t = activeSim.getTelemetry();
+      renderTelemetry(activeType, t);
+    });
+
+    speedSelect.addEventListener('change', () => {
+      activeSim?.setTimeScale?.(Number(speedSelect.value) || 1);
+    });
+
+    document.getElementById('btn-sim-reset').addEventListener('click', () => {
+      activeSim?.reset();
+      playBtn.textContent = '⏸ Tạm dừng';
+      buildControls(activeType, activeSim.getParams());
+    });
+
+    document.getElementById('btn-cam-reset').addEventListener('click', () => {
+      activeSim?.resetCamera();
+    });
+
+    pinGhostBtn.addEventListener('click', () => {
+      const info = activeSim?.pinGhost?.();
+      if (info) {
+        clearGhostBtn.style.display = 'inline-flex';
+        showToast(`Đã ghim quỹ đạo (θ=${info.angle}°, R=${info.range}m). Hãy đổi góc ném để so sánh!`, 'info');
+      }
+    });
+
+    clearGhostBtn.addEventListener('click', () => {
+      activeSim?.clearGhost?.();
+      clearGhostBtn.style.display = 'none';
+    });
+
+    function setProjectorMode(enable, { syncFullscreen = true } = {}) {
+      document.body.classList.toggle('projector-mode', enable);
+      projectorBtn.textContent = enable ? '↙ Thoát trình chiếu' : '🖥️ Giảng đường';
+      projectorBtn.classList.toggle('btn-primary', enable);
+      projectorBtn.classList.toggle('btn-secondary', !enable);
+      if (syncFullscreen) {
+        if (enable && !document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else if (!enable && document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+      if (enable) window.scrollTo({ top: 0, behavior: 'instant' });
+      requestAnimationFrame(() => {
+        window.dispatchEvent(new Event('resize'));
+        if (activeSim) {
+          const curTel = activeSim.getTelemetry();
+          chartWidget.update(activeType, activeSim.getParams(), curTel, activeType === 'projectile' ? { samples: activeSim.getSamples() } : {});
+        }
+      });
+    }
+
+    projectorBtn.addEventListener('click', () => {
+      setProjectorMode(!document.body.classList.contains('projector-mode'));
+    });
+    projectorExitBtn?.addEventListener('click', () => setProjectorMode(false));
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && document.body.classList.contains('projector-mode')) {
+        setProjectorMode(false, { syncFullscreen: false });
+      }
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('projector-mode')) {
+        setProjectorMode(false);
+      }
+    });
+
+    // Chụp ảnh thí nghiệm 3D (PNG kèm thanh tiêu đề & số liệu)
+    document.getElementById('btn-snapshot-png').addEventListener('click', () => {
+      const srcCanvas = activeSim?.getCanvas?.() || canvasHost.querySelector('canvas');
+      if (!srcCanvas) return;
+      const out = document.createElement('canvas');
+      const padH = 68;
+      out.width = srcCanvas.width;
+      out.height = srcCanvas.height + padH;
+      const octx = out.getContext('2d');
+      octx.drawImage(srcCanvas, 0, 0);
+      octx.fillStyle = '#0f172a';
+      octx.fillRect(0, srcCanvas.height, out.width, padH);
+      octx.fillStyle = '#f8fafc';
+      octx.font = 'bold 18px sans-serif';
+      octx.fillText(`PhysicsSim — ${titleEl.textContent}`, 18, srcCanvas.height + 28);
+      octx.fillStyle = '#38bdf8';
+      octx.font = '14px monospace';
+      octx.fillText(formulaLiveEl.textContent || hudStatus.textContent, 18, srcCanvas.height + 52);
+
+      const a = document.createElement('a');
+      a.href = out.toDataURL('image/png');
+      a.download = `physicssim-${activeType}-${Date.now()}.png`;
+      a.click();
+      showToast('Đã tải ảnh PNG thí nghiệm kèm số liệu!', 'success');
+    });
+
+    function saveLogs() {
+      localStorage.setItem(DATALOG_KEY, JSON.stringify(measureLogs));
+    }
+
+    document.getElementById('btn-log-data').addEventListener('click', () => {
+      if (!activeSim) return;
+      const p = activeSim.getParams();
+      const t = activeSim.getTelemetry();
+      const numericP = {};
+      Object.entries(p).forEach(([k, v]) => { if (typeof v === 'number') numericP[k] = v; });
+      const numericT = {};
+      Object.entries(t).forEach(([k, v]) => {
+        const n = parseFloat(v);
+        if (typeof v !== 'object' && v !== null && !Number.isNaN(n)) numericT[k] = n;
+      });
+      measureLogs.unshift({
+        idx: measureLogs.length + 1,
+        type: activeType,
+        name: titleEl.textContent,
+        inputs: Object.entries(p).map(([k, v]) => `${k}=${v}`).join(', '),
+        outputs: Object.entries(t).filter(([, v]) => typeof v !== 'object').slice(0, 4).map(([k, v]) => `${k}=${v}`).join(' | '),
+        numericP,
+        numericT
+      });
+      saveLogs();
+      renderLogTable();
+      showToast('Đã ghi nhận phép đo (lưu tự động)!', 'success');
+    });
+
+    document.getElementById('btn-export-log-csv').addEventListener('click', () => {
+      if (!measureLogs.length) { showToast('Bảng đo đang trống.', 'warning'); return; }
+      const rows = [['Lan do', 'Thi nghiem', 'Thong so dau vao', 'Ket qua do']];
+      measureLogs.forEach(r => rows.push([r.idx, r.name, r.inputs, r.outputs]));
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'physicssim-data-logger.csv';
+      a.click();
+      showToast('Đã xuất file CSV từ Data Logger!', 'success');
+    });
+
+    document.getElementById('btn-plot-log').addEventListener('click', () => {
+      const sameType = measureLogs.filter(r => r.type === activeType && r.numericP && r.numericT);
+      if (sameType.length < 2) {
+        showToast('Hãy ghi nhận ít nhất 2 phép đo của cùng thí nghiệm để vẽ đồ thị.', 'warning');
+        return;
+      }
+      // Tìm thông số đầu vào biến thiên mạnh nhất
+      const pKeys = Object.keys(sameType[0].numericP || {});
+      const varyingX = pKeys.find(k => new Set(sameType.map(r => r.numericP[k])).size > 1) || pKeys[0];
+      const yKeyMap = { projectile: 'range', fbd: 'a', thermo: 'P', circuit: 'I', optics: 'r1', waves: 'v', magnetism: 'radius' };
+      const yKey = yKeyMap[activeType] && sameType[0].numericT[yKeyMap[activeType]] !== undefined
+        ? yKeyMap[activeType]
+        : Object.keys(sameType[0].numericT)[0];
+
+      const pts = sameType
+        .map(r => ({ x: r.numericP[varyingX], y: r.numericT[yKey] }))
+        .filter(pt => Number.isFinite(pt.x) && Number.isFinite(pt.y))
+        .sort((a, b) => a.x - b.x);
+      if (pts.length < 2) { showToast('Không đủ dữ liệu số để vẽ đồ thị.', 'warning'); return; }
+
+      datalogChartWrap.style.display = 'block';
+      document.getElementById('datalog-chart-title').textContent = `Biểu đồ thực nghiệm: ${yKey} theo ${varyingX} (${pts.length} phép đo)`;
+      const ctx = datalogChartCanvas.getContext('2d');
+      const W = datalogChartCanvas.width = Math.max(480, datalogChartCanvas.clientWidth || 640);
+      const H = datalogChartCanvas.height = 220;
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      ctx.fillStyle = isDark ? '#0b1224' : '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      const gx = 56, gy = 24, gw = W - 80, gh = H - 56;
+      const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x)) || minX + 1;
+      const minY = Math.min(0, ...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y)) || 1;
+      const spanX = Math.max(1e-6, maxX - minX);
+      const spanY = Math.max(1e-6, maxY - minY);
+
+      ctx.strokeStyle = '#64748b';
+      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh); ctx.stroke();
+      ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.4; ctx.beginPath();
+      pts.forEach((pt, i) => {
+        const px = gx + ((pt.x - minX) / spanX) * gw;
+        const py = gy + gh - ((pt.y - minY) / spanY) * gh;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      pts.forEach(pt => {
+        const px = gx + ((pt.x - minX) / spanX) * gw;
+        const py = gy + gh - ((pt.y - minY) / spanY) * gh;
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText(`(${pt.x}, ${pt.y})`, Math.min(W - 68, px + 6), Math.max(16, py - 6));
+      });
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(varyingX, gx + gw - 36, gy + gh + 18);
+      ctx.fillText(yKey, gx + 4, gy - 6);
+    });
+
+    document.getElementById('btn-close-log-chart').addEventListener('click', () => {
+      datalogChartWrap.style.display = 'none';
+    });
+
+    document.getElementById('btn-clear-log').addEventListener('click', () => {
+      measureLogs = [];
+      saveLogs();
+      datalogChartWrap.style.display = 'none';
+      renderLogTable();
+    });
+
+    renderLogTable();
+
+    function renderLogTable() {
+      if (!measureLogs.length) {
+        logTbody.innerHTML = `<tr><td colspan="4" class="text-muted" style="text-align:center;">Chưa có phép đo nào được ghi nhận.</td></tr>`;
+        return;
+      }
+      logTbody.innerHTML = measureLogs.map(row => `
+        <tr>
+          <td><strong>#${row.idx}</strong></td>
+          <td>${escapeHtml(row.name)}</td>
+          <td class="mono text-xs">${escapeHtml(row.inputs)}</td>
+          <td class="mono text-xs" style="color:var(--primary); font-weight:600;">${escapeHtml(row.outputs)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Đọc tham số URL ?id= hoặc ?topic= hoặc ?sim=
+    const q = new URLSearchParams(window.location.search);
+    const presetId = q.get('id');
+    const topicParam = q.get('topic');
+    const simParam = q.get('sim');
+    const presetMatch = presetId ? savedSims.find(s => s.id === presetId) : null;
+
+    if (presetMatch) {
+      await activateExample(presetMatch, false);
+    } else if (topicParam && topics.some(t => t.id === topicParam)) {
+      await selectChapter(topicParam);
+    } else if (simParam && SIM_META[simParam]) {
+      const firstOfType = savedSims.find(s => s.type === simParam);
+      if (firstOfType) await activateExample(firstOfType, false);
+      else await selectChapter(SIM_META[simParam].topicId);
+    } else {
+      await selectChapter('t-mechanics');
+    }
+  </script>
+</body>
+</html>

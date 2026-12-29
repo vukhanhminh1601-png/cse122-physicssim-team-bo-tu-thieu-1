@@ -18,6 +18,27 @@
     grid-template-columns: 1fr;
   }
 
+  .studio-shell {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: 1fr;
+  }
+
+  .studio-sidebar {
+    height: auto;
+    max-height: 320px;
+  }
+
+  .studio-stage .sim-canvas-wrap {
+    height: 420px;
+    flex: none;
+  }
+
+  .studio-inspector {
+    height: auto;
+    overflow-y: visible;
+  }
+
   body.projector-mode .sim-workspace {
     grid-template-columns: 1fr;
   }
