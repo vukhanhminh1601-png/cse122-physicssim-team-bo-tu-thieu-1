@@ -124,7 +124,7 @@ export function getTopicBadge(topicId) {
 export function getTheme() {
   const saved = localStorage.getItem(THEME_KEY);
   if (saved === 'dark' || saved === 'light') return saved;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'light';
 }
 
 export function applyTheme(theme) {
@@ -275,9 +275,9 @@ function getNavItemsByRole(role) {
   if (role === 'teacher') {
     return [
       { label: 'Không gian GV', href: 'pages/class-stats.html' },
-      { label: 'Soạn bài giảng', href: 'pages/lesson-editor.html' },
+      { label: 'Soạn bài', href: 'pages/lesson-editor.html' },
       { label: 'Cấu hình 3D', href: 'pages/sim-editor.html' },
-      { label: 'Bài tập & Đề thi', href: 'pages/assignment-manager.html' },
+      { label: 'Bài tập & Đề', href: 'pages/assignment-manager.html' },
       { label: 'Thư viện 3D', href: 'pages/sim-library.html' }
     ];
   }

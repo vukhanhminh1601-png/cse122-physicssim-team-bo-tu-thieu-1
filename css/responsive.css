@@ -2,6 +2,14 @@
    PhysicsSim — Responsive Rules (3 Breakpoints: Desktop / Tablet / Mobile)
    ========================================================================== */
 
+/* Breakpoint 0: Laptop 1280px–1366px */
+@media (max-width: 1280px) {
+  .role-switcher-label,
+  .nav-brand-sub {
+    display: none;
+  }
+}
+
 /* Breakpoint 1: Tablet lớn & Laptop nhỏ (<= 1024px) */
 @media (max-width: 1024px) {
   .hero-grid {

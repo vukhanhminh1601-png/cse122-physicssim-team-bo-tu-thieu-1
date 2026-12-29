@@ -239,7 +239,7 @@ h1, h2, h3, h4, .section-title, .page-title, .hero-title, .kpi-value, .nav-brand
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
 }
 
 .nav-brand {
@@ -292,9 +292,9 @@ h1, h2, h3, h4, .section-title, .page-title, .hero-title, .kpi-value, .nav-brand
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px;
+  padding: 7px 10px;
   border-radius: var(--radius-sm);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-secondary);
   transition: all var(--transition);
@@ -310,7 +310,7 @@ h1, h2, h3, h4, .section-title, .page-title, .hero-title, .kpi-value, .nav-brand
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   flex-shrink: 0;
 }
 
@@ -326,8 +326,8 @@ h1, h2, h3, h4, .section-title, .page-title, .hero-title, .kpi-value, .nav-brand
   background: var(--bg-surface-2);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-full);
-  padding: 6px 12px;
-  font-size: 0.8rem;
+  padding: 5px 10px;
+  font-size: 0.78rem;
   font-family: inherit;
   color: var(--text-primary);
   cursor: pointer;
@@ -470,8 +470,8 @@ h1, h2, h3, h4, .section-title, .page-title, .hero-title, .kpi-value, .nav-brand
 
 .theme-toggle,
 .hamburger {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: 999px;
   border: 1px solid var(--border-color);
   background: var(--bg-surface);
@@ -494,14 +494,21 @@ h1, h2, h3, h4, .section-title, .page-title, .hero-title, .kpi-value, .nav-brand
 .user-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 10px 4px 4px;
+  gap: 7px;
+  padding: 3px 10px 3px 3px;
   border-radius: var(--radius-full);
   border: 1px solid var(--border-color);
   background: var(--bg-surface);
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   font-weight: 600;
+  max-width: 165px;
   transition: border-color var(--transition);
+}
+
+.user-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .user-chip:hover {
@@ -1500,10 +1507,14 @@ input[type="range"] {
 
 .bar-row {
   display: grid;
-  grid-template-columns: 120px 1fr 54px;
+  grid-template-columns: 132px 1fr 72px;
   align-items: center;
   gap: 12px;
   font-size: 0.86rem;
+}
+
+.bar-row > :last-child {
+  white-space: nowrap;
 }
 
 /* ==========================================================================
