@@ -1747,6 +1747,116 @@ input[type="range"] {
   font-weight: 700;
 }
 
+/* Single-screen compact 3D Lab cockpit (pages/simulation.html) */
+.sim-lab-workspace {
+  grid-template-columns: minmax(0, 1.38fr) minmax(380px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.sim-lab-workspace .sim-canvas-wrap {
+  height: clamp(320px, 44vh, 390px);
+}
+.sim-lab-workspace .sim-realworld-hud {
+  padding: 7px 11px;
+}
+.sim-lab-workspace .sim-realworld-hud-heading {
+  font-size: 0.78rem;
+}
+.sim-lab-workspace .sim-realworld-hud-detail {
+  margin-top: 3px;
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+.sim-lab-workspace .sim-toolbar {
+  padding: 7px 10px;
+  gap: 6px;
+}
+.sim-lab-workspace .sim-toolbar .btn-sm {
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  gap: 4px;
+}
+.sim-lab-workspace .speed-select {
+  padding: 3px 6px;
+  font-size: 0.75rem;
+  min-width: 58px;
+}
+.sim-lab-workspace .sim-chart-panel {
+  padding: 7px 10px 9px;
+}
+.sim-lab-workspace .sim-chart-panel .mb-2 {
+  margin-bottom: 5px;
+}
+.sim-lab-workspace .sim-chart-panel canvas {
+  height: 155px;
+}
+.sim-lab-workspace .sim-controls-card {
+  gap: 10px;
+}
+.sim-lab-workspace .sim-controls-card > .card {
+  padding: 12px 14px;
+}
+.sim-lab-workspace .sim-controls-card h3 {
+  font-size: 0.92rem;
+  margin-bottom: 8px !important;
+}
+.sim-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  align-items: end;
+}
+.sim-controls-grid > :not(.control-group),
+.sim-controls-grid > .control-group:has(select),
+.sim-controls-grid > .control-group:has(button) {
+  grid-column: 1 / -1;
+}
+.sim-controls-grid .control-group {
+  gap: 3px;
+}
+.sim-controls-grid .control-label-row {
+  font-size: 0.77rem;
+}
+.sim-controls-grid .control-val {
+  font-size: 0.77rem;
+}
+.sim-controls-grid .form-select {
+  padding: 6px 10px;
+  font-size: 0.82rem;
+}
+.sim-controls-grid .badge {
+  padding: 2px 7px;
+  font-size: 0.7rem;
+}
+.sim-controls-grid .checkbox-row {
+  font-size: 0.78rem;
+}
+.sim-lab-workspace .telemetry-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.sim-lab-workspace .telemetry-item {
+  padding: 7px 9px;
+}
+.sim-lab-workspace .telemetry-label {
+  font-size: 0.68rem;
+  line-height: 1.2;
+}
+.sim-lab-workspace .telemetry-value {
+  font-size: 0.9rem;
+  margin-top: 2px;
+}
+.sim-lab-workspace .live-formula-box {
+  padding: 8px 10px;
+  margin-top: 8px !important;
+  font-size: 0.82rem;
+}
+.sim-lab-workspace .live-formula-sub {
+  font-size: 0.74rem;
+  margin-top: 4px;
+  padding-top: 4px;
+}
+
 /* Chế độ trình chiếu Giảng đường (Projector Mode) */
 .projector-topbar {
   display: none;
@@ -1783,9 +1893,13 @@ body.projector-mode .sim-workspace {
   grid-template-columns: minmax(0, 1fr) 370px;
   gap: 18px;
 }
-body.projector-mode .sim-canvas-wrap {
+body.projector-mode .sim-canvas-wrap,
+body.projector-mode .sim-lab-workspace .sim-canvas-wrap {
   height: calc(100vh - 150px);
   min-height: 520px;
+}
+body.projector-mode .sim-lab-workspace .telemetry-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 body.projector-mode .sim-controls-card {
   max-height: calc(100vh - 86px);
