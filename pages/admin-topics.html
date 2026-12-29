@@ -10,25 +10,16 @@
 <body>
   <header id="app-navbar"></header>
 
-  <section class="page-header">
-    <div class="container page-header-row">
-      <div>
-        <span class="eyebrow">Cấu trúc học liệu</span>
-        <h1 class="page-title">Quản lý Chương & Chủ đề Vật lý</h1>
-        <p class="page-desc">Tổ chức 6 chuyên đề (Cơ – Nhiệt – Điện – Từ – Quang – Sóng), sắp xếp thứ tự chương trình, kiểm tra bài giảng thuộc chương và trạng thái hiển thị.</p>
-      </div>
-      <button class="btn btn-primary" id="btn-new-topic">+ Thêm chủ đề mới</button>
-    </div>
-  </section>
-
-  <main class="container" style="padding-bottom:48px;">
-    <div class="grid-2" style="grid-template-columns: 1.4fr 1fr; align-items:start;">
-      <div style="display:flex; flex-direction:column; gap:20px;">
-        <section class="card">
-          <div class="flex-between flex-wrap mb-3">
-            <h3>🏷️ Danh mục chuyên đề</h3>
+  <main class="studio-2pane" style="grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr);">
+    <div class="studio-pane-scroll" style="display:flex; flex-direction:column; gap:14px;">
+      <section class="card">
+        <div class="flex-between flex-wrap gap-2 mb-3">
+          <div class="flex gap-2" style="align-items:center;">
+            <h3>🏷️ Quản lý Chương & Chủ đề</h3>
             <span class="text-xs text-muted" id="topics-count-label"></span>
           </div>
+          <button class="btn btn-primary btn-sm" id="btn-new-topic">+ Thêm chủ đề</button>
+        </div>
 
           <div class="filter-bar">
             <input type="search" id="topic-search" class="form-control" placeholder="Tìm theo tên hoặc mô tả chương..." style="flex:1; min-width:180px;" aria-label="Tìm kiếm chuyên đề" />
@@ -64,7 +55,7 @@
         </section>
       </div>
 
-      <section class="card sticky-panel">
+      <section class="card studio-pane-scroll">
         <h3 class="mb-3" id="topic-form-title">➕ Thêm chủ đề mới</h3>
         <form id="topic-form" novalidate>
           <input type="hidden" name="id" id="t-id" />
@@ -108,7 +99,6 @@
           </div>
         </form>
       </section>
-    </div>
   </main>
 
   <footer id="app-footer"></footer>

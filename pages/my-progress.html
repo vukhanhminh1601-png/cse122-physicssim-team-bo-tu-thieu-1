@@ -10,21 +10,17 @@
 <body>
   <header id="app-navbar"></header>
 
-  <section class="page-header">
-    <div class="container page-header-row">
+  <main class="container" style="padding-bottom:36px;">
+    <div class="studio-bar">
       <div>
-        <span class="eyebrow">Hồ sơ học tập cá nhân</span>
-        <h1 class="page-title">Tiến độ & Kết quả Học tập</h1>
-        <p class="page-desc" id="progress-user-banner">Theo dõi bài giảng đã hoàn thành, điểm bài kiểm tra, nhận xét giảng viên và mức độ thông thạo 6 lĩnh vực Vật lý.</p>
+        <h1 style="font-size:1.25rem; font-weight:800;">📊 Tiến độ & Kết quả Học tập</h1>
+        <p class="text-xs text-muted" id="progress-user-banner">Theo dõi bài giảng đã hoàn thành, điểm bài kiểm tra, nhận xét giảng viên và mức độ thông thạo 6 lĩnh vực Vật lý.</p>
       </div>
       <div class="flex gap-2">
-        <a class="btn btn-secondary" href="./practice.html">🃏 Ôn Flashcards</a>
-        <a class="btn btn-primary" href="./exam-taking.html">📝 Làm bài kiểm tra</a>
+        <a class="btn btn-secondary btn-sm" href="./practice.html">🃏 Ôn Flashcards</a>
+        <a class="btn btn-primary btn-sm" href="./exam-taking.html">📝 Làm bài kiểm tra</a>
       </div>
     </div>
-  </section>
-
-  <main class="container" style="padding-bottom:48px;">
     <!-- 4 Thẻ KPI -->
     <div class="grid-4 mb-4" id="progress-kpis"></div>
 
@@ -44,8 +40,8 @@
 
       <!-- Danh sách bài giảng & trạng thái -->
       <section class="card">
-        <h3 class="mb-4">📖 Trạng thái bài giảng</h3>
-        <div id="lesson-progress-list" class="flex" style="flex-direction:column; gap:10px;"></div>
+        <h3 class="mb-3">📖 Trạng thái bài giảng</h3>
+        <div id="lesson-progress-list" class="studio-pane-scroll" style="display:flex; flex-direction:column; gap:8px; max-height:365px; padding-right:4px;"></div>
       </section>
     </div>
 

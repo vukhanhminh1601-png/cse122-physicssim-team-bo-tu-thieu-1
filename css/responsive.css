@@ -39,6 +39,17 @@
     overflow-y: visible;
   }
 
+  .studio-2pane {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: 1fr !important;
+  }
+
+  .studio-pane-scroll {
+    height: auto;
+    overflow-y: visible;
+  }
+
   body.projector-mode .sim-workspace {
     grid-template-columns: 1fr;
   }

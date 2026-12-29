@@ -2564,3 +2564,73 @@ body.projector-mode .studio-inspector .telemetry-grid {
 body.projector-mode .studio-projector-wrap {
   padding: 0 14px;
 }
+
+.studio-2pane {
+  height: calc(100vh - var(--nav-height));
+  min-height: 600px;
+  display: grid;
+  gap: 12px;
+  padding: 10px 14px;
+  max-width: 100%;
+}
+.studio-pane-scroll {
+  height: 100%;
+  overflow-y: auto;
+  min-height: 0;
+  min-width: 0;
+}
+.studio-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 16px;
+  margin: 10px 0 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+.studio-bar-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.studio-bar-tabs .tab-btn {
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 0.86rem;
+}
+.studio-bar-tabs .tab-btn.active {
+  background: var(--primary-soft);
+  border-color: rgba(59, 130, 246, 0.3);
+  color: var(--primary);
+}
+.studio-sim-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-2);
+  transition: border-color var(--transition), background var(--transition);
+}
+.studio-sim-item:hover,
+.studio-sim-item.active {
+  border-color: var(--primary);
+  background: var(--bg-surface);
+}
+.studio-pane-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.studio-pane-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+.studio-pane-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}

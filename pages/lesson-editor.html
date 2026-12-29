@@ -10,49 +10,42 @@
 <body>
   <header id="app-navbar"></header>
 
-  <section class="page-header">
-    <div class="container page-header-row">
-      <div>
-        <span class="eyebrow">Không gian Giảng viên</span>
-        <h1 class="page-title">Trình Soạn thảo & Quản lý Bài giảng</h1>
-        <p class="page-desc">Tạo mới, chỉnh sửa nội dung lý thuyết, gắn công thức và liên kết bài giảng với thí nghiệm 3D.</p>
+  <main class="studio-2pane" style="grid-template-columns: minmax(0, 1.1fr) minmax(440px, 1fr);">
+    <!-- Danh sách bài giảng cuộn độc lập -->
+    <section class="card studio-pane-scroll">
+      <div class="flex-between flex-wrap gap-2 mb-3">
+        <h3>✍️ Quản lý Bài giảng</h3>
+        <button class="btn btn-primary btn-sm" id="btn-new-lesson">+ Tạo bài mới</button>
       </div>
-      <button class="btn btn-primary" id="btn-new-lesson">+ Tạo bài giảng mới</button>
-    </div>
-  </section>
 
-  <main class="container" style="padding-bottom:48px;">
-    <div class="grid-2" style="grid-template-columns: 1.15fr 1fr; align-items:start;">
-      <!-- Danh sách bài giảng -->
-      <section class="card">
-        <div class="filter-bar">
-          <input type="search" id="lesson-search" class="form-control" placeholder="Tìm tên bài giảng..." style="flex:1; min-width:180px;" />
-          <select id="lesson-status-filter" class="form-select">
-            <option value="all">Tất cả trạng thái</option>
-            <option value="published">Đã xuất bản</option>
-            <option value="draft">Bản nháp</option>
-            <option value="archived">Đã lưu trữ</option>
-          </select>
-        </div>
+      <div class="filter-bar">
+        <input type="search" id="lesson-search" class="form-control" placeholder="Tìm tên bài giảng..." style="flex:1; min-width:180px;" />
+        <select id="lesson-status-filter" class="form-select">
+          <option value="all">Tất cả trạng thái</option>
+          <option value="published">Đã xuất bản</option>
+          <option value="draft">Bản nháp</option>
+          <option value="archived">Đã lưu trữ</option>
+        </select>
+      </div>
 
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Bài giảng</th>
-                <th>Chuyên đề</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody id="lessons-tbody"></tbody>
-          </table>
-        </div>
-      </section>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Bài giảng</th>
+              <th>Chuyên đề</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="lessons-tbody"></tbody>
+        </table>
+      </div>
+    </section>
 
-      <!-- Biểu mẫu tạo / sửa bài giảng -->
-      <section class="card">
-        <h3 class="mb-3" id="editor-heading">✏️ Tạo bài giảng mới</h3>
+    <!-- Biểu mẫu tạo / sửa bài giảng cuộn độc lập -->
+    <section class="card studio-pane-scroll">
+      <h3 class="mb-3" id="editor-heading">✏️ Tạo bài giảng mới</h3>
         <form id="lesson-form" novalidate>
           <input type="hidden" name="id" id="field-id" />
 
@@ -117,7 +110,6 @@
           </div>
         </form>
       </section>
-    </div>
   </main>
 
   <footer id="app-footer"></footer>

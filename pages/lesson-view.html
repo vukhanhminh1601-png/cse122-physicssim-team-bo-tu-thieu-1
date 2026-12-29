@@ -10,28 +10,21 @@
 <body>
   <header id="app-navbar"></header>
 
-  <section class="page-header">
-    <div class="container page-header-row">
-      <div>
-        <span class="eyebrow">Học tập chủ động</span>
-        <h1 class="page-title">Bài giảng Vật lý Đại cương</h1>
-        <p class="page-desc">Đọc lý thuyết trọng tâm, nắm vững công thức và chuyển thẳng sang thí nghiệm 3D tương ứng.</p>
+  <main class="studio-2pane" style="grid-template-columns: 295px minmax(0, 1fr);">
+    <!-- Mục lục bài giảng cố định cuộn độc lập -->
+    <aside class="card studio-sidebar">
+      <div class="studio-sidebar-head">
+        <h3 style="font-size:0.95rem;">📑 Danh sách bài giảng</h3>
+        <input type="search" id="lesson-toc-search" class="form-control studio-search" placeholder="Tìm bài giảng..." aria-label="Tìm bài giảng" />
       </div>
-      <a class="btn btn-primary" href="./simulation.html">🔬 Phòng thí nghiệm 3D</a>
-    </div>
-  </section>
+      <div id="lesson-sidebar" class="studio-chapter-list"></div>
+      <div style="padding-top:8px; border-top:1px solid var(--border-color);">
+        <a class="btn btn-primary btn-sm" style="width:100%;" href="./simulation.html">🔬 Mở Phòng thí nghiệm 3D</a>
+      </div>
+    </aside>
 
-  <main class="container" style="padding-bottom:48px;">
-    <div class="grid-2" style="grid-template-columns: 310px 1fr; align-items:start;">
-      <!-- Mục lục bài giảng -->
-      <aside class="card sticky-panel-scroll" style="padding:18px;">
-        <h3 class="mb-3">📑 Danh sách bài giảng</h3>
-        <div id="lesson-sidebar" class="flex" style="flex-direction:column; gap:8px;"></div>
-      </aside>
-
-      <!-- Nội dung bài giảng chi tiết -->
-      <article class="card" id="lesson-detail-area"></article>
-    </div>
+    <!-- Nội dung bài giảng chi tiết cuộn độc lập -->
+    <article class="card studio-pane-scroll" id="lesson-detail-area"></article>
   </main>
 
   <footer id="app-footer"></footer>
@@ -60,33 +53,44 @@
 
     const sidebarEl = document.getElementById('lesson-sidebar');
     const detailEl = document.getElementById('lesson-detail-area');
+    const tocSearchEl = document.getElementById('lesson-toc-search');
+    let tocKeyword = '';
 
     function isCompleted(lessonId) {
       return progressList.some(p => p.lessonId === lessonId && p.completed);
     }
 
     function renderSidebar() {
-      sidebarEl.innerHTML = lessons.map(l => {
+      const visible = tocKeyword
+        ? lessons.filter(l => (l.title || '').toLowerCase().includes(tocKeyword) || (l.summary || '').toLowerCase().includes(tocKeyword))
+        : lessons;
+      sidebarEl.innerHTML = visible.map(l => {
         const badge = getTopicBadge(l.topicId);
         const done = isCompleted(l.id);
         const active = l.id === activeLessonId;
         return `
           <button type="button" class="btn ${active ? 'btn-primary' : 'btn-secondary'}" data-select-lesson="${l.id}"
-            style="justify-content:space-between; text-align:left; white-space:normal; padding:10px 12px;">
-            <span style="font-size:0.84rem;">${badge.icon} ${escapeHtml(l.title)}</span>
+            style="justify-content:space-between; text-align:left; white-space:normal; padding:8px 10px; font-size:0.82rem;">
+            <span>${badge.icon} ${escapeHtml(l.title)}</span>
             <span>${done ? '✅' : ''}</span>
           </button>
         `;
-      }).join('');
+      }).join('') || `<div class="text-xs text-muted" style="padding:10px; text-align:center;">Không tìm thấy bài giảng phù hợp.</div>`;
 
       sidebarEl.querySelectorAll('[data-select-lesson]').forEach(btn => {
         btn.addEventListener('click', () => {
           activeLessonId = btn.dataset.selectLesson;
           renderSidebar();
           renderDetail();
+          detailEl.scrollTo({ top: 0, behavior: 'smooth' });
         });
       });
     }
+
+    tocSearchEl?.addEventListener('input', () => {
+      tocKeyword = tocSearchEl.value.trim().toLowerCase();
+      renderSidebar();
+    });
 
     function renderDetail() {
       const lesson = lessons.find(l => l.id === activeLessonId) || lessons[0];
