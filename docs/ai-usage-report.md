@@ -27,7 +27,10 @@ Tài liệu này khai báo minh bạch toàn bộ quá trình nhóm **PhysicsSim
    - Sinh `db.json` gồm 6 chương (Cơ – Nhiệt – Điện – Từ – Quang – Sóng), 30 ví dụ mô phỏng, 10 bài giảng, 24 flashcards, 24 câu hỏi (gắn `simId` và `misconceptionTag`), 6 đề thi và 8 bài nộp mẫu.
    - Thêm modal tạo câu hỏi MCQ/Numeric ở `assignment-manager.html` và bảng Misconception Analytics ở `class-stats.html`.
 5. **Đồng bộ Figma, tài liệu & kiểm chứng:**
-   - Capture 23 màn hình lên Figma, nối 576 kết nối Prototype, chụp ảnh kiểm chứng, cập nhật `README.md`, `docs/screen-list.md`, `design/figma-link.txt` và `docs/ai-usage-report.md`.
+   - Capture 23 màn hình lên Figma, nối Prototype, chụp ảnh kiểm chứng, cập nhật `README.md`, `docs/screen-list.md`, `design/figma-link.txt` và `docs/ai-usage-report.md`.
+6. **Nâng cấp UX, Hệ thiết kế Warm Editorial & Quy trình Giáo viên/Quản trị:**
+   - Áp dụng bảng màu Warm Editorial Paper (`#f6f5f0` / `#0a111b`, điểm nhấn `#0284c7 → #6366f1`) và bộ font `Be Vietnam Pro` / `Space Grotesk` / `IBM Plex Mono`.
+   - Thiết kế Lab 3D Studio 3 cột không cuộn trang kèm HUD Ứng dụng thực tế (`realworld-apps.js`), trang Tiến độ học tập có vòng tròn SVG & nhịp học 7 ngày, Không gian Giảng viên hợp nhất 4 tab, trình soạn thảo bài giảng WYSIWYG như Word + bảng công thức từng dòng, và Bảng điều khiển Quản trị 2 cột.
 
 ---
 
@@ -58,6 +61,10 @@ Tài liệu này khai báo minh bạch toàn bộ quá trình nhóm **PhysicsSim
 | **SV3 — Lỗi ghi đè `order` khi sửa chủ đề (`admin-topics.html`)** | Phát hiện khi bấm **Sửa** một chuyên đề cũ, hàm submit ghi đè `order: topics.length + 1` làm nhảy thứ tự chương. Đã sửa giữ nguyên `order` gốc, bổ sung sắp xếp `↑`/`↓`, tìm kiếm/lọc và panel xem danh sách bài giảng thuộc chương. |
 | **SV3 — Thiếu luồng duyệt tài khoản & tự khóa Admin (`admin-users.html`, `register.html`, `login.html`)** | Bổ sung trạng thái `pending` (Chờ duyệt) / `rejected` (Bị từ chối), nút **Duyệt / Từ chối / Duyệt lại**, kiểm tra trùng email, chặn Admin tự khóa chính mình và đồng bộ thông báo rõ ràng khi đăng ký/đăng nhập. |
 | **SV3 — Thiếu cấu hình hệ thống (`U`) & trạng thái Loading/Empty/Error/Disabled** | Bổ sung thẻ **Cấu hình hệ thống** trên `admin-dashboard.html` (tên hệ thống, ngưỡng điểm đạt, yêu cầu duyệt tài khoản, chế độ bảo trì), tách KPI thí nghiệm `published`/hoạt động, bộ lọc nhật ký, badge số thông báo chưa đọc trên Navbar (`main.js`), trạng thái Loading/Empty/Error/Disabled trên các trang Quản trị/Auth/Settings và sửa comment cũ `4`/`5` → `6` chuyên đề (`main.js`, `step-visualizer.js`). |
+| **Ký tự mũi tên vector Unicode (`U+20D7`) hiển thị lệch** | Phát hiện trên trình duyệt ký tự kết hợp `U+20D7` làm lệch dấu mũi tên → loại bỏ toàn bộ ở `simulation.html`, `step-visualizer.js`, `poe-challenges.js`, `db.json` và tự động làm sạch cache `localStorage` trong `js/api.js`. |
+| **Rung số liệu tọa độ ở Chế độ Giảng đường & cột trái kéo dài trống** | Bổ sung `tabular-nums`, `white-space: nowrap`, mở rộng cột sidebar máy chiếu, khóa `grid-template-rows: minmax(0, 1fr)` cho `.studio-2pane` / `.studio-shell` và nâng cấp `simulation.html` thành Studio 3 cột không cần cuộn. |
+| **Nhập công thức dấu `|` và HTML thô gây khó cho giáo viên mới (`lesson-editor.html`)** | Dấu `|` trong công thức `x(t) | y(t)` xung đột bộ tách dòng và thẻ `<h3>`, `<p>`, `<strong>` gây rối → thay hoàn toàn bằng bảng công thức từng dòng (`Tên · Biểu thức · Ghi chú`) và trình soạn thảo WYSIWYG trực quan như Word (`contenteditable`) có làm sạch HTML (`sanitizeLessonHtml`). |
+| **Tràn nút `Thoát` ở Navbar Giảng viên (`1440px`) & xuống dòng nhãn biểu đồ** | Phát hiện qua kiểm thử trình duyệt trực tiếp trên GitHub Pages: thu gọn padding/nhãn Navbar (`Soạn bài`, `Bài tập & Đề`), thêm breakpoint `<=1280px`, mở rộng cột số `.bar-row` lên `72px` (`white-space: nowrap`) và đặt Light Mode `#f6f5f0` làm mặc định (`d027f82`). |
 
 ---
 
@@ -72,7 +79,7 @@ Tài liệu này khai báo minh bạch toàn bộ quá trình nhóm **PhysicsSim
    - Ném xiên RK4 (`drag=0`): cơ năng bảo toàn `261.6 J` vs `261.6 J` (độ trôi `4.55e-13 J`).
    - Mạch song song ($E=12\text{ V}, R=8\Omega, R_{\text{đèn}}=6\Omega, r=1\Omega$): $I = 2.71\text{ A}, U_{\text{ng}} = 9.29\text{ V}, P_{\text{đèn}} = 14.39\text{ W}$.
 3. **Kiểm thử trình duyệt thực tế & ảnh render Figma:** Kiểm tra `practice.html`, `assignment-manager.html`, `class-stats.html` và Sổ tay Vật lý (`100°C → 373.15 K`) đạt **0 lỗi console**; kiểm tra trực tiếp trang live GitHub Pages xác nhận đủ `#sim-live-chart`, `#poe-card`, `#toolkit-toggle-btn`, `#btn-snapshot-png`, WebGL canvas và KaTeX; đối chiếu ảnh chụp Figma của `index.html`, `simulation.html` và `class-stats.html`.
-4. **Kiểm thử Git & Prototype:** Audit đọc lại xác nhận **23/23 màn hình** trên Figma đều có kết nối đi ra (tổng **576 tương tác**), `main` và `dev` đồng bộ trên GitHub.
+4. **Kiểm thử tĩnh toàn bộ, QA trình duyệt live & đồng bộ Figma:** Kiểm tra tĩnh cả **23 tệp HTML + 2 tệp CSS + `db.json`** đạt **0 lỗi**; kiểm thử trực tiếp trên GitHub Pages (`index.html`, `my-progress.html`, `simulation.html`, `class-stats.html`, `lesson-editor.html`, `admin-dashboard.html`, `admin-users.html`) đạt **0 lỗi console / 0 lỗi 404** sau khi sửa tràn Navbar (`d027f82`); đồng bộ lại Figma (`28:2`) theo hệ màu Warm Editorial Paper & dựng lại 4 màn hình trọng tâm, còn **23/23 màn hình** với **567 kết nối Prototype** hoạt động đầy đủ.
 
 ### 5.2. Phân định Tính năng Thật vs Mock
 | Nhóm | Chạy thật (Client-side) | Giả lập (Mock API) |

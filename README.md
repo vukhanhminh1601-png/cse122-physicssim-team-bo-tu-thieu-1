@@ -11,8 +11,9 @@
 | **Kho mã nguồn GitHub** (`main` & `dev`) | https://github.com/vukhanhminh1601-png/cse122-physicssim-team-bo-tu-thieu-1 |
 | **Nhánh phát triển (`dev`)** | https://github.com/vukhanhminh1601-png/cse122-physicssim-team-bo-tu-thieu-1/tree/dev |
 | **Trang Demo Live (GitHub Pages)** | https://vukhanhminh1601-png.github.io/cse122-physicssim-team-bo-tu-thieu-1/ |
-| **Figma Design (23 Screens — 1 Page)** | https://www.figma.com/design/teBHt54kGjxHNUHiaULeYI?node-id=28-2 |
-| **Figma Interactive Prototype (576 Connections)** | https://www.figma.com/proto/teBHt54kGjxHNUHiaULeYI?node-id=124-2&starting-point-node-id=124-2 |
+| **Figma Design (23 Screens — 1 Page, Warm Editorial)** | https://www.figma.com/design/teBHt54kGjxHNUHiaULeYI?node-id=28-2 |
+| **Figma Interactive Prototype (567 Connections)** | https://www.figma.com/proto/teBHt54kGjxHNUHiaULeYI?node-id=124-2&starting-point-node-id=124-2 |
+| **Bảng công việc Trello / Notion** | *[Chèn link bảng Trello / Notion 5 cột của nhóm tại đây]* |
 
 ---
 
@@ -32,6 +33,11 @@
   - **Data Logger** lưu tự động `localStorage`, xuất **`CSV`** và **vẽ đồ thị từ bảng đo**.
   - **Luyện tập:** Flashcards 3D CSS (lọc thẻ chưa thuộc), **6 bài kéo-vẽ FBD tương tác** (ẩn gợi ý, chẩn đoán lỗi hiểu nhầm, nhắc tỉ lệ độ dài), Trắc nghiệm & Kiểm tra hỗ trợ câu hỏi **tự nhập số + đơn vị (± sai số %)** gắn nút **🔬 Kiểm chứng bằng Lab 3D**.
   - **Giảng viên & Sổ tay toàn cục:** Modal tạo câu hỏi mới (`MCQ`/`Numeric`), bảng **Misconception Analytics** kèm link 3D, và **Sổ tay Vật lý nhanh (`📐`)** mở từ Navbar trên cả 23 trang.
+- **Hệ thiết kế Warm Editorial Paper (`Be Vietnam Pro` / `Space Grotesk` / `IBM Plex Mono`):** Light Mode nền giấy ấm (`#f6f5f0`), Dark Mode Navy (`#0a111b`), chuyển sắc Sky → Indigo (`#0284c7 → #6366f1`) đồng bộ toàn bộ 23 trang.
+- **Phòng Lab 3D Studio 3 cột không cần cuộn trang (`simulation.html`):** Sidebar 6 chương / 30 ví dụ, sân khấu WebGL + **HUD Ứng dụng thực tế** cho cả 30 thí nghiệm (`js/modules/realworld-apps.js`), cột phải gộp thông số, telemetry `tabular-nums` và đồ thị thời gian thực.
+- **Trang Tiến độ học tập (`my-progress.html`):** Vòng tròn tiến độ SVG chuyển sắc, 3 KPI, thanh tiến độ 6 chuyên đề, lưới 6 huy hiệu thành tích, biểu đồ nhịp học 7 ngày và nút xuất dữ liệu JSON.
+- **Không gian Giảng viên hợp nhất 4 tab (`class-stats.html`) & Soạn bài WYSIWYG (`lesson-editor.html`):** Tab `Lớp học` (ghi chú trực tiếp & modal hồ sơ SV), `Chấm bài` (nhập điểm nhanh trực tiếp + xem chi tiết câu trả lời & nhận xét nhanh), `Học liệu` (thêm bài bổ sung nhanh), `Thông báo lớp`; kèm **trình soạn thảo trực quan như Word (`contenteditable`)** và bảng công thức từng dòng không cần HTML hay cú pháp `|`.
+- **Bảng điều khiển Quản trị 2 cột (`admin-dashboard.html` & `admin-users.html`):** Quản lý tài khoản trực tiếp (lọc, duyệt, khóa/mở, thêm mới), cấu hình vận hành, chuyển Dark Mode, xuất/đặt lại dữ liệu JSON và báo cáo nội dung 6 chương.
 
 ---
 
@@ -67,6 +73,7 @@ PhysicsSim/
 │       ├── sim-waves-3d.js           # Sóng 3D (ngang, dọc, dừng, giao thoa + đầu dò M)
 │       ├── sim-charts.js             # Đồ thị 2D đồng bộ thời gian thực cho cả 7 động cơ 3D
 │       ├── poe-challenges.js         # Bộ câu hỏi dự đoán POE cho cả 6 chương
+│       ├── realworld-apps.js         # Dữ liệu ứng dụng thực tế cho toàn bộ 30 thí nghiệm 3D
 │       ├── physics-toolkit.js        # Slide-over Sổ tay Hằng số SI, Đổi đơn vị & Công thức 6 chương
 │       ├── fbd-interactive.js        # 6 bài kéo-vẽ Biểu đồ lực FBD tương tác & chẩn đoán lỗi
 │       ├── step-visualizer.js        # Minh họa từng bước Tiến/Lùi trong bài giảng
@@ -90,7 +97,7 @@ PhysicsSim/
   3. `03 - Giảng viên (4)`: Soạn bài giảng, Cấu hình 3D, Bài tập & Đề thi, Thống kê lớp (`137:2`).
   4. `04 - Quản trị viên (3)`: Tổng quan Admin, Quản lý người dùng, Quản lý chủ đề.
   5. `05 - Dùng chung (8)`: Đăng nhập, Đăng ký, Quên mật khẩu, Lỗi 403, Lỗi 404, Hồ sơ, Cài đặt, Thông báo.
-- **Prototype tương tác (`node-id=124-2`):** **576 kết nối** (`ON_CLICK` → `NAVIGATE`, `DISSOLVE 0.15s EASE_OUT`, `resetScrollPosition: true`). 23/23 màn hình có kết nối đi ra; toàn bộ 21 màn hình chính đều có đường đi vào (riêng trang lỗi `403`/`404` truy cập theo điều kiện Route Guard).
+- **Prototype tương tác (`node-id=124-2`):** **567 kết nối** (`ON_CLICK` → `NAVIGATE`, `DISSOLVE 0.15s EASE_OUT`, `resetScrollPosition: true`), đã đồng bộ lại theo bảng màu **Warm Editorial Paper** và typography mới (`Be Vietnam Pro` / `Space Grotesk` / `IBM Plex Mono`), dựng lại chi tiết 4 màn hình trọng tâm (`my-progress.html`, `lesson-editor.html`, `class-stats.html`, `admin-dashboard.html`). 23/23 màn hình có kết nối đi ra; toàn bộ 21 màn hình chính đều có đường đi vào (riêng trang lỗi `403`/`404` truy cập theo điều kiện Route Guard).
 
 ### 4.2. Kiến trúc HTML5
 - Mỗi vai trò có file HTML riêng trong `pages/` sử dụng thẻ ngữ nghĩa (`<header id="app-navbar">`, `<main>`, `<section>`, `<aside>`, `<article>`, `<footer id="app-footer">`).
@@ -98,7 +105,7 @@ PhysicsSim/
 - Thư viện **KaTeX** trên `simulation.html` được **nạp bất đồng bộ bằng JS** (`loadKatexAsync`) nên không bao giờ chặn `DOMContentLoaded` khi mạng chậm hoặc offline.
 
 ### 4.3. Kiến trúc CSS3 (`css/style.css` & `css/responsive.css`)
-- **Design Tokens:** Định nghĩa tập trung biến `:root` (`--bg-body`, `--bg-surface`, `--primary`, `--accent`, `--border-color`, `--radius-*`), giúp chuyển **Sáng / Tối (`[data-theme="dark"]`)** đồng bộ trên cả DOM và biểu đồ Canvas 2D.
+- **Design Tokens:** Định nghĩa tập trung biến `:root` (`--bg-body: #f6f5f0`, `--bg-surface: #ffffff`, `--bg-surface-2: #f1f0ea`, `--primary: #0284c7`, `--primary-2: #6366f1`, `--border-color: #e2e0d6`, `--radius-*`) cùng bộ font `Be Vietnam Pro` / `Space Grotesk` / `IBM Plex Mono`, giúp chuyển **Sáng / Tối (`[data-theme="dark"]`, `#0a111b`)** đồng bộ trên cả DOM và biểu đồ Canvas 2D.
 - **Layout & Component:** Kết hợp CSS Grid/Flexbox cho `.sim-workspace`, `.telemetry-grid`, `.datalog-chart-wrap`, hiệu ứng lật 3D CSS cho Flashcards (`perspective`, `transform-style: preserve-3d`), chế độ phóng lớn `.projector-mode` và ngăn kéo trượt `.toolkit-drawer`.
 - **Responsive:** `css/responsive.css` xử lý gọn 3 mốc Desktop (`1440px`), Tablet và Mobile (menu hamburger, xếp cột dọc bảng thông số & canvas).
 
