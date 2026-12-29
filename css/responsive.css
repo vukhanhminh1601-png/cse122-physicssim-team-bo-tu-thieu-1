@@ -180,6 +180,10 @@
     grid-template-columns: 1fr;
   }
 
+  .formula-builder-row {
+    grid-template-columns: 1fr;
+  }
+
   .filter-bar .form-control,
   .filter-bar .form-select {
     width: 100%;
