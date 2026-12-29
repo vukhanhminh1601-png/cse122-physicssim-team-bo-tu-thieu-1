@@ -439,8 +439,10 @@
     function updateHudStatus(type, data) {
       if (!data) return;
       if (type === 'projectile') hudStatus.textContent = `t = ${data.t}s • g = ${data.g} m/s² (↓) • Tầm xa R = ${data.range}m`;
-      else if (type === 'circuit') hudStatus.textContent = `${data.status} • I = ${data.I} A`;
-      else hudStatus.textContent = data.status || '';
+      else if (type === 'circuit') {
+        const label = data.status || (activeSim?.getParams?.()?.switchClosed ? 'Mạch kín (Đang dẫn điện)' : 'Mạch hở (Công tắc ngắt)');
+        hudStatus.textContent = `${label} • I = ${data.I ?? '0.00'} A`;
+      } else hudStatus.textContent = data.status || '';
     }
 
     function refreshRightPanel(curP, curT, force = false) {

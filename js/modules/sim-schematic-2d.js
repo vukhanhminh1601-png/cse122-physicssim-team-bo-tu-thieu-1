@@ -149,7 +149,7 @@ function drawCircuit2D(p, t, c) {
     <text x="322" y="108" font-size="9.5" font-family="IBM Plex Mono, monospace" fill="${c.muted}">${p.bulbResistance} Ω</text>
     <rect x="218" y="140" width="54" height="24" rx="4" fill="${c.surface}" stroke="${c.ink}" stroke-width="2"/>
     <text x="245" y="156" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">${p.resistance} Ω</text>
-    <text x="180" y="180" text-anchor="middle" font-size="10" font-weight="600" fill="${c.muted}">Mắc nối tiếp · P_đèn = ${t?.Pbulb ?? 0} W (bấm công tắc K để đóng/ngắt)</text>
+    <text x="180" y="180" text-anchor="middle" font-size="10" font-weight="600" fill="${c.muted}">Mắc nối tiếp · P<tspan dy="2" font-size="7.5">đèn</tspan><tspan dy="-2"> = ${t?.Pbulb ?? 0} W (bấm công tắc K để đóng/ngắt)</tspan></text>
   `, c, 'aria-label="Sơ đồ mạch điện nối tiếp 2D"');
 }
 
@@ -199,7 +199,7 @@ function drawProjectile2D(p, t, c) {
     ${arrowMarkerDefs(c)}
     <line x1="36" y1="152" x2="342" y2="152" stroke="${c.ink}" stroke-width="2" marker-end="url(#arw-ink)"/>
     <line x1="44" y1="158" x2="44" y2="20" stroke="${c.ink}" stroke-width="2" marker-end="url(#arw-ink)"/>
-    <text x="342" y="167" text-anchor="end" font-size="10" font-weight="700" fill="${c.muted}">x (m)</text>
+    <text x="344" y="144" text-anchor="end" font-size="10" font-weight="700" fill="${c.muted}">x (m)</text>
     <text x="35" y="24" text-anchor="end" font-size="10" font-weight="700" fill="${c.muted}">y</text>
     <rect x="34" y="${sy(h0).toFixed(1)}" width="14" height="${(152 - sy(h0)).toFixed(1)}" fill="${c.muted}" opacity="0.55" rx="2"/>
     ${vacPts ? `<path d="${toPath(vacPts)}" fill="none" stroke="${c.muted}" stroke-width="1.6" stroke-dasharray="5 3" opacity="0.7"/>` : ''}
@@ -210,8 +210,8 @@ function drawProjectile2D(p, t, c) {
     <line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${Math.min(150, by + 22).toFixed(1)}" stroke="${c.red}" stroke-width="2" marker-end="url(#arw-red)"/>
     <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="5.5" fill="${c.orange}" stroke="${c.ink}" stroke-width="1.6"/>
     <circle cx="${sx(range).toFixed(1)}" cy="152" r="4.5" fill="${c.green}" stroke="${c.ink}" stroke-width="1.4"/>
-    <text x="${sx(range).toFixed(1)}" y="170" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">R=${t?.range ?? '—'}m</text>
-    <text x="188" y="24" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.wire}">Hmax=${t?.maxHeight ?? '—'}m · g=${p.g} m/s²</text>
+    <text x="${Math.min(312, Math.max(70, sx(range))).toFixed(1)}" y="174" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">R=${t?.range ?? '—'}m</text>
+    <text x="188" y="24" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.wire}">H<tspan dy="2" font-size="7.5">max</tspan><tspan dy="-2">=${t?.maxHeight ?? '—'}m · g=${p.g} m/s²</tspan></text>
   `, c, 'aria-label="Sơ đồ quỹ đạo ném xiên 2D"');
 }
 
@@ -295,7 +295,7 @@ function drawThermo2D(p, t, c) {
     <text x="252" y="68" font-size="10.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">V = ${V.toFixed(1)} L</text>
     <text x="252" y="88" font-size="10.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${gasStroke}">T = ${T.toFixed(0)} K</text>
     <text x="252" y="108" font-size="10" font-family="IBM Plex Mono, monospace" fill="${c.muted}">U = ${t?.U ?? 0} kJ</text>
-    <text x="252" y="128" font-size="10" font-family="IBM Plex Mono, monospace" fill="${c.muted}">v_rms = ${t?.vRms ?? 0}</text>
+    <text x="252" y="128" font-size="10" font-family="IBM Plex Mono, monospace" fill="${c.muted}">v<tspan dy="2" font-size="7.5">rms</tspan><tspan dy="-2"> = ${t?.vRms ?? 0}</tspan></text>
     <text x="180" y="180" text-anchor="middle" font-size="10" font-weight="600" fill="${c.muted}">${esc(t?.carnotStage || t?.gasLabel || 'Khí lý tưởng')}</text>
   `, c, 'aria-label="Mặt cắt xi-lanh nhiệt học 2D"');
 }
@@ -323,9 +323,9 @@ function drawMagnetism2D(p, t, c) {
       <circle cx="180" cy="${py.toFixed(1)}" r="8" fill="${col}" stroke="${c.ink}" stroke-width="2"/>
       <text x="180" y="${(py + 3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">${isProton ? '+' : '−'}</text>
       <text x="${180 + vxDir * 48}" y="${(py + 4).toFixed(1)}" text-anchor="${isProton ? 'start' : 'end'}" font-size="10" font-weight="700" fill="${c.amber}">v</text>
-      <text x="188" y="${(py + 36).toFixed(1)}" font-size="10" font-weight="700" fill="${c.green}">F_L</text>
+      <text x="188" y="${(py + 36).toFixed(1)}" font-size="10" font-weight="700" fill="${c.green}">F<tspan dy="2" font-size="7.5">L</tspan></text>
       <text x="20" y="22" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.blue}">⊙ B = ${p.fieldB} T (+Y)</text>
-      <text x="180" y="178" text-anchor="middle" font-size="10" font-weight="600" fill="${c.muted}">Nhìn từ trên xuống · R = ${t?.radius ?? '—'} · F_L = ${t?.forceOrFlux ?? '—'}</text>
+      <text x="180" y="178" text-anchor="middle" font-size="10" font-weight="600" fill="${c.muted}">Nhìn từ trên xuống · R = ${t?.radius ?? '—'} · F<tspan dy="2" font-size="7.5">L</tspan><tspan dy="-2"> = ${t?.forceOrFlux ?? '—'}</tspan></text>
     `, c, 'aria-label="Sơ đồ lực Lorentz 2D"');
   }
 

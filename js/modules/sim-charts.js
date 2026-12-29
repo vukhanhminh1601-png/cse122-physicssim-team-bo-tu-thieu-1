@@ -373,7 +373,7 @@ export function createSimChartWidget(canvasEl) {
     ctx.fillStyle = c.text;
     ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('Đặc tuyến I(R) theo Định luật Ohm', gx, 16);
+    ctx.fillText('Đặc tuyến I(R)', gx, 16);
 
     const maxI = Math.max(2, U / Math.max(1, isPar ? 1.2 : Rb + r) * 1.1);
     drawAxes(gx, gy, gw, gh, c, 'R (Ω)', 'I (A)');
@@ -402,7 +402,7 @@ export function createSimChartWidget(canvasEl) {
     const vw = w - vx - 18;
     ctx.fillStyle = c.text;
     ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('Phân bổ Hiệu điện thế (V)', vx, 16);
+    ctx.fillText('Phân bổ U (V)', vx, 16);
 
     const uItems = [
       { label: 'U_đèn', val: Number(tel.Ubulb || 0), color: c.warn },
