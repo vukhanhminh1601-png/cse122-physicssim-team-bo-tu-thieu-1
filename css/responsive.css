@@ -26,11 +26,30 @@
     grid-template-columns: 1fr;
   }
 
-  .studio-shell {
+  .studio-shell,
+  .studio-shell.is-rail-collapsed {
     height: auto;
     min-height: 0;
     grid-template-columns: 1fr;
     grid-template-rows: auto;
+  }
+
+  .studio-shell.is-rail-collapsed .studio-rail-icons {
+    display: none;
+  }
+
+  .studio-shell.is-rail-collapsed .studio-rail-expanded,
+  .studio-shell.is-rail-collapsed .studio-search,
+  .studio-shell.is-rail-collapsed .studio-chapter-list {
+    display: flex !important;
+  }
+
+  .studio-strip-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .e101-panel {
+    height: auto;
   }
 
   .studio-sidebar {
