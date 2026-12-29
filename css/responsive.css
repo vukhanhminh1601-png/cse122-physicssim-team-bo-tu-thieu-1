@@ -38,8 +38,13 @@
     grid-template-columns: 1fr;
   }
 
-  .sim-canvas-wrap {
-    height: 440px;
+  .sim-canvas-wrap,
+  .sim-lab-workspace .sim-canvas-wrap {
+    height: 420px;
+  }
+
+  .sim-lab-workspace .sim-stage-card {
+    position: static;
   }
 
   .exam-layout {
@@ -121,7 +126,8 @@
     grid-template-columns: 1fr;
   }
 
-  .sim-canvas-wrap {
+  .sim-canvas-wrap,
+  .sim-lab-workspace .sim-canvas-wrap {
     height: 340px;
   }
 

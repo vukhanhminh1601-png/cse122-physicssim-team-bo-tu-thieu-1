@@ -1749,12 +1749,16 @@ input[type="range"] {
 
 /* Single-screen compact 3D Lab cockpit (pages/simulation.html) */
 .sim-lab-workspace {
-  grid-template-columns: minmax(0, 1.38fr) minmax(380px, 1fr);
+  grid-template-columns: minmax(0, 1.32fr) minmax(440px, 1fr);
   gap: 14px;
   align-items: start;
 }
+.sim-lab-workspace .sim-stage-card {
+  position: sticky;
+  top: calc(var(--nav-height) + 12px);
+}
 .sim-lab-workspace .sim-canvas-wrap {
-  height: clamp(320px, 44vh, 390px);
+  height: clamp(500px, calc(100vh - 145px), 630px);
 }
 .sim-lab-workspace .sim-realworld-hud {
   padding: 7px 11px;
@@ -1782,33 +1786,34 @@ input[type="range"] {
   min-width: 58px;
 }
 .sim-lab-workspace .sim-chart-panel {
-  padding: 7px 10px 9px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-color);
 }
 .sim-lab-workspace .sim-chart-panel .mb-2 {
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
 .sim-lab-workspace .sim-chart-panel canvas {
-  height: 155px;
+  height: 152px;
 }
 .sim-lab-workspace .sim-controls-card {
-  gap: 10px;
+  gap: 8px;
 }
 .sim-lab-workspace .sim-controls-card > .card {
-  padding: 12px 14px;
+  padding: 10px 13px;
 }
 .sim-lab-workspace .sim-controls-card h3 {
-  font-size: 0.92rem;
-  margin-bottom: 8px !important;
+  font-size: 0.88rem;
+  margin-bottom: 6px !important;
 }
 .sim-controls-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 14px;
+  grid-auto-flow: dense;
+  gap: 8px 12px;
   align-items: end;
 }
 .sim-controls-grid > :not(.control-group),
-.sim-controls-grid > .control-group:has(select),
-.sim-controls-grid > .control-group:has(button) {
+.sim-controls-grid > .ctrl-full {
   grid-column: 1 / -1;
 }
 .sim-controls-grid .control-group {
@@ -1836,23 +1841,23 @@ input[type="range"] {
   gap: 6px;
 }
 .sim-lab-workspace .telemetry-item {
-  padding: 7px 9px;
+  padding: 6px 8px;
 }
 .sim-lab-workspace .telemetry-label {
   font-size: 0.68rem;
   line-height: 1.2;
 }
 .sim-lab-workspace .telemetry-value {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   margin-top: 2px;
 }
 .sim-lab-workspace .live-formula-box {
-  padding: 8px 10px;
-  margin-top: 8px !important;
-  font-size: 0.82rem;
+  padding: 7px 9px;
+  margin-top: 6px !important;
+  font-size: 0.8rem;
 }
 .sim-lab-workspace .live-formula-sub {
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   margin-top: 4px;
   padding-top: 4px;
 }

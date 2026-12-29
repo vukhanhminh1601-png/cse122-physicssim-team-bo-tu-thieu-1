@@ -85,14 +85,6 @@
             <button class="btn btn-outline btn-sm" id="btn-log-data">📋 Ghi nhận phép đo</button>
           </div>
         </div>
-
-        <div class="sim-chart-panel" id="sim-chart-panel">
-          <div class="flex-between mb-2">
-            <strong class="text-xs text-muted">📈 Đồ thị Vật lý đồng bộ thời gian thực</strong>
-            <span class="text-xs text-muted" id="sim-chart-hint">Tự động cập nhật khi kéo thông số</span>
-          </div>
-          <canvas id="sim-live-chart"></canvas>
-        </div>
       </div>
 
       <aside class="sim-controls-card">
@@ -110,6 +102,13 @@
           </div>
         </div>
 
+        <div class="card sim-chart-panel" id="sim-chart-panel">
+          <div class="flex-between mb-2">
+            <h3 style="margin-bottom:0 !important;">📈 Đồ thị Vật lý đồng bộ</h3>
+            <span class="text-xs text-muted" id="sim-chart-hint">Cập nhật thời gian thực</span>
+          </div>
+          <canvas id="sim-live-chart"></canvas>
+        </div>
       </aside>
     </div>
 
@@ -576,6 +575,10 @@
             <input type="range" id="ctrl-h0" min="0" max="15" step="0.5" value="${initP.h0}" />
           </div>
           <div class="control-group">
+            <div class="control-label-row"><label>Hệ số cản không khí (k)</label><span class="control-val" id="val-drag">${initP.drag}</span></div>
+            <input type="range" id="ctrl-drag" min="0" max="0.06" step="0.005" value="${initP.drag}" />
+          </div>
+          <div class="control-group ctrl-full">
             <div class="control-label-row"><label>Môi trường trọng lực (g)</label><span class="control-val" id="val-g">${initP.g} m/s²</span></div>
             <select class="form-select" id="ctrl-g">
               <option value="9.81" ${initP.g === 9.81 ? 'selected' : ''}>🌍 Trái Đất (9.81 m/s²)</option>
@@ -583,10 +586,6 @@
               <option value="3.71" ${initP.g === 3.71 ? 'selected' : ''}>🔴 Sao Hỏa (3.71 m/s²)</option>
               <option value="24.79" ${initP.g === 24.79 ? 'selected' : ''}>🟠 Sao Mộc (24.79 m/s²)</option>
             </select>
-          </div>
-          <div class="control-group">
-            <div class="control-label-row"><label>Hệ số cản không khí (k)</label><span class="control-val" id="val-drag">${initP.drag}</span></div>
-            <input type="range" id="ctrl-drag" min="0" max="0.06" step="0.005" value="${initP.drag}" />
           </div>
           <div class="flex flex-wrap gap-2 text-xs">
             <span class="badge badge-red">↓ Đỏ: Trọng lực g (luôn hướng xuống)</span>
@@ -685,7 +684,7 @@
         bindRange('coldTemp', 'coldTemp', ' K');
       } else if (type === 'circuit') {
         controlsBody.innerHTML = `
-          <div class="control-group">
+          <div class="control-group ctrl-full">
             <div class="control-label-row"><label>Sơ đồ mắc mạch</label></div>
             <select class="form-select" id="ctrl-topology">
               <option value="series" ${initP.topology !== 'parallel' ? 'selected' : ''}>🔗 Mắc nối tiếp (chia áp)</option>
@@ -741,6 +740,13 @@
             </select>
           </div>
           <div class="control-group">
+            <div class="control-label-row"><label>Loại hạt mang điện (Lorentz)</label></div>
+            <select class="form-select" id="ctrl-chargeQ">
+              <option value="-1" ${initP.chargeQ < 0 ? 'selected' : ''}>🔵 Electron (q < 0)</option>
+              <option value="1" ${initP.chargeQ > 0 ? 'selected' : ''}>🟠 Proton (q > 0)</option>
+            </select>
+          </div>
+          <div class="control-group">
             <div class="control-label-row"><label>Cảm ứng từ B</label><span class="control-val" id="val-fieldB">${initP.fieldB} T</span></div>
             <input type="range" id="ctrl-fieldB" min="0.4" max="2.5" step="0.1" value="${initP.fieldB}" />
           </div>
@@ -751,13 +757,6 @@
           <div class="control-group">
             <div class="control-label-row"><label>Số vòng dây Solenoid (N)</label><span class="control-val" id="val-turnsN">${initP.turnsN} vòng</span></div>
             <input type="range" id="ctrl-turnsN" min="6" max="20" step="1" value="${initP.turnsN}" />
-          </div>
-          <div class="control-group">
-            <div class="control-label-row"><label>Loại hạt mang điện (Lorentz)</label></div>
-            <select class="form-select" id="ctrl-chargeQ">
-              <option value="-1" ${initP.chargeQ < 0 ? 'selected' : ''}>🔵 Electron (q < 0)</option>
-              <option value="1" ${initP.chargeQ > 0 ? 'selected' : ''}>🟠 Proton (q > 0)</option>
-            </select>
           </div>
           <div class="control-group">
             <div class="control-label-row"><label>Góc nâng xoắn ốc (Lorentz)</label><span class="control-val" id="val-pitchAngle">${initP.pitchAngle}°</span></div>
@@ -788,12 +787,6 @@
           <div class="control-group">
             <div class="control-label-row"><label>Chiết suất lăng kính (n)</label><span class="control-val" id="val-ior">${initP.ior}</span></div>
             <input type="range" id="ctrl-ior" min="1.2" max="2.42" step="0.02" value="${initP.ior}" />
-            <div class="flex flex-wrap gap-2 mt-2">
-              <button type="button" class="btn btn-secondary btn-sm" data-ior="1.33">Nước (1.33)</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-ior="1.52">Crown (1.52)</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-ior="1.66">Flint (1.66)</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-ior="2.42">Kim cương (2.42)</button>
-            </div>
           </div>
           <div class="control-group">
             <div class="control-label-row"><label>Góc chiết quang đỉnh (A)</label><span class="control-val" id="val-apexAngle">${initP.apexAngle}°</span></div>
@@ -802,6 +795,12 @@
           <div class="control-group">
             <div class="control-label-row"><label>Bước sóng tia Laser (λ)</label><span class="control-val" id="val-wavelength">${initP.wavelength} nm</span></div>
             <input type="range" id="ctrl-wavelength" min="400" max="700" step="2" value="${initP.wavelength}" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn btn-secondary btn-sm" data-ior="1.33">Nước (1.33)</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-ior="1.52">Crown (1.52)</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-ior="1.66">Flint (1.66)</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-ior="2.42">Kim cương (2.42)</button>
           </div>
           <label class="checkbox-row">
             <input type="checkbox" id="ctrl-white" ${initP.whiteLight ? 'checked' : ''} />
@@ -827,7 +826,7 @@
         });
       } else if (type === 'waves') {
         controlsBody.innerHTML = `
-          <div class="control-group">
+          <div class="control-group ctrl-full">
             <div class="control-label-row"><label>Chế độ Sóng 3D</label></div>
             <select class="form-select" id="ctrl-waveMode">
               <option value="transverse" ${initP.mode === 'transverse' ? 'selected' : ''}>〰️ Sóng ngang trên dây 3D</option>
