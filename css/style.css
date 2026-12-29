@@ -5,25 +5,30 @@
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
-  /* Màu nền & bề mặt (Light Mode) */
-  --bg-body: #f4f7fb;
+  /* Màu nền & bề mặt (Light Mode — Modern Editorial + Noise) */
+  --bg-body: #eeeff3;
   --bg-surface: #ffffff;
-  --bg-surface-2: #eef2f9;
-  --bg-glass: rgba(255, 255, 255, 0.82);
-  --bg-canvas: #0f172a;
+  --bg-surface-2: #f0f1f5;
+  --bg-glass: rgba(255, 255, 255, 0.78);
+  --bg-canvas: #0c0e14;
+  --bg-page-gradient:
+    radial-gradient(ellipse 70% 45% at 85% 0%, rgba(99, 102, 241, 0.09), transparent 65%),
+    radial-gradient(ellipse 55% 38% at 12% 0%, rgba(37, 99, 235, 0.06), transparent 58%),
+    linear-gradient(180deg, #f7f7f9 0%, #e7e9ef 100%);
+  --noise-opacity: 0.04;
 
   /* Màu chữ */
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
   --text-inverse: #ffffff;
 
-  /* Viền & bóng đổ */
-  --border-color: #dbe3f0;
-  --border-strong: #c1cee2;
-  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.08);
-  --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.14);
+  /* Viền & bóng đổ đa lớp */
+  --border-color: rgba(17, 24, 39, 0.10);
+  --border-strong: rgba(17, 24, 39, 0.18);
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05), 0 10px 26px -8px rgba(17, 24, 39, 0.10);
+  --shadow-md: 0 2px 6px rgba(17, 24, 39, 0.06), 0 16px 36px -8px rgba(17, 24, 39, 0.13);
+  --shadow-lg: 0 4px 12px rgba(17, 24, 39, 0.08), 0 24px 56px -12px rgba(17, 24, 39, 0.18);
 
   /* Thương hiệu & 5 lĩnh vực Vật lý */
   --primary: #2563eb;
@@ -62,28 +67,33 @@
   --transition: 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Chế độ tối (Dark Mode) — Tối ưu quan sát thí nghiệm WebGL 3D */
+/* Chế độ tối (Dark Mode — Modern Editorial + Noise kiểu Linear/Raycast) */
 [data-theme="dark"] {
-  --bg-body: #090e1a;
-  --bg-surface: #111827;
-  --bg-surface-2: #1a2438;
-  --bg-glass: rgba(17, 24, 39, 0.84);
-  --bg-canvas: #050914;
+  --bg-body: #0b0c10;
+  --bg-surface: #161821;
+  --bg-surface-2: #1e212d;
+  --bg-glass: rgba(16, 18, 24, 0.80);
+  --bg-canvas: #07080c;
+  --bg-page-gradient:
+    radial-gradient(ellipse 65% 45% at 50% -15%, rgba(129, 140, 248, 0.16), transparent 70%),
+    radial-gradient(ellipse 45% 32% at 88% 12%, rgba(56, 189, 248, 0.07), transparent 60%),
+    linear-gradient(180deg, #101218 0%, #090a0e 100%);
+  --noise-opacity: 0.045;
 
-  --text-primary: #f1f5f9;
+  --text-primary: #f3f4f6;
   --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  --text-muted: #9ca3af;
 
-  --border-color: #24324a;
-  --border-strong: #334666;
-  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
-  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.56);
+  --border-color: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 6px 20px rgba(0, 0, 0, 0.45);
+  --shadow-md: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 16px 40px rgba(0, 0, 0, 0.62);
+  --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 28px 64px rgba(0, 0, 0, 0.72);
 
   --primary: #3b82f6;
   --primary-hover: #60a5fa;
-  --primary-soft: rgba(59, 130, 246, 0.18);
-  --accent-soft: rgba(6, 182, 212, 0.18);
+  --primary-soft: rgba(96, 165, 250, 0.16);
+  --accent-soft: rgba(6, 182, 212, 0.16);
 }
 
 /* Reset cơ bản */
@@ -96,11 +106,16 @@
 html {
   scroll-behavior: smooth;
   font-size: 16px;
+  background-color: var(--bg-body);
 }
 
 body {
+  position: relative;
+  isolation: isolate;
   font-family: var(--font-sans);
   background-color: var(--bg-body);
+  background-image: var(--bg-page-gradient);
+  background-attachment: fixed;
   color: var(--text-primary);
   line-height: 1.6;
   min-height: 100vh;
@@ -108,6 +123,17 @@ body {
   flex-direction: column;
   transition: background-color var(--transition), color var(--transition);
   overflow-x: hidden;
+}
+
+/* Lớp nhiễu hạt mịn SVG (subtle grain) tạo chất liệu & chiều sâu không gian */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--noise-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 main {
@@ -345,7 +371,9 @@ code, pre, .mono {
 
 .footer {
   border-top: 1px solid var(--border-color);
-  background: var(--bg-surface);
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   padding: 40px 0 28px;
   margin-top: 48px;
 }
@@ -622,8 +650,8 @@ code, pre, .mono {
   padding: 52px 0 68px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 15% 20%, rgba(37, 99, 235, 0.14), transparent 45%),
-    radial-gradient(circle at 85% 30%, rgba(6, 182, 212, 0.14), transparent 45%);
+    radial-gradient(ellipse 60% 45% at 18% 15%, rgba(99, 102, 241, 0.11), transparent 55%),
+    radial-gradient(ellipse 55% 42% at 84% 25%, rgba(56, 189, 248, 0.08), transparent 55%);
 }
 
 .hero-grid {
@@ -744,7 +772,9 @@ code, pre, .mono {
 .page-header {
   padding: 32px 0 24px;
   border-bottom: 1px solid var(--border-color);
-  background: var(--bg-surface);
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   margin-bottom: 28px;
 }
 
@@ -1085,8 +1115,8 @@ input[type="range"] {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(9, 14, 26, 0.65);
-  backdrop-filter: blur(4px);
+  background: rgba(7, 8, 12, 0.68);
+  backdrop-filter: blur(6px);
   display: none;
   align-items: center;
   justify-content: center;

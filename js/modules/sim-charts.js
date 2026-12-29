@@ -14,12 +14,12 @@ function getThemeColors() {
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
   return isDark
     ? {
-        bg: '#0b1224',
-        grid: 'rgba(148, 163, 184, 0.16)',
-        axis: '#64748b',
-        text: '#e2e8f0',
-        muted: '#94a3b8',
-        primary: '#38bdf8',
+        bg: '#101218',
+        grid: 'rgba(255, 255, 255, 0.08)',
+        axis: '#6b7280',
+        text: '#f3f4f6',
+        muted: '#9ca3af',
+        primary: '#60a5fa',
         accent: '#a855f7',
         good: '#22c55e',
         warn: '#f59e0b',
@@ -27,11 +27,11 @@ function getThemeColors() {
         orange: '#f97316'
       }
     : {
-        bg: '#f8fafc',
-        grid: 'rgba(100, 116, 139, 0.18)',
-        axis: '#64748b',
-        text: '#0f172a',
-        muted: '#475569',
+        bg: '#f7f7f9',
+        grid: 'rgba(17, 24, 39, 0.09)',
+        axis: '#6b7280',
+        text: '#111827',
+        muted: '#4b5563',
         primary: '#2563eb',
         accent: '#7c3aed',
         good: '#16a34a',
