@@ -3111,6 +3111,29 @@ body.projector-mode .studio-projector-wrap {
   color: #0369a1;
 }
 
+.studio-shell-editor {
+  grid-template-columns: 275px minmax(0, 1fr) 435px;
+}
+@media (max-width: 1220px) {
+  .studio-shell-editor {
+    grid-template-columns: 220px minmax(340px, 1fr);
+    grid-template-rows: minmax(420px, 60vh) auto;
+    height: auto;
+    min-height: calc(100vh - 64px);
+    overflow: visible;
+  }
+  .studio-shell-editor .studio-inspector {
+    grid-column: 1 / -1;
+    height: auto;
+    overflow: visible;
+  }
+}
+@media (max-width: 760px) {
+  .studio-shell-editor {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+}
 .sim-3d-viewbar {
   position: absolute;
   top: 50px;
@@ -3119,12 +3142,18 @@ body.projector-mode .studio-projector-wrap {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 4px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid #d6cdbc;
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
   backdrop-filter: blur(8px);
+}
+.sim-3d-viewbar::-webkit-scrollbar {
+  display: none;
 }
 .sim-3d-viewbar.is-dark {
   background: rgba(15, 23, 42, 0.84);
@@ -3177,8 +3206,4 @@ body.projector-mode .studio-projector-wrap {
   color: #121c2b;
   border-color: #d6cdbc;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-}
-#editor-3d-preview > .sim-3d-viewbar {
-  top: 10px;
-  right: 10px;
 }

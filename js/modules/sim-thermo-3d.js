@@ -46,9 +46,9 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
   const w = container.clientWidth || 720;
   const h = container.clientHeight || 500;
   const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 150);
-  const DEFAULT_CAM_POS = new THREE.Vector3(5.6, 5.2, 8.8);
-  const TOP_CAM_POS = new THREE.Vector3(0, 14, 0.01);
-  const DEFAULT_TARGET = new THREE.Vector3(0, 2.5, 0);
+  const DEFAULT_CAM_POS = new THREE.Vector3(6.4, 5.8, 11.2);
+  const TOP_CAM_POS = new THREE.Vector3(0, 15, 0.01);
+  const DEFAULT_TARGET = new THREE.Vector3(-0.3, 2.75, 0);
   camera.position.copy(DEFAULT_CAM_POS);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -420,7 +420,7 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
       {
         id: 'piston',
         label: `PISTON · V = ${activeV.toFixed(1)} L`,
-        pos: new THREE.Vector3(0, pistonY + 1.5, 0)
+        pos: new THREE.Vector3(0, pistonY + 1.35, 0)
       },
       {
         id: 'temp',
@@ -431,18 +431,10 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
       {
         id: 'pressure',
         label: `p = ${lastTelemetry.P || '0'} kPa`,
-        pos: new THREE.Vector3(-2.9, BASE_TOP_Y + 4.75, 0),
+        pos: new THREE.Vector3(-2.9, BASE_TOP_Y + 4.5, 0),
         variant: 'readout'
       }
     ];
-    if (params.process === 'carnot' && carnotStage) {
-      tags.push({
-        id: 'carnot',
-        label: carnotStage,
-        pos: new THREE.Vector3(0, BASE_TOP_Y + CYL_HEIGHT + 0.75, 0),
-        variant: 'accent'
-      });
-    }
     rig.updateCallouts(tags);
     renderer.render(scene, camera);
   }

@@ -299,12 +299,12 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
       {
         id: 'block',
         label: `VẬT m = ${params.mass} kg`,
-        pos: new THREE.Vector3(tipPos.center.x, tipPos.center.y + 1.05, 0)
+        pos: new THREE.Vector3(tipPos.center.x - 1.15, tipPos.center.y + 1.1, 0)
       },
       {
         id: 'accel',
         label: `a = ${physicsState.a.toFixed(2)} m/s²`,
-        pos: new THREE.Vector3(tipPos.center.x, tipPos.center.y + 1.85, 0),
+        pos: new THREE.Vector3(tipPos.center.x + 1.65, tipPos.center.y + 1.25, 0),
         variant: 'readout'
       },
       {
@@ -326,7 +326,12 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
       }
     ];
     if (tipPos.showFms) {
-      tags.push({ id: 'vecFms', label: 'F_ms', pos: tipPos.Fms, variant: 'accent' });
+      tags.push({
+        id: 'vecFms',
+        label: 'F_ms',
+        pos: new THREE.Vector3(tipPos.Fms.x - 0.35, tipPos.Fms.y + 0.15, tipPos.Fms.z),
+        variant: 'accent'
+      });
     }
     rig.updateCallouts(tags);
     renderer.render(scene, camera);

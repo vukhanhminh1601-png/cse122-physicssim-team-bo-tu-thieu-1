@@ -73,9 +73,9 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
   const w = container.clientWidth || 720;
   const h = container.clientHeight || 500;
   const camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 150);
-  const DEFAULT_CAM_POS = new THREE.Vector3(0, 9.2, 9.5);
-  const TOP_CAM_POS = new THREE.Vector3(0.5, 16, 0.01);
-  const DEFAULT_TARGET = new THREE.Vector3(0.5, 0.8, 0);
+  const DEFAULT_CAM_POS = new THREE.Vector3(0.6, 10.6, 14.2);
+  const TOP_CAM_POS = new THREE.Vector3(0.8, 19, 0.01);
+  const DEFAULT_TARGET = new THREE.Vector3(0.8, 0.9, 0);
   camera.position.copy(DEFAULT_CAM_POS);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });

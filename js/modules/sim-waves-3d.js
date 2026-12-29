@@ -35,8 +35,8 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
   const w = container.clientWidth || 720;
   const h = container.clientHeight || 500;
   const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 150);
-  const DEFAULT_CAM_POS = new THREE.Vector3(0, 6.2, 12.2);
-  const TOP_CAM_POS = new THREE.Vector3(0, 17, 0.01);
+  const DEFAULT_CAM_POS = new THREE.Vector3(0, 6.6, 14.8);
+  const TOP_CAM_POS = new THREE.Vector3(0, 19, 0.01);
   const DEFAULT_TARGET = new THREE.Vector3(0, 0.4, 0);
   camera.position.copy(DEFAULT_CAM_POS);
 
@@ -468,18 +468,18 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
         {
           id: 'refBead',
           label: 'PHẦN TỬ DAO ĐỘNG (⊥)',
-          pos: new THREE.Vector3(ref.mesh.position.x, ref.mesh.position.y + 0.85, 0),
+          pos: new THREE.Vector3(ref.mesh.position.x, ref.mesh.position.y + 1.05, 0),
           variant: 'accent'
         },
         {
           id: 'propDir',
           label: 'HƯỚNG TRUYỀN SÓNG',
-          pos: new THREE.Vector3(-2.5, 2.65, 0)
+          pos: new THREE.Vector3(-2.6, 3.05, 0)
         },
         {
           id: 'speed',
           label: `v = ${lastTelemetry.v || '0'} m/s`,
-          pos: new THREE.Vector3(4.5, 2.5, 0),
+          pos: new THREE.Vector3(3.4, 2.65, 0),
           variant: 'readout'
         }
       ]);

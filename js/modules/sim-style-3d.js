@@ -253,10 +253,18 @@ export function createCalloutLayer(container) {
         el.style.opacity = '0';
         continue;
       }
-      const sx = (proj.x * 0.5 + 0.5) * width;
-      const sy = (-proj.y * 0.5 + 0.5) * height;
-      const off = sx < -30 || sx > width + 30 || sy < -30 || sy > height + 30;
-      el.style.opacity = off ? '0' : '1';
+      let sx = (proj.x * 0.5 + 0.5) * width;
+      let sy = (-proj.y * 0.5 + 0.5) * height;
+      const farOut = sx < -60 || sx > width + 60 || sy < -50 || sy > height + 50;
+      if (farOut) {
+        el.style.opacity = '0';
+        continue;
+      }
+      const halfW = (el.offsetWidth || 80) / 2;
+      const pillH = el.offsetHeight || 24;
+      sx = Math.max(halfW + 8, Math.min(width - halfW - 8, sx));
+      sy = Math.max(pillH + 8, Math.min(height - 8, sy));
+      el.style.opacity = '1';
       el.style.left = `${sx.toFixed(1)}px`;
       el.style.top = `${sy.toFixed(1)}px`;
     }

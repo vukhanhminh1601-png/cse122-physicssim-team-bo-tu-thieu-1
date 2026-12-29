@@ -36,9 +36,9 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
   const w = container.clientWidth || 720;
   const h = container.clientHeight || 500;
   const camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 300);
-  const DEFAULT_CAM_POS = new THREE.Vector3(14, 11, 24);
-  const TOP_CAM_POS = new THREE.Vector3(8, 34, 0.01);
-  const DEFAULT_TARGET = new THREE.Vector3(8, 3, 0);
+  const DEFAULT_CAM_POS = new THREE.Vector3(11.5, 11.5, 29.5);
+  const TOP_CAM_POS = new THREE.Vector3(9.5, 38, 0.01);
+  const DEFAULT_TARGET = new THREE.Vector3(9.5, 3.0, 0);
   camera.position.copy(DEFAULT_CAM_POS);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -380,23 +380,23 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
       {
         id: 'launcher',
         label: `BỆ PHÓNG (h₀ = ${params.h0} m)`,
-        pos: new THREE.Vector3(0, params.h0 * SCALE + 1.35, 0)
+        pos: new THREE.Vector3(-0.6, params.h0 * SCALE + 1.5, 0)
       },
       {
         id: 'peak',
         label: `ĐỈNH H_max = ${maxH.toFixed(1)} m`,
-        pos: new THREE.Vector3(peakX * SCALE, maxH * SCALE + 1.05, 0)
+        pos: new THREE.Vector3(peakX * SCALE, maxH * SCALE + 2.25, 0)
       },
       {
         id: 'target',
         label: `R = ${totalRange.toFixed(1)} m`,
-        pos: new THREE.Vector3(totalRange * SCALE, 0.85, 0),
+        pos: new THREE.Vector3(totalRange * SCALE, 0.95, 0),
         variant: 'readout'
       },
       {
         id: 'ball',
         label: `v = ${currentTelemetry.v || '0.0'} m/s`,
-        pos: new THREE.Vector3(ball.position.x, ball.position.y + 0.95, 0),
+        pos: new THREE.Vector3(ball.position.x, Math.max(0.95, ball.position.y - 0.55), 0),
         variant: 'accent'
       }
     ]);
