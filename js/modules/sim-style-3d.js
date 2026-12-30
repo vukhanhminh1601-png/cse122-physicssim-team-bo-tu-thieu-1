@@ -492,3 +492,192 @@ export function attachStudioRig({
     }
   };
 }
+
+/**
+ * Thông báo cho giao diện (simulation.html / sim-editor.html) biết thông số vừa đổi
+ * do người dùng click trực tiếp lên linh kiện trong khung 3D.
+ */
+export function notifyParamsChanged(container, params = {}) {
+  if (!container || typeof container.dispatchEvent !== 'function') return;
+  container.dispatchEvent(new CustomEvent('physicssim:params-changed', {
+    bubbles: true,
+    detail: { params: { ...params } }
+  }));
+}
+
+/**
+ * Gắn bộ kiểm tra tương tác 3D (hover hiện thẻ thông tin công dụng + click thao tác trực tiếp).
+ * Tự phân biệt thao tác Click (< 6px) với kéo xoay OrbitControls để không bấm nhầm khi xoay camera.
+ */
+export function attachPartInspector({ container, domElement, camera, getParts, onHoverChange } = {}) {
+  if (typeof document === 'undefined' || !container || !domElement || !camera || typeof getParts !== 'function') {
+    return { hide: () => {}, dispose: () => {} };
+  }
+
+  const host = container.closest?.('.sim-canvas-wrap') || container;
+  if (getComputedStyle(host).position === 'static') {
+    host.style.position = 'relative';
+  }
+
+  const tooltip = document.createElement('div');
+  tooltip.className = 'sim-3d-tooltip';
+  tooltip.setAttribute('role', 'tooltip');
+  tooltip.hidden = true;
+  tooltip.innerHTML = `
+    <div class="sim-3d-tooltip-title"></div>
+    <div class="sim-3d-tooltip-desc"></div>
+    <div class="sim-3d-tooltip-action" hidden></div>
+  `;
+  host.appendChild(tooltip);
+
+  const titleEl = tooltip.querySelector('.sim-3d-tooltip-title');
+  const descEl = tooltip.querySelector('.sim-3d-tooltip-desc');
+  const actionEl = tooltip.querySelector('.sim-3d-tooltip-action');
+
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+
+  let hoveredPart = null;
+  let pointerDownPos = null;
+  let isDragging = false;
+
+  function findOwningPart(hitObj, parts) {
+    let cur = hitObj;
+    while (cur) {
+      for (const part of parts) {
+        const targets = Array.isArray(part.objects) ? part.objects : [part.object];
+        if (targets.some(t => t && t === cur)) return part;
+      }
+      cur = cur.parent;
+    }
+    return null;
+  }
+
+  function pickPartAt(ev) {
+    const parts = (getParts() || []).filter(Boolean);
+    if (!parts.length) return null;
+    const rect = domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    pointerNdc.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+
+    const meshTargets = [];
+    for (const part of parts) {
+      const roots = Array.isArray(part.objects) ? part.objects : [part.object];
+      for (const root of roots) {
+        if (!root || root.visible === false) continue;
+        meshTargets.push(root);
+      }
+    }
+    if (!meshTargets.length) return null;
+    const hits = raycaster.intersectObjects(meshTargets, true);
+    for (const hit of hits) {
+      const part = findOwningPart(hit.object, parts);
+      if (part) return part;
+    }
+    return null;
+  }
+
+  function renderTooltip(part, ev) {
+    const title = typeof part.title === 'function' ? part.title() : part.title;
+    const desc = typeof part.desc === 'function' ? part.desc() : part.desc;
+    const actionHint = typeof part.actionHint === 'function' ? part.actionHint() : part.actionHint;
+
+    titleEl.textContent = title || '';
+    descEl.textContent = desc || '';
+    if (actionHint) {
+      actionEl.textContent = actionHint;
+      actionEl.hidden = false;
+    } else {
+      actionEl.hidden = true;
+    }
+    tooltip.hidden = false;
+
+    const hostRect = host.getBoundingClientRect();
+    let x = ev.clientX - hostRect.left + 16;
+    let y = ev.clientY - hostRect.top + 14;
+    const tw = tooltip.offsetWidth || 228;
+    const th = tooltip.offsetHeight || 86;
+    if (x + tw + 10 > hostRect.width) x = ev.clientX - hostRect.left - tw - 14;
+    if (y + th + 10 > hostRect.height) y = ev.clientY - hostRect.top - th - 14;
+    x = Math.max(10, Math.min(hostRect.width - tw - 10, x));
+    y = Math.max(10, Math.min(hostRect.height - th - 10, y));
+    tooltip.style.left = `${x.toFixed(1)}px`;
+    tooltip.style.top = `${y.toFixed(1)}px`;
+  }
+
+  function hide() {
+    tooltip.hidden = true;
+    if (hoveredPart !== null) {
+      hoveredPart = null;
+      domElement.style.cursor = '';
+      onHoverChange?.(null);
+    }
+  }
+
+  const onPointerDown = (ev) => {
+    pointerDownPos = { x: ev.clientX, y: ev.clientY };
+    isDragging = false;
+  };
+
+  const onPointerMove = (ev) => {
+    if (pointerDownPos && ev.buttons > 0) {
+      const dist = Math.hypot(ev.clientX - pointerDownPos.x, ev.clientY - pointerDownPos.y);
+      if (dist >= 6) {
+        isDragging = true;
+        hide();
+        return;
+      }
+    }
+    const part = pickPartAt(ev);
+    if (!part) {
+      hide();
+      return;
+    }
+    if (part !== hoveredPart) {
+      hoveredPart = part;
+      domElement.style.cursor = typeof part.onClick === 'function' ? 'pointer' : 'help';
+      onHoverChange?.(part);
+    }
+    renderTooltip(part, ev);
+  };
+
+  const onPointerUp = (ev) => {
+    const start = pointerDownPos;
+    const dragged = isDragging;
+    pointerDownPos = null;
+    isDragging = false;
+    if (!start || dragged) return;
+    if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) >= 6) return;
+
+    const part = pickPartAt(ev);
+    if (part && typeof part.onClick === 'function') {
+      part.onClick(ev);
+      renderTooltip(part, ev);
+    }
+  };
+
+  const onPointerLeave = () => {
+    pointerDownPos = null;
+    isDragging = false;
+    hide();
+  };
+
+  domElement.addEventListener('pointerdown', onPointerDown, true);
+  domElement.addEventListener('pointermove', onPointerMove);
+  domElement.addEventListener('pointerup', onPointerUp, true);
+  domElement.addEventListener('pointerleave', onPointerLeave);
+
+  return {
+    hide,
+    dispose: () => {
+      hide();
+      domElement.removeEventListener('pointerdown', onPointerDown, true);
+      domElement.removeEventListener('pointermove', onPointerMove);
+      domElement.removeEventListener('pointerup', onPointerUp, true);
+      domElement.removeEventListener('pointerleave', onPointerLeave);
+      tooltip.remove();
+    }
+  };
+}

@@ -3606,3 +3606,62 @@ body.projector-mode .studio-projector-wrap {
   border-color: #d6cdbc;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
+
+/* Thẻ thông tin công dụng khi di chuột (hover) vào linh kiện 3D */
+.sim-3d-tooltip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  width: 242px;
+  max-width: calc(100% - 20px);
+  padding: 10px 12px;
+  border-radius: 11px;
+  pointer-events: none;
+  background: rgba(255, 253, 249, 0.97);
+  border: 1px solid #d6cdbc;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+  color: #121c2b;
+  backdrop-filter: blur(8px);
+}
+.sim-canvas-wrap:not(.is-light-bench) .sim-3d-tooltip,
+[data-theme="dark"] .sim-3d-tooltip {
+  background: rgba(15, 23, 42, 0.94);
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #f1f5f9;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+}
+.sim-3d-tooltip-title {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  color: #0f172a;
+}
+.sim-canvas-wrap:not(.is-light-bench) .sim-3d-tooltip-title,
+[data-theme="dark"] .sim-3d-tooltip-title {
+  color: #7dd3fc;
+}
+.sim-3d-tooltip-desc {
+  font-size: 0.76rem;
+  line-height: 1.42;
+  color: #334155;
+}
+.sim-canvas-wrap:not(.is-light-bench) .sim-3d-tooltip-desc,
+[data-theme="dark"] .sim-3d-tooltip-desc {
+  color: #cbd5e1;
+}
+.sim-3d-tooltip-action {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(13, 148, 136, 0.32);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0d9488;
+}
+.sim-canvas-wrap:not(.is-light-bench) .sim-3d-tooltip-action,
+[data-theme="dark"] .sim-3d-tooltip-action {
+  color: #2dd4bf;
+}

@@ -18,7 +18,9 @@ import {
   addInkOutline,
   addCreaseLines,
   createContactShadow,
-  attachStudioRig
+  attachStudioRig,
+  attachPartInspector,
+  notifyParamsChanged
 } from './sim-style-3d.js';
 
 /**
@@ -507,6 +509,35 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
 
   rebuildOptics();
 
+  const inspector = attachPartInspector({
+    container,
+    domElement: renderer.domElement,
+    camera,
+    getParts: () => [
+      {
+        object: laserGroup,
+        title: () => params.whiteLight ? 'NGUỒN ÁNH SÁNG TRẮNG' : `NGUỒN LASER · λ = ${params.wavelength} nm`,
+        desc: 'Phát chùm tia tới mặt bên thứ nhất của lăng kính với góc tới i₁.',
+        actionHint: () => params.whiteLight ? '👆 Click để chuyển về Laser đơn sắc' : '👆 Click để bật tán sắc ánh sáng trắng 7 màu',
+        onClick: () => {
+          params.whiteLight = !params.whiteLight;
+          rebuildOptics();
+          notifyParamsChanged(container, params);
+        }
+      },
+      {
+        object: prismMesh,
+        title: () => `LĂNG KÍNH · A = ${params.apexAngle}° · n = ${params.ior}`,
+        desc: 'Khúc xạ tia sáng qua 2 mặt bên theo định luật Snell. Ánh sáng tím bị lệch nhiều hơn đỏ (tán sắc Cauchy).'
+      },
+      {
+        object: screenBoard,
+        title: 'MÀN HỨNG QUANG PHỔ',
+        desc: 'Hiển thị vệt sáng ló ra khỏi lăng kính để đo góc lệch D hoặc quan sát dải cầu vồng 7 màu.'
+      }
+    ]
+  });
+
   let animId = null;
   function animate() {
     animId = requestAnimationFrame(animate);
@@ -574,6 +605,7 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
     dispose: () => {
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
+      inspector.dispose();
       rig.dispose();
       controls.dispose();
       renderer.dispose();

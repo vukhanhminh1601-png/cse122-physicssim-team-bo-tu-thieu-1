@@ -12,7 +12,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   createToonMat,
   addInkOutline,
-  attachStudioRig
+  attachStudioRig,
+  attachPartInspector
 } from './sim-style-3d.js';
 
 export function createWavesSim(container, initialParams = {}, onTelemetry = null) {
@@ -177,11 +178,13 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
 
       const postGeo = new THREE.CylinderGeometry(0.12, 0.14, 3.6, 16);
       const postMat = createToonMat(0x64748b);
+      const posts = [];
       [-L / 2, L / 2].forEach(px => {
         const post = new THREE.Mesh(postGeo, postMat);
         post.position.set(px, 0, 0);
         addInkOutline(post, 1.09);
         worldGroup.add(post);
+        posts.push(post);
       });
 
       const COUNT = 61;
@@ -201,18 +204,20 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
       // Đánh dấu n + 1 nút sóng đứng yên màu đỏ (có viền mực)
       const nodeGeo = new THREE.SphereGeometry(0.18, 16, 16);
       const nodeMat = createToonMat(0xef4444);
+      const nodeMeshes = [];
       for (let k = 0; k <= n; k++) {
         const nx = -L / 2 + (k / n) * L;
         const node = new THREE.Mesh(nodeGeo, nodeMat);
         node.position.set(nx, 0, 0);
         addInkOutline(node, 1.12);
         worldGroup.add(node);
+        nodeMeshes.push(node);
       }
 
       const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
       worldGroup.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: dark ? 0x67e8f9 : 0x0369a1 })));
 
-      runtime = { kind: 'standing', beads, lineGeo, L, n };
+      runtime = { kind: 'standing', beads, lineGeo, L, n, posts, nodeMeshes };
     } else {
       // GIAO THOA SÓNG MẶT NƯỚC 3D (2 NGUỒN KẾT HỢP)
       const SIZE = 14;
@@ -434,6 +439,57 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
   onBenchThemeSync = () => rebuildWaveScene();
   rebuildWaveScene();
 
+  const inspector = attachPartInspector({
+    container,
+    domElement: renderer.domElement,
+    camera,
+    getParts: () => {
+      if (runtime.kind === 'transverse' && runtime.beads?.length) {
+        return [{
+          object: runtime.beads[runtime.refIndex].mesh,
+          title: 'PHẦN TỬ THAM CHIẾU',
+          desc: 'Dao động lên–xuống vuông góc (⊥) với phương truyền sóng ngang. Hạt không trôi đi theo sóng!'
+        }];
+      }
+      if (runtime.kind === 'longitudinal' && runtime.speaker) {
+        return [{
+          object: runtime.speaker,
+          title: 'NGUỒN ÂM (MÀNG LOA)',
+          desc: 'Dao động tới–lui dọc theo trục ống tạo nên các miền nén (cam) và dãn (xanh) truyền đi.'
+        }];
+      }
+      if (runtime.kind === 'standing') {
+        return [
+          {
+            objects: runtime.nodeMeshes || [],
+            title: 'NÚT SÓNG (ĐỨNG YÊN)',
+            desc: 'Điểm có biên độ dao động bằng 0 do sóng tới và sóng phản xạ luôn triệt tiêu nhau tại đây.'
+          },
+          {
+            objects: runtime.posts || [],
+            title: 'HAI ĐẦU CỐ ĐỊNH',
+            desc: 'Phản xạ sóng ngược pha, tạo điều kiện sóng dừng L = n·(λ/2).'
+          }
+        ];
+      }
+      if (runtime.kind === 'interference' && runtime.src1 && runtime.src2 && runtime.probeMarker) {
+        return [
+          {
+            objects: [runtime.src1, runtime.src2],
+            title: 'HAI NGUỒN KẾT HỢP S₁, S₂',
+            desc: 'Phát sóng cùng tần số f và độ lệch pha Δφ không đổi, tạo các vân cực đại & cực tiểu giao thoa.'
+          },
+          {
+            object: runtime.probeMarker,
+            title: () => `ĐẦU DÒ M · ${lastTelemetry.probeInfo?.nodeType || ''}`,
+            desc: () => `Đang đo hiệu đường đi Δd = ${lastTelemetry.probeInfo?.deltaD || '0'} m. Click bất kỳ vị trí nào trên mặt nước để dời M.`
+          }
+        ];
+      }
+      return [];
+    }
+  });
+
   const clock = new THREE.Clock();
   let animId = null;
 
@@ -552,14 +608,14 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
     reset: () => {
       simTime = 0;
       isPlaying = true;
-      onBenchThemeSync = () => rebuildWaveScene();
-  rebuildWaveScene();
+      rebuildWaveScene();
     },
     resetCamera: () => rig.resetCamera(),
     dispose: () => {
       cancelAnimationFrame(animId);
       renderer.domElement.removeEventListener('click', handleCanvasClick);
       resizeObserver.disconnect();
+      inspector.dispose();
       rig.dispose();
       controls.dispose();
       renderer.dispose();

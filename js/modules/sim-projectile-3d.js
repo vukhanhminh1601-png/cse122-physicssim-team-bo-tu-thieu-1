@@ -14,7 +14,8 @@ import {
   addInkOutline,
   addCreaseLines,
   createContactShadow,
-  attachStudioRig
+  attachStudioRig,
+  attachPartInspector
 } from './sim-style-3d.js';
 
 export function createProjectileSim(container, initialParams = {}, onTelemetry = null) {
@@ -358,6 +359,33 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
   computeTrajectory();
   updateBallAtTime(0);
 
+  const inspector = attachPartInspector({
+    container,
+    domElement: renderer.domElement,
+    camera,
+    getParts: () => [
+      {
+        objects: [cannonPivot, towerMesh],
+        title: () => `BỆ PHÓNG · θ = ${params.angle}° · h₀ = ${params.h0} m`,
+        desc: 'Đặt vận tốc ban đầu v₀, góc ném θ và độ cao ban đầu h₀ quyết định hình dạng quỹ đạo parabol.',
+        actionHint: '👆 Click trực tiếp để bắn lại từ đầu',
+        onClick: () => { simTime = 0; isPlaying = true; updateBallAtTime(0); }
+      },
+      {
+        object: ball,
+        title: () => `VẬT NÉM · v = ${currentTelemetry.v || '0.0'} m/s`,
+        desc: 'Chịu trọng lực g luôn hướng xuống dưới (mũi tên đỏ). Vận tốc ngang vₓ giữ nguyên khi không có lực cản k.',
+        actionHint: () => isPlaying ? '👆 Click để tạm dừng' : '👆 Click để tiếp tục bay',
+        onClick: () => { isPlaying = !isPlaying; }
+      },
+      {
+        object: targetRing,
+        title: () => `ĐIỂM RƠI · R = ${totalRange.toFixed(1)} m`,
+        desc: 'Tầm bay xa theo phương ngang — đạt cực đại gần góc θ = 45° khi h₀ = 0 và không có cản không khí.'
+      }
+    ]
+  });
+
   // Vòng lặp render thời gian thực
   const clock = new THREE.Clock();
   let animId = null;
@@ -463,6 +491,7 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
     dispose: () => {
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
+      inspector.dispose();
       rig.dispose();
       controls.dispose();
       renderer.dispose();

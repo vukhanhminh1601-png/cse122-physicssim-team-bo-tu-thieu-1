@@ -20,7 +20,9 @@ import {
   createGlowHalo,
   createDraftingBench,
   createCalloutLayer,
-  createViewbar
+  createViewbar,
+  attachPartInspector,
+  notifyParamsChanged
 } from './sim-style-3d.js';
 
 function createBatteryLabelTexture(voltage) {
@@ -398,7 +400,25 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
   addCreaseLines(handle, 25, INK_COLOR, 0.9);
   bladePivot.add(blade, handle);
   switchGroup.add(bladePivot);
+
+  // Hitbox vô hình bao gọn quanh công tắc K để click đóng/ngắt cực nhạy ở mọi góc xoay
+  const swHitbox = new THREE.Mesh(
+    new THREE.BoxGeometry(2.6, 1.35, 1.5),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+  swHitbox.position.set(0, 0.68, 0);
+  switchGroup.add(swHitbox);
   scene.add(switchGroup);
+
+  // Vòng nhấn hover màu teal di chuyển mượt dưới chân linh kiện đang trỏ chuột
+  const hoverRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.5, 1.66, 48),
+    new THREE.MeshBasicMaterial({ color: 0x0d9488, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+  );
+  hoverRing.rotation.x = -Math.PI / 2;
+  hoverRing.position.y = 0.03;
+  hoverRing.visible = false;
+  scene.add(hoverRing);
 
   // 8. Hạt dòng điện vàng (quy ước) / cyan (electron) nổi rõ viền mực
   const PARTICLE_COUNT = 34;
@@ -471,6 +491,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
   // 10. Tính toán vật lý mạch điện (giữ nguyên chuẩn Ohm nối tiếp / song song + r)
   let isPlaying = true;
   let timeScale = 1;
+  let targetBladeAngle = params.switchClosed ? 0 : 0.68;
   let circuitState = { I: 0, Ibulb: 0, Ires: 0, Rtotal: 14, Uout: 12, Uinternal: 0, Pbulb: 0, Ubulb: 0, Ures: 0 };
 
   function updateCircuitPhysics() {
@@ -504,7 +525,8 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
     syncResistorColorBands(R);
     syncBatteryTexture(params.voltage);
 
-    bladePivot.rotation.z = params.switchClosed ? 0 : 0.62;
+    // Đích góc quay lưỡi dao công tắc K (animate sẽ nội suy mượt)
+    targetBladeAngle = params.switchClosed ? 0 : 0.68;
 
     const glowFactor = Math.min(1, Pbulb / 24);
     filamentMat.color.setHex(params.switchClosed && Pbulb > 0.05 ? 0xfef08a : 0x78716c);
@@ -547,6 +569,75 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
   }
 
   updateCircuitPhysics();
+  bladePivot.rotation.z = targetBladeAngle;
+
+  // Hover hiện thẻ công dụng & Click tương tác trực tiếp ngay trong khung 3D
+  const VOLT_STEPS = [6, 12, 18, 24];
+  const RES_STEPS = [4, 8, 16, 32];
+  const inspector = attachPartInspector({
+    container,
+    domElement: renderer.domElement,
+    camera,
+    getParts: () => [
+      {
+        object: switchGroup,
+        ringPos: [0, 2.5],
+        ringScale: 1.05,
+        title: () => `CÔNG TẮC K · ${params.switchClosed ? 'ĐANG ĐÓNG' : 'ĐANG NGẮT'}`,
+        desc: 'Tạo khe hở để đóng hoặc ngắt dòng điện trong toàn mạch — giúp bật/tắt đèn và bảo vệ an toàn.',
+        actionHint: () => params.switchClosed ? '👆 Click trực tiếp để NGẮT công tắc' : '👆 Click trực tiếp để ĐÓNG công tắc',
+        onClick: () => {
+          params.switchClosed = !params.switchClosed;
+          updateCircuitPhysics();
+          notifyParamsChanged(container, params);
+        }
+      },
+      {
+        object: batteryGroup,
+        ringPos: [-3.9, 0],
+        ringScale: 1.18,
+        title: () => `PIN NGUỒN · ${params.voltage} V`,
+        desc: 'Cung cấp suất điện động (hiệu điện thế E) tạo lực đẩy các hạt điện tích chuyển động liên tục trong mạch kín.',
+        actionHint: '👆 Click trực tiếp để đổi nhanh điện áp (6 → 12 → 18 → 24 V)',
+        onClick: () => {
+          const idx = VOLT_STEPS.findIndex(v => v >= params.voltage - 0.1);
+          params.voltage = VOLT_STEPS[(idx + 1) % VOLT_STEPS.length];
+          updateCircuitPhysics();
+          notifyParamsChanged(container, params);
+        }
+      },
+      {
+        object: resistorGroup,
+        ringPos: [3.9, 0],
+        ringScale: 1.12,
+        title: () => `BIẾN TRỞ · ${params.resistance} Ω`,
+        desc: 'Cản trở dòng điện đi qua mạch (vạch màu IEC tự đổi theo Ω). R càng lớn thì dòng I càng nhỏ.',
+        actionHint: '👆 Click trực tiếp để đổi nhanh điện trở (4 → 8 → 16 → 32 Ω)',
+        onClick: () => {
+          const idx = RES_STEPS.findIndex(v => v >= params.resistance);
+          params.resistance = RES_STEPS[(idx + 1) % RES_STEPS.length];
+          updateCircuitPhysics();
+          notifyParamsChanged(container, params);
+        }
+      },
+      {
+        object: bulbGroup,
+        ringPos: [0, -2.9],
+        ringScale: 1.08,
+        title: () => `BÓNG ĐÈN (${params.bulbResistance} Ω)`,
+        desc: () => `Chuyển điện năng thành ánh sáng theo công suất Joule P = I²·R_đèn. Hiện tại: ${circuitState.Pbulb.toFixed(2)} W (${Math.round(Math.min(1, circuitState.Pbulb / 24) * 100)}% độ sáng).`
+      }
+    ],
+    onHoverChange: (part) => {
+      if (!part || !part.ringPos) {
+        hoverRing.visible = false;
+        return;
+      }
+      hoverRing.visible = true;
+      hoverRing.position.set(part.ringPos[0], 0.03, part.ringPos[1]);
+      hoverRing.scale.setScalar(part.ringScale || 1);
+    }
+  });
 
   const tagPos = {
     battery: new THREE.Vector3(-3.9, 1.85, 0),
@@ -579,6 +670,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
   function animate() {
     animId = requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
+    bladePivot.rotation.z += (targetBladeAngle - bladePivot.rotation.z) * Math.min(1, dt * 16);
     if (isPlaying) stepCharges(dt * timeScale);
 
     controls.update();
@@ -627,7 +719,10 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       Ures: circuitState.Ures.toFixed(2),
       brightness: Math.round(Math.min(1, circuitState.Pbulb / 24) * 100),
       topology: params.topology,
-      internalR: (Number(params.internalR) || 0).toFixed(1)
+      internalR: (Number(params.internalR) || 0).toFixed(1),
+      status: params.switchClosed
+        ? `${params.topology === 'parallel' ? 'Mạch song song' : 'Mạch nối tiếp'} (Đang dẫn điện)`
+        : 'Mạch hở (Công tắc ngắt)'
     }),
     setTimeScale: (scale) => { timeScale = Math.max(0.1, Number(scale) || 1); },
     step: (dtSec = 0.05) => {
@@ -659,6 +754,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       resizeObserver.disconnect();
       window.removeEventListener('physicssim:theme', onPageTheme);
       canvasWrap?.classList.remove('is-light-bench');
+      inspector.dispose();
       callouts.dispose();
       viewbar.dispose();
       bench.dispose();

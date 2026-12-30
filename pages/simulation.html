@@ -893,6 +893,16 @@
       }
     }
 
+    // Đồng bộ 2 chiều: khi người dùng click trực tiếp linh kiện trong khung 3D (Công tắc K, Pin, Biến trở, Solenoid, Lorentz, Laser, FBD...)
+    canvasHost.addEventListener('physicssim:params-changed', () => {
+      if (!activeSim) return;
+      const curP = activeSim.getParams();
+      const curT = activeSim.getTelemetry();
+      buildControls(activeType, curP);
+      updateHudStatus(activeType, curT);
+      refreshRightPanel(curP, curT, true);
+    });
+
     // Re-render 2D SVG & chart when global theme toggles
     window.addEventListener('physicssim:theme', () => {
       if (activeSim) refreshRightPanel(activeSim.getParams(), activeSim.getTelemetry(), true);

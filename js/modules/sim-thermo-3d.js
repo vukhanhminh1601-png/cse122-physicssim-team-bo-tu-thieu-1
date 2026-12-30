@@ -17,7 +17,8 @@ import {
   addInkOutline,
   addCreaseLines,
   createContactShadow,
-  attachStudioRig
+  attachStudioRig,
+  attachPartInspector
 } from './sim-style-3d.js';
 
 export function createThermoSim(container, initialParams = {}, onTelemetry = null) {
@@ -370,6 +371,29 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
   onBenchThemeSync = () => syncThermodynamics(0);
   syncThermodynamics(0);
 
+  const inspector = attachPartInspector({
+    container,
+    domElement: renderer.domElement,
+    camera,
+    getParts: () => [
+      {
+        object: pistonGroup,
+        title: () => `PISTON DI ĐỘNG · V = ${activeV.toFixed(1)} L`,
+        desc: 'Đóng kín xi-lanh và thay đổi thể tích V. Khi khí giãn nở đẩy piston đi lên là khí đang sinh công cơ học.'
+      },
+      {
+        objects: [baseStand, thermalPlate],
+        title: () => `NGUỒN NHIỆT · T = ${activeT.toFixed(0)} K`,
+        desc: `Cung cấp hoặc thu nhiệt năng. Nhiệt độ T càng cao thì phân tử chuyển động càng nhanh (v_rms = ${lastTelemetry.vRms || 0} m/s).`
+      },
+      {
+        objects: [gaugeBack, pressureBar],
+        title: () => `CỘT ÁP KẾ · p = ${lastTelemetry.P || 0} kPa`,
+        desc: 'Đo áp suất do hàng tỷ phân tử khí va chạm liên tục vào thành xi-lanh theo phương trình pV = nRT.'
+      }
+    ]
+  });
+
   const clock = new THREE.Clock();
   let animId = null;
 
@@ -477,8 +501,7 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
         adiabaticRefT = params.temperature;
         adiabaticRefV = Math.max(4, Math.min(20, params.volume));
       }
-      onBenchThemeSync = () => syncThermodynamics(0);
-  syncThermodynamics(0);
+      syncThermodynamics(0);
     },
     getParams: () => ({ ...params }),
     getTelemetry: () => ({ ...lastTelemetry }),
@@ -500,13 +523,13 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
       adiabaticRefT = params.temperature;
       adiabaticRefV = params.volume;
       isPlaying = true;
-      onBenchThemeSync = () => syncThermodynamics(0);
-  syncThermodynamics(0);
+      syncThermodynamics(0);
     },
     resetCamera: () => rig.resetCamera(),
     dispose: () => {
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
+      inspector.dispose();
       rig.dispose();
       controls.dispose();
       renderer.dispose();

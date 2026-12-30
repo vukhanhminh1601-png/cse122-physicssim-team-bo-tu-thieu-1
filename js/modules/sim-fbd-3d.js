@@ -16,7 +16,9 @@ import {
   createToonMat,
   addCreaseLines,
   createContactShadow,
-  attachStudioRig
+  attachStudioRig,
+  attachPartInspector,
+  notifyParamsChanged
 } from './sim-style-3d.js';
 
 export function createFbdSim(container, initialParams = {}, onTelemetry = null) {
@@ -274,6 +276,31 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
   computePhysics();
   syncBlockAndVectors();
 
+  const inspector = attachPartInspector({
+    container,
+    domElement: renderer.domElement,
+    camera,
+    getParts: () => [
+      {
+        object: blockMesh,
+        title: () => `KHỐI VẬT · m = ${params.mass} kg`,
+        desc: () => `Chịu trọng lực P = ${physicsState.P.toFixed(1)} N, phản lực N = ${physicsState.N.toFixed(1)} N và ma sát F_ms = ${physicsState.Fms.toFixed(1)} N. Trạng thái: ${physicsState.status}.`,
+        actionHint: () => params.showComponents ? '👆 Click để ẩn thành phần Pₓ, Pᵧ' : '👆 Click để hiện thành phần Pₓ, Pᵧ',
+        onClick: () => {
+          params.showComponents = !params.showComponents;
+          computePhysics();
+          syncBlockAndVectors();
+          notifyParamsChanged(container, params);
+        }
+      },
+      {
+        objects: [rampDeck, wedgeMesh].filter(Boolean),
+        title: () => `MẶT PHẲNG NGHIÊNG · α = ${params.angle}°`,
+        desc: `Tăng góc nghiêng α làm lực kéo dọc dốc Pₓ = mg·sin(α) tăng. Vật trượt khi Pₓ vượt lực ma sát nghỉ cực đại μₛ·N.`
+      }
+    ]
+  });
+
   const clock = new THREE.Clock();
   let animId = null;
 
@@ -402,6 +429,7 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
     dispose: () => {
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
+      inspector.dispose();
       rig.dispose();
       controls.dispose();
       renderer.dispose();

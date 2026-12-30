@@ -13,7 +13,9 @@ import {
   addInkOutline,
   addCreaseLines,
   createContactShadow,
-  attachStudioRig
+  attachStudioRig,
+  attachPartInspector,
+  notifyParamsChanged
 } from './sim-style-3d.js';
 
 export function createMagnetismSim(container, initialParams = {}, onTelemetry = null) {
@@ -74,10 +76,11 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
   let simTime = 0;
   let lastTelemetry = {};
 
-  // Dữ liệu runtime dùng trong animate()
+  // Dữ liệu runtime dùng trong animate() & hover/click inspector
   let solenoidCurve = null;
   let solenoidBeads = [];
   let lorentzState = null;
+  let hoverRefs = {};
 
   /**
    * Dọn dẹp toàn bộ hình học trong worldGroup trước khi dựng lại chế độ mới.
@@ -94,6 +97,7 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
     solenoidCurve = null;
     solenoidBeads = [];
     lorentzState = null;
+    hoverRefs = {};
   }
 
   /**
@@ -225,6 +229,7 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
       magnetShadow.position.set(0, -1.18, 0);
 
       worldGroup.add(northHalf, southHalf, magnetShadow);
+      hoverRefs = { northHalf, southHalf };
       addDipoleFieldLoops(2.2, 1, params.fieldB);
 
       lastTelemetry = {
@@ -255,6 +260,7 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
         createToonMat(0xd97706)
       );
       worldGroup.add(coilMesh);
+      hoverRefs = { coilMesh };
 
       const coilShadow = createContactShadow(6.0, 2.8, 0.15);
       coilShadow.position.set(0, -1.18, 0);
@@ -388,6 +394,61 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
   };
   rebuildScene();
 
+  const inspector = attachPartInspector({
+    container,
+    domElement: renderer.domElement,
+    camera,
+    getParts: () => {
+      if (params.mode === 'bar') {
+        return [
+          {
+            object: hoverRefs.northHalf,
+            title: 'CỰC BẮC (N)',
+            desc: 'Nơi các đường sức từ đi ra ngoài không gian và hướng về cực Nam (S).'
+          },
+          {
+            object: hoverRefs.southHalf,
+            title: 'CỰC NAM (S)',
+            desc: 'Nơi các đường sức từ đi vào bên ngoài thanh nam châm (đầu Bắc kim la bàn chỉ về đây).'
+          }
+        ];
+      }
+      if (params.mode === 'solenoid') {
+        return [
+          {
+            object: hoverRefs.coilMesh,
+            title: () => `ỐNG DÂY SOLENOID · I = ${params.currentI} A`,
+            desc: 'Tạo từ trường đều bên trong lòng ống theo quy tắc nắm tay phải (B = μ₀·N/L·I).',
+            actionHint: '👆 Click trực tiếp để đảo chiều dòng điện I (la bàn quay 180°)',
+            onClick: () => {
+              params.currentI = params.currentI === 0 ? 8 : -params.currentI;
+              rebuildScene();
+              advanceFrame(0);
+              notifyParamsChanged(container, params);
+            }
+          }
+        ];
+      }
+      if (lorentzState?.particle) {
+        return [
+          {
+            object: lorentzState.particle,
+            title: () => params.chargeQ >= 0 ? 'PROTON (+)' : 'ELECTRON (−)',
+            desc: 'Chịu lực Lorentz F_L = q(v × B) luôn vuông góc vận tốc nên bị bẻ cong thành quỹ đạo tròn hoặc xoắn ốc.',
+            actionHint: '👆 Click trực tiếp để đổi Electron (−) ↔ Proton (+)',
+            onClick: () => {
+              params.chargeQ = params.chargeQ >= 0 ? -1 : 1;
+              rebuildScene();
+              advanceFrame(0);
+              notifyParamsChanged(container, params);
+            }
+          }
+        ];
+      }
+      return [];
+    }
+  });
+
   const clock = new THREE.Clock();
   let animId = null;
 
@@ -496,11 +557,7 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
   return {
     setParams(next) {
       Object.assign(params, next);
-      onBenchThemeSync = () => {
-    rebuildScene();
-    advanceFrame(0);
-  };
-  rebuildScene();
+      rebuildScene();
       advanceFrame(0);
     },
     getParams: () => ({ ...params }),
@@ -517,17 +574,14 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
     reset: () => {
       simTime = 0;
       isPlaying = true;
-      onBenchThemeSync = () => {
-    rebuildScene();
-    advanceFrame(0);
-  };
-  rebuildScene();
+      rebuildScene();
       advanceFrame(0);
     },
     resetCamera: () => rig.resetCamera(),
     dispose: () => {
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
+      inspector.dispose();
       rig.dispose();
       controls.dispose();
       renderer.dispose();
