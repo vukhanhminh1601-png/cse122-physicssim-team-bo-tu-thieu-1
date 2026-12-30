@@ -1303,7 +1303,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
         { id: 'bat', label: 'PIN 3 V', pos: new THREE.Vector3(-3.6, 1.8, 0) },
         { id: 'bulb', label: 'BÓNG ĐÈN', pos: new THREE.Vector3(0, 2.55, -2.4) },
         { id: 'mat', label: mInfo.short, pos: new THREE.Vector3(0, 2.05, 2.1), variant: 'accent' },
-        { id: 'cur', label: circuitState.isInsulator ? '0 mA (Cách điện)' : `${circuitState.ImA} mA`, pos: new THREE.Vector3(0, 2.95, 2.1), variant: 'readout' }
+        { id: 'cur', label: circuitState.isInsulator ? '0 mA (Cách điện)' : `${circuitState.ImA} mA`, pos: new THREE.Vector3(1.55, 2.35, 2.1), variant: 'readout' }
       ]);
     } else if (rt.mode === 'dual-bulb') {
       const isPar = params.topology === 'parallel';
@@ -1325,7 +1325,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       callouts.update(camera, cw, ch, [
         { id: 'src', label: params.sourceType === 'dc' ? 'PIN DC 3 V' : `MÁY PHÁT AC (${params.acFreq} Hz)`, pos: new THREE.Vector3(-3.3, 1.85, 0.6), variant: 'accent' },
         { id: 'leds', label: 'LED ĐỎ (+) / XANH (−)', pos: new THREE.Vector3(2.9, 2.55, 0.2) },
-        { id: 'scope', label: 'DAO ĐỘNG KÝ', pos: new THREE.Vector3(0.15, 3.65, -3.55) },
+        { id: 'scope', label: 'DAO ĐỘNG KÝ', pos: new THREE.Vector3(2.35, 3.35, -3.55) },
         { id: 'uinst', label: `${Number(circuitState.uInst) >= 0 ? '+' : ''}${circuitState.uInst} V`, pos: new THREE.Vector3(-3.3, 2.45, 0.6), variant: 'readout' }
       ]);
     }
