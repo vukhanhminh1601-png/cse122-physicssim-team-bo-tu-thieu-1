@@ -2068,8 +2068,8 @@
     {
       "id": "noti-1",
       "userId": "all",
-      "title": "Cập nhật 25 ví dụ mô phỏng 3D (5 chương)",
-      "message": "Phòng thí nghiệm 3D đã bổ sung đủ 5 ví dụ trực quan cho mỗi chương Cơ – Nhiệt – Điện – Từ – Quang.",
+      "title": "Cập nhật 30 ví dụ mô phỏng 3D (6 chương)",
+      "message": "Phòng thí nghiệm 3D đã bổ sung đủ 5 ví dụ trực quan cho mỗi chương Cơ – Nhiệt – Điện – Từ – Quang – Sóng.",
       "type": "info",
       "read": false,
       "createdAt": "2026-12-05T08:15:00Z"
@@ -2114,7 +2114,7 @@
       "id": "noti-6",
       "userId": "u-admin-1",
       "title": "Báo cáo hệ thống tuần 12",
-      "message": "Hệ thống PhysicsSim hoạt động ổn định với 25 kịch bản 3D và 8 bài giảng tương tác.",
+      "message": "Hệ thống PhysicsSim hoạt động ổn định với 30 kịch bản 3D và 10 bài giảng tương tác.",
       "type": "info",
       "read": true,
       "createdAt": "2026-12-01T08:00:00Z"
