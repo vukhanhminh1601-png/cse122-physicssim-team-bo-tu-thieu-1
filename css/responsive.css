@@ -127,6 +127,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  #class-kpis.grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .footer-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -179,14 +183,59 @@
     height: 330px;
   }
 
+  .navbar-inner {
+    gap: 6px;
+  }
+
+  .nav-actions {
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .nav-brand {
+    gap: 6px;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    font-size: 0.95rem;
+    border-radius: 8px;
+  }
+
+  .role-switcher-trigger {
+    padding: 4px 8px;
+    font-size: 0.76rem;
+    gap: 4px;
+  }
+
+  .theme-toggle,
+  .hamburger {
+    width: 32px;
+    height: 32px;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  .user-chip {
+    padding: 2px;
+    gap: 0;
+  }
+
+  #btn-logout {
+    padding: 5px 8px;
+    font-size: 0.76rem;
+  }
+
   .grid-2,
   .grid-3,
   .grid-4,
   .grid-5,
   .example-strip,
   .poe-options-grid,
-  .form-row {
-    grid-template-columns: 1fr;
+  .form-row,
+  #class-kpis.grid-3 {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .sim-canvas-wrap,
@@ -251,8 +300,19 @@
     padding: 22px;
   }
 
-  .bar-row {
-    grid-template-columns: 90px 1fr 46px;
+  .bar-row,
+  .bar-chart-wide .bar-row {
+    grid-template-columns: minmax(100px, 120px) 1fr 64px;
+    gap: 8px;
+  }
+
+  .modal-body {
+    padding: 16px;
+  }
+
+  .modal-header,
+  .modal-footer {
+    padding: 12px 16px;
   }
 
   .footer-grid {
@@ -270,8 +330,61 @@
 
 /* Breakpoint 3: Mobile nhỏ (<= 480px) */
 @media (max-width: 480px) {
+  .container {
+    padding: 0 10px;
+  }
+
+  .navbar-inner {
+    gap: 4px;
+  }
+
+  .nav-actions {
+    gap: 3px;
+  }
+
+  .nav-brand-text {
+    display: none;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 0.9rem;
+  }
+
   .nav-brand span {
     font-size: 1rem;
+  }
+
+  .role-switcher-trigger {
+    padding: 3px 6px;
+    font-size: 0.7rem;
+    gap: 2px;
+    max-width: 98px;
+  }
+
+  .role-switcher-current {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .theme-toggle,
+  .hamburger {
+    width: 28px;
+    height: 28px;
+    font-size: 0.8rem;
+  }
+
+  .avatar-circle {
+    width: 24px;
+    height: 24px;
+    font-size: 0.68rem;
+  }
+
+  #btn-logout {
+    padding: 4px 6px;
+    font-size: 0.7rem;
   }
 
   .hero-actions .btn {
