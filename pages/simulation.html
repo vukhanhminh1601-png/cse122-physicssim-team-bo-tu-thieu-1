@@ -442,7 +442,7 @@
       if (type === 'projectile') hudStatus.textContent = `t = ${data.t}s • g = ${data.g} m/s² (↓) • Tầm xa R = ${data.range}m`;
       else if (type === 'circuit') {
         const label = data.status || (activeSim?.getParams?.()?.switchClosed ? 'Mạch kín (Đang dẫn điện)' : 'Mạch hở (Công tắc ngắt)');
-        hudStatus.textContent = `${label} • I = ${data.I ?? '0.00'} A`;
+        hudStatus.textContent = label.includes('I =') ? label : `${label} • I = ${data.I ?? '0.00'} A`;
       } else hudStatus.textContent = data.status || '';
     }
 

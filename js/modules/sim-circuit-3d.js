@@ -48,40 +48,60 @@ function createBatteryLabelTexture(labelText, isAA = false) {
   c.height = 256;
   const ctx = c.getContext('2d');
 
+  // Nền xanh lá chuẩn phong cách Electronics 101
   ctx.fillStyle = '#84cc16';
   ctx.fillRect(0, 0, 512, 256);
 
+  // Vòng vàng cực dương (+) ở cạnh dưới canvas (v = 0 -> local -Y -> world -Z)
   ctx.fillStyle = '#facc15';
-  ctx.fillRect(0, 32, 512, 26);
+  ctx.fillRect(0, 198, 512, 28);
 
+  // Hai dải đen ở 2 đầu pin
   ctx.fillStyle = '#1e293b';
-  ctx.fillRect(0, 0, 512, 16);
-  ctx.fillRect(0, 240, 512, 16);
+  ctx.fillRect(0, 0, 512, 18);
+  ctx.fillRect(0, 238, 512, 18);
 
+  // Vẽ nhãn chữ dọc trục pin ở cả 2 mặt nhìn chính (u = 0.375 và u = 0.875)
+  const drawFace = (cx) => {
+    ctx.save();
+    ctx.translate(cx, 112);
+    ctx.rotate(Math.PI / 2);
+    ctx.fillStyle = '#1e293b';
+    ctx.font = `bold ${isAA ? 56 : 62}px "Space Grotesk", "Be Vietnam Pro", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(labelText, 0, 0);
+    ctx.restore();
+
+    // Ký hiệu "+" gần cực dương
+    ctx.save();
+    ctx.translate(cx, 182);
+    ctx.rotate(Math.PI / 2);
+    ctx.fillStyle = '#dc2626';
+    ctx.font = 'bold 34px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('+', 0, 0);
+    ctx.restore();
+  };
+  drawFace(192);
+  drawFace(448);
+
+  // Biểu tượng tia sét đỏ nhỏ ở góc
   ctx.save();
-  ctx.translate(256, isAA ? 148 : 146);
-  ctx.fillStyle = '#1e293b';
-  ctx.font = `bold ${isAA ? 66 : 74}px "Space Grotesk", "Be Vietnam Pro", sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(labelText, 0, 0);
-  ctx.restore();
-
-  ctx.fillStyle = '#dc2626';
-  ctx.font = 'bold 42px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('+', 88, 96);
-
+  ctx.translate(192, 42);
+  ctx.rotate(Math.PI / 2);
   ctx.fillStyle = '#ef4444';
   ctx.beginPath();
-  ctx.moveTo(418, 92);
-  ctx.lineTo(398, 134);
-  ctx.lineTo(416, 134);
-  ctx.lineTo(404, 174);
-  ctx.lineTo(436, 124);
-  ctx.lineTo(416, 124);
+  ctx.moveTo(0, -18);
+  ctx.lineTo(-10, 2);
+  ctx.lineTo(-1, 2);
+  ctx.lineTo(-6, 18);
+  ctx.lineTo(10, -4);
+  ctx.lineTo(1, -4);
   ctx.closePath();
   ctx.fill();
+  ctx.restore();
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -91,8 +111,15 @@ function createBatteryLabelTexture(labelText, isAA = false) {
 function addInsulatedWire(parent, curve, colorHex, radius = 0.088) {
   const geo = new THREE.TubeGeometry(curve, 56, radius, 12, false);
   const mesh = new THREE.Mesh(geo, createToonMat(colorHex));
-  addInkOutline(mesh, 1.18, INK_COLOR);
   parent.add(mesh);
+
+  // Tạo ống viền mực đồng tâm (không dùng scale để tránh bị lệch tâm khỏi gốc toạ độ)
+  const outlineGeo = new THREE.TubeGeometry(curve, 56, radius + 0.026, 12, false);
+  const outline = new THREE.Mesh(
+    outlineGeo,
+    new THREE.MeshBasicMaterial({ color: INK_COLOR, side: THREE.BackSide })
+  );
+  parent.add(outline);
   return mesh;
 }
 
@@ -132,7 +159,6 @@ function buildBatteryUnit(labelText, { radius = 0.62, length = 2.3, isAA = false
     [labelMat, createToonMat(0x1e293b), createToonMat(0x1e293b)]
   );
   body.rotation.x = Math.PI / 2;
-  body.rotation.z = -Math.PI / 2;
   body.position.y = radius + 0.06;
   addInkOutline(body, 1.04, INK_COLOR);
 
@@ -337,8 +363,8 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
   const w = container.clientWidth || 720;
   const h = container.clientHeight || 500;
   const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 160);
-  const DEFAULT_CAM = new THREE.Vector3(8.6, 10.6, 11.4);
-  const TOP_CAM = new THREE.Vector3(0.01, 17.8, 0.01);
+  const DEFAULT_CAM = new THREE.Vector3(9.4, 11.4, 12.6);
+  const TOP_CAM = new THREE.Vector3(0.01, 18.8, 0.01);
   camera.position.copy(DEFAULT_CAM);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -385,6 +411,8 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
   let timeScale = 1;
   let simTime = 0;
   let lastScopeDraw = 0;
+  let lastSourceType = null;
+  let lastAcFreq = null;
   const scopeSamples = [];
   let targetBladeAngle = 0;
 
@@ -598,10 +626,10 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
 
       const seriesHolder = new THREE.Group();
       const ser1 = buildBatteryUnit('1.5 V', { radius: 0.52, length: 2.1, isAA: true });
-      ser1.group.position.set(0, 0, -1.25);
+      ser1.group.position.set(0, 0, -1.16);
       const ser2 = buildBatteryUnit('1.5 V', { radius: 0.52, length: 2.1, isAA: true });
-      ser2.group.position.set(0, 0, 1.25);
-      seriesHolder.add(createContactShadow(2.0, 5.4, 0.22), ser1.group, ser2.group);
+      ser2.group.position.set(0, 0, 1.16);
+      seriesHolder.add(createContactShadow(2.0, 5.2, 0.22), ser1.group, ser2.group);
 
       const parallelHolder = new THREE.Group();
       const par1 = buildBatteryUnit('1.5 V', { radius: 0.54, length: 2.35, isAA: true });
@@ -728,16 +756,16 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       scopeTex.colorSpace = THREE.SRGBColorSpace;
 
       const scopeGroup = new THREE.Group();
-      scopeGroup.position.set(0.9, 0, -3.55);
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.75, 0.24), createToonMat(0x1e293b));
+      scopeGroup.position.set(0.15, 0, -3.55);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(5.05, 2.65, 0.24), createToonMat(0x1e293b));
       frame.position.y = 2.05;
       addCreaseLines(frame, 24, 0x38bdf8, 0.55);
       const screen = new THREE.Mesh(
-        new THREE.PlaneGeometry(5.22, 2.42),
+        new THREE.PlaneGeometry(4.72, 2.34),
         new THREE.MeshBasicMaterial({ map: scopeTex })
       );
       screen.position.set(0, 2.05, 0.13);
-      [-2.1, 2.1].forEach(lx => {
+      [-1.85, 1.85].forEach(lx => {
         const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.72, 0.18), createToonMat(0x1e293b));
         leg.position.set(lx, 0.36, 0);
         scopeGroup.add(leg);
@@ -763,6 +791,8 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
 
       const charges = makeChargeParticles(26, 0x06b6d4);
       scopeSamples.length = 0;
+      lastSourceType = null;
+      lastAcFreq = null;
       rt = {
         mode, loopCurve, sourceGroup, acGenGroup, dcBat, rotorGroup,
         redLed, greenLed, scopeGroup, scopeCtx, scopeCanvas, scopeTex, charges
@@ -1000,9 +1030,20 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       const isAC = params.sourceType !== 'dc';
       rt.acGenGroup.visible = isAC;
       rt.dcBat.group.visible = !isAC;
+      const curType = isAC ? 'ac' : 'dc';
+      if (lastSourceType !== curType || (isAC && lastAcFreq !== params.acFreq)) {
+        lastSourceType = curType;
+        lastAcFreq = params.acFreq;
+        scopeSamples.length = 0;
+        if (!isAC) {
+          for (let i = 0; i < 120; i++) scopeSamples.push(3.0);
+        }
+        drawScopeTexture(isAC ? 0 : 3.0, isAC);
+        lastScopeDraw = 0;
+      }
       circuitState = {
         mode: 'ac-dc',
-        sourceType: isAC ? 'ac' : 'dc',
+        sourceType: curType,
         acFreq: params.acFreq,
         uInst: isAC ? '0.00' : '3.00',
         activeLed: isAC ? 'Luân phiên Đỏ / Xanh' : 'LED Đỏ (DC)',
@@ -1262,7 +1303,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
         { id: 'bat', label: 'PIN 3 V', pos: new THREE.Vector3(-3.6, 1.8, 0) },
         { id: 'bulb', label: 'BÓNG ĐÈN', pos: new THREE.Vector3(0, 2.55, -2.4) },
         { id: 'mat', label: mInfo.short, pos: new THREE.Vector3(0, 2.05, 2.1), variant: 'accent' },
-        { id: 'cur', label: circuitState.isInsulator ? '0 mA (Cách điện)' : `${circuitState.ImA} mA`, pos: new THREE.Vector3(0, 2.75, 2.1), variant: 'readout' }
+        { id: 'cur', label: circuitState.isInsulator ? '0 mA (Cách điện)' : `${circuitState.ImA} mA`, pos: new THREE.Vector3(0, 2.95, 2.1), variant: 'readout' }
       ]);
     } else if (rt.mode === 'dual-bulb') {
       const isPar = params.topology === 'parallel';
@@ -1284,7 +1325,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       callouts.update(camera, cw, ch, [
         { id: 'src', label: params.sourceType === 'dc' ? 'PIN DC 3 V' : `MÁY PHÁT AC (${params.acFreq} Hz)`, pos: new THREE.Vector3(-3.3, 1.85, 0.6), variant: 'accent' },
         { id: 'leds', label: 'LED ĐỎ (+) / XANH (−)', pos: new THREE.Vector3(2.9, 2.55, 0.2) },
-        { id: 'scope', label: 'DAO ĐỘNG KÝ', pos: new THREE.Vector3(0.9, 3.7, -3.55) },
+        { id: 'scope', label: 'DAO ĐỘNG KÝ', pos: new THREE.Vector3(0.15, 3.65, -3.55) },
         { id: 'uinst', label: `${Number(circuitState.uInst) >= 0 ? '+' : ''}${circuitState.uInst} V`, pos: new THREE.Vector3(-3.3, 2.45, 0.6), variant: 'readout' }
       ]);
     }
