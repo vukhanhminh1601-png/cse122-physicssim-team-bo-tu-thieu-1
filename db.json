@@ -76,6 +76,369 @@
       "department": "Lớp K26-KTDD02",
       "bio": "Tài khoản tạm khóa do bảo lưu học kỳ.",
       "createdAt": "2026-09-03T10:20:00Z"
+    },
+    {
+      "id": "u-gv-3",
+      "name": "TS. Nguyễn Đức Huy",
+      "email": "gv.huy@physicssim.edu.vn",
+      "password": "123456",
+      "role": "teacher",
+      "status": "active",
+      "department": "Bộ môn Quang học & Sóng",
+      "bio": "Giảng viên phụ trách thí nghiệm lăng kính, giao thoa và sóng dừng 3D.",
+      "createdAt": "2026-09-05T08:30:00Z"
+    },
+    {
+      "id": "u-gv-4",
+      "name": "ThS. Phạm Thu Trang",
+      "email": "gv.trang@physicssim.edu.vn",
+      "password": "123456",
+      "role": "teacher",
+      "status": "active",
+      "department": "Trung tâm Thí nghiệm Vật lý Ảo",
+      "bio": "Biên soạn ngân hàng câu hỏi và bài tập mô phỏng 3D cho sinh viên K26.",
+      "createdAt": "2026-09-10T09:00:00Z"
+    },
+    {
+      "id": "u-sv-5",
+      "name": "Nguyễn Văn An",
+      "email": "sv.van.an.5@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-CNTT01",
+      "bio": "Sinh viên năm nhất yêu thích mô phỏng Cơ học và lập trình.",
+      "createdAt": "2026-09-21T08:00:00.000Z"
+    },
+    {
+      "id": "u-sv-6",
+      "name": "Trần Minh Quân",
+      "email": "sv.minh.quan.6@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-KTDD02",
+      "bio": "Đang ôn tập Điện học và Từ trường cho bài kiểm tra giữa kỳ.",
+      "createdAt": "2026-09-23T09:07:00.000Z"
+    },
+    {
+      "id": "u-sv-7",
+      "name": "Lê Thị Hương",
+      "email": "sv.thi.huong.7@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-CK03",
+      "bio": "Thích học qua mô hình 3D và sơ đồ 2D trực quan.",
+      "createdAt": "2026-09-25T10:14:00.000Z"
+    },
+    {
+      "id": "u-sv-8",
+      "name": "Phạm Gia Huy",
+      "email": "sv.gia.huy.8@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-VL04",
+      "bio": "Thành viên câu lạc bộ Khoa học ứng dụng PhysicsSim.",
+      "createdAt": "2026-09-27T11:21:00.000Z"
+    },
+    {
+      "id": "u-sv-9",
+      "name": "Hoàng Thảo Nhi",
+      "email": "sv.thao.nhi.9@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-CNTT01",
+      "bio": "Quan tâm đến ứng dụng Quang học, Laser và cảm biến vật lý.",
+      "createdAt": "2026-09-29T12:28:00.000Z"
+    },
+    {
+      "id": "u-sv-10",
+      "name": "Bùi Tuấn Kiệt",
+      "email": "sv.tuan.kiet.10@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-KTDD02",
+      "bio": "Sinh viên năm nhất yêu thích mô phỏng Cơ học và lập trình.",
+      "createdAt": "2026-10-01T13:35:00.000Z"
+    },
+    {
+      "id": "u-sv-11",
+      "name": "Đặng Khánh Ly",
+      "email": "sv.khanh.ly.11@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-CK03",
+      "bio": "Đang ôn tập Điện học và Từ trường cho bài kiểm tra giữa kỳ.",
+      "createdAt": "2026-10-03T14:42:00.000Z"
+    },
+    {
+      "id": "u-sv-12",
+      "name": "Vũ Đức Anh",
+      "email": "sv.duc.anh.12@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-VL04",
+      "bio": "Thích học qua mô hình 3D và sơ đồ 2D trực quan.",
+      "createdAt": "2026-10-05T15:49:00.000Z"
+    },
+    {
+      "id": "u-sv-13",
+      "name": "Đỗ Minh Thư",
+      "email": "sv.minh.thu.13@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-CNTT01",
+      "bio": "Thành viên câu lạc bộ Khoa học ứng dụng PhysicsSim.",
+      "createdAt": "2026-10-07T16:56:00.000Z"
+    },
+    {
+      "id": "u-sv-14",
+      "name": "Hồ Quang Vinh",
+      "email": "sv.quang.vinh.14@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-KTDD02",
+      "bio": "Quan tâm đến ứng dụng Quang học, Laser và cảm biến vật lý.",
+      "createdAt": "2026-10-09T08:03:00.000Z"
+    },
+    {
+      "id": "u-sv-15",
+      "name": "Ngô Phương Anh",
+      "email": "sv.phuong.anh.15@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-CK03",
+      "bio": "Sinh viên năm nhất yêu thích mô phỏng Cơ học và lập trình.",
+      "createdAt": "2026-10-11T09:10:00.000Z"
+    },
+    {
+      "id": "u-sv-16",
+      "name": "Dương Hoàng Long",
+      "email": "sv.hoang.long.16@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-VL04",
+      "bio": "Đang ôn tập Điện học và Từ trường cho bài kiểm tra giữa kỳ.",
+      "createdAt": "2026-10-13T10:17:00.000Z"
+    },
+    {
+      "id": "u-sv-17",
+      "name": "Lý Ngọc Trâm",
+      "email": "sv.ngoc.tram.17@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-CNTT01",
+      "bio": "Thích học qua mô hình 3D và sơ đồ 2D trực quan.",
+      "createdAt": "2026-10-15T11:24:00.000Z"
+    },
+    {
+      "id": "u-sv-18",
+      "name": "Phan Tiến Đạt",
+      "email": "sv.tien.dat.18@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-KTDD02",
+      "bio": "Thành viên câu lạc bộ Khoa học ứng dụng PhysicsSim.",
+      "createdAt": "2026-10-17T12:31:00.000Z"
+    },
+    {
+      "id": "u-sv-19",
+      "name": "Trịnh Bảo Ngọc",
+      "email": "sv.bao.ngoc.19@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-CK03",
+      "bio": "Quan tâm đến ứng dụng Quang học, Laser và cảm biến vật lý.",
+      "createdAt": "2026-10-19T13:38:00.000Z"
+    },
+    {
+      "id": "u-sv-20",
+      "name": "Đinh Nhật Minh",
+      "email": "sv.nhat.minh.20@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-VL04",
+      "bio": "Sinh viên năm nhất yêu thích mô phỏng Cơ học và lập trình.",
+      "createdAt": "2026-10-21T14:45:00.000Z"
+    },
+    {
+      "id": "u-sv-21",
+      "name": "Lâm Quỳnh Chi",
+      "email": "sv.quynh.chi.21@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-CNTT01",
+      "bio": "Đang ôn tập Điện học và Từ trường cho bài kiểm tra giữa kỳ.",
+      "createdAt": "2026-10-23T15:52:00.000Z"
+    },
+    {
+      "id": "u-sv-22",
+      "name": "Mai Thanh Tùng",
+      "email": "sv.thanh.tung.22@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-KTDD02",
+      "bio": "Thích học qua mô hình 3D và sơ đồ 2D trực quan.",
+      "createdAt": "2026-10-25T16:59:00.000Z"
+    },
+    {
+      "id": "u-sv-23",
+      "name": "Cao Hải Yến",
+      "email": "sv.hai.yen.23@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-CK03",
+      "bio": "Thành viên câu lạc bộ Khoa học ứng dụng PhysicsSim.",
+      "createdAt": "2026-10-27T08:06:00.000Z"
+    },
+    {
+      "id": "u-sv-24",
+      "name": "Tạ Đình Khôi",
+      "email": "sv.dinh.khoi.24@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-VL04",
+      "bio": "Quan tâm đến ứng dụng Quang học, Laser và cảm biến vật lý.",
+      "createdAt": "2026-10-29T09:13:00.000Z"
+    },
+    {
+      "id": "u-sv-25",
+      "name": "Kiều Thu Hà",
+      "email": "sv.thu.ha.25@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-CNTT01",
+      "bio": "Sinh viên năm nhất yêu thích mô phỏng Cơ học và lập trình.",
+      "createdAt": "2026-10-31T10:20:00.000Z"
+    },
+    {
+      "id": "u-sv-26",
+      "name": "Võ Trọng Nghĩa",
+      "email": "sv.trong.nghia.26@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-KTDD02",
+      "bio": "Đang ôn tập Điện học và Từ trường cho bài kiểm tra giữa kỳ.",
+      "createdAt": "2026-11-02T11:27:00.000Z"
+    },
+    {
+      "id": "u-sv-27",
+      "name": "Lương Ánh Dương",
+      "email": "sv.anh.duong.27@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-CK03",
+      "bio": "Thích học qua mô hình 3D và sơ đồ 2D trực quan.",
+      "createdAt": "2026-11-04T12:34:00.000Z"
+    },
+    {
+      "id": "u-sv-28",
+      "name": "Châu Quốc Bảo",
+      "email": "sv.quoc.bao.28@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-VL04",
+      "bio": "Thành viên câu lạc bộ Khoa học ứng dụng PhysicsSim.",
+      "createdAt": "2026-11-06T13:41:00.000Z"
+    },
+    {
+      "id": "u-sv-29",
+      "name": "Tô Khánh An",
+      "email": "sv.khanh.an.29@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-CNTT01",
+      "bio": "Quan tâm đến ứng dụng Quang học, Laser và cảm biến vật lý.",
+      "createdAt": "2026-11-08T14:48:00.000Z"
+    },
+    {
+      "id": "u-sv-30",
+      "name": "Nghiêm Đức Thịnh",
+      "email": "sv.duc.thinh.30@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-KTDD02",
+      "bio": "Sinh viên năm nhất yêu thích mô phỏng Cơ học và lập trình.",
+      "createdAt": "2026-11-10T15:55:00.000Z"
+    },
+    {
+      "id": "u-sv-31",
+      "name": "Quách Mỹ Linh",
+      "email": "sv.my.linh.31@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "pending",
+      "department": "Lớp K26-CK03",
+      "bio": "Đang ôn tập Điện học và Từ trường cho bài kiểm tra giữa kỳ.",
+      "createdAt": "2026-11-12T16:02:00.000Z"
+    },
+    {
+      "id": "u-sv-32",
+      "name": "Đoàn Anh Khoa",
+      "email": "sv.anh.khoa.32@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "pending",
+      "department": "Lớp K26-VL04",
+      "bio": "Thích học qua mô hình 3D và sơ đồ 2D trực quan.",
+      "createdAt": "2026-11-14T08:09:00.000Z"
+    },
+    {
+      "id": "u-sv-33",
+      "name": "Thái Ngọc Diệp",
+      "email": "sv.ngoc.diep.33@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "pending",
+      "department": "Lớp K26-CNTT01",
+      "bio": "Thành viên câu lạc bộ Khoa học ứng dụng PhysicsSim.",
+      "createdAt": "2026-11-16T09:16:00.000Z"
+    },
+    {
+      "id": "u-sv-34",
+      "name": "Lưu Minh Đức",
+      "email": "sv.minh.duc.34@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "locked",
+      "department": "Lớp K26-KTDD02",
+      "bio": "Quan tâm đến ứng dụng Quang học, Laser và cảm biến vật lý.",
+      "createdAt": "2026-11-18T10:23:00.000Z"
+    },
+    {
+      "id": "u-sv-35",
+      "name": "Chu Hải Nam",
+      "email": "sv.hai.nam.35@physicssim.edu.vn",
+      "password": "123456",
+      "role": "student",
+      "status": "active",
+      "department": "Lớp K26-CK03",
+      "bio": "Sinh viên năm nhất yêu thích mô phỏng Cơ học và lập trình.",
+      "createdAt": "2026-11-20T11:30:00.000Z"
     }
   ],
   "topics": [
@@ -1982,6 +2345,630 @@
       "submittedAt": "2026-11-29T08:40:00Z",
       "status": "pending",
       "feedback": ""
+    },
+    {
+      "id": "sub-9",
+      "assignmentId": "asg-2",
+      "userId": "u-sv-18",
+      "score": 10,
+      "correctCount": 4,
+      "totalQuestions": 4,
+      "timeSpentSec": 296,
+      "submittedAt": "2026-12-10T14:33:00.000Z",
+      "status": "graded",
+      "feedback": "Hiểu rõ mối liên hệ giữa lý thuyết và đồ thị mô phỏng."
+    },
+    {
+      "id": "sub-10",
+      "assignmentId": "asg-2",
+      "userId": "u-sv-9",
+      "score": 10,
+      "correctCount": 4,
+      "totalQuestions": 4,
+      "timeSpentSec": 858,
+      "submittedAt": "2026-12-22T20:10:00.000Z",
+      "status": "graded",
+      "feedback": "Nắm vững bản chất vật lý, tính toán chính xác và trình bày sạch sẽ."
+    },
+    {
+      "id": "sub-11",
+      "assignmentId": "asg-4",
+      "userId": "u-sv-7",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 917,
+      "submittedAt": "2026-12-10T20:40:00.000Z",
+      "status": "graded",
+      "feedback": "Nên thực hành thêm trên phòng thí nghiệm 3D để nhớ rõ quy luật dấu."
+    },
+    {
+      "id": "sub-12",
+      "assignmentId": "asg-4",
+      "userId": "u-sv-10",
+      "score": 10,
+      "correctCount": 4,
+      "totalQuestions": 4,
+      "timeSpentSec": 735,
+      "submittedAt": "2026-11-28T13:41:00.000Z",
+      "status": "graded",
+      "feedback": "Làm rất tốt phần vận dụng công thức vào thí nghiệm 3D!"
+    },
+    {
+      "id": "sub-13",
+      "assignmentId": "asg-3",
+      "userId": "u-sv-15",
+      "score": 8.8,
+      "correctCount": 7,
+      "totalQuestions": 8,
+      "timeSpentSec": 440,
+      "submittedAt": "2026-12-19T14:49:00.000Z",
+      "status": "graded",
+      "feedback": "Hiểu rõ mối liên hệ giữa lý thuyết và đồ thị mô phỏng."
+    },
+    {
+      "id": "sub-14",
+      "assignmentId": "asg-5",
+      "userId": "u-sv-25",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 537,
+      "submittedAt": "2026-12-07T21:50:00.000Z",
+      "status": "graded",
+      "feedback": "Khá tốt, xem lại phần câu hỏi lý thuyết sai để cải thiện điểm."
+    },
+    {
+      "id": "sub-15",
+      "assignmentId": "asg-3",
+      "userId": "u-sv-1",
+      "score": 7.5,
+      "correctCount": 6,
+      "totalQuestions": 8,
+      "timeSpentSec": 331,
+      "submittedAt": "2026-12-20T11:37:00.000Z",
+      "status": "graded",
+      "feedback": "Nên thực hành thêm trên phòng thí nghiệm 3D để nhớ rõ quy luật dấu."
+    },
+    {
+      "id": "sub-16",
+      "assignmentId": "asg-2",
+      "userId": "u-sv-17",
+      "score": 10,
+      "correctCount": 4,
+      "totalQuestions": 4,
+      "timeSpentSec": 374,
+      "submittedAt": "2026-12-14T14:01:00.000Z",
+      "status": "graded",
+      "feedback": "Hiểu rõ mối liên hệ giữa lý thuyết và đồ thị mô phỏng."
+    },
+    {
+      "id": "sub-17",
+      "assignmentId": "asg-3",
+      "userId": "u-sv-5",
+      "score": 8.8,
+      "correctCount": 7,
+      "totalQuestions": 8,
+      "timeSpentSec": 358,
+      "submittedAt": "2026-12-29T13:03:00.000Z",
+      "status": "graded",
+      "feedback": "Nắm vững bản chất vật lý, tính toán chính xác và trình bày sạch sẽ."
+    },
+    {
+      "id": "sub-18",
+      "assignmentId": "asg-5",
+      "userId": "u-sv-10",
+      "score": 5,
+      "correctCount": 2,
+      "totalQuestions": 4,
+      "timeSpentSec": 681,
+      "submittedAt": "2026-11-29T12:56:00.000Z",
+      "status": "graded",
+      "feedback": "Khá tốt, xem lại phần câu hỏi lý thuyết sai để cải thiện điểm."
+    },
+    {
+      "id": "sub-19",
+      "assignmentId": "asg-5",
+      "userId": "u-sv-3",
+      "score": 2.5,
+      "correctCount": 1,
+      "totalQuestions": 4,
+      "timeSpentSec": 204,
+      "submittedAt": "2026-12-14T19:28:00.000Z",
+      "status": "graded",
+      "feedback": "Nhầm dấu ở bài toán lực ma sát / chiều dòng điện, cần rèn thêm."
+    },
+    {
+      "id": "sub-22",
+      "assignmentId": "asg-2",
+      "userId": "u-sv-19",
+      "score": 2.5,
+      "correctCount": 1,
+      "totalQuestions": 4,
+      "timeSpentSec": 616,
+      "submittedAt": "2026-12-26T16:32:00.000Z",
+      "status": "graded",
+      "feedback": "Nhầm dấu ở bài toán lực ma sát / chiều dòng điện, cần rèn thêm."
+    },
+    {
+      "id": "sub-23",
+      "assignmentId": "asg-6",
+      "userId": "u-sv-12",
+      "score": 2.5,
+      "correctCount": 1,
+      "totalQuestions": 4,
+      "timeSpentSec": 718,
+      "submittedAt": "2026-11-28T08:40:00.000Z",
+      "status": "graded",
+      "feedback": "Nhầm dấu ở bài toán lực ma sát / chiều dòng điện, cần rèn thêm."
+    },
+    {
+      "id": "sub-24",
+      "assignmentId": "asg-6",
+      "userId": "u-sv-28",
+      "score": 10,
+      "correctCount": 4,
+      "totalQuestions": 4,
+      "timeSpentSec": 372,
+      "submittedAt": "2026-12-19T10:51:00.000Z",
+      "status": "graded",
+      "feedback": "Làm rất tốt phần vận dụng công thức vào thí nghiệm 3D!"
+    },
+    {
+      "id": "sub-25",
+      "assignmentId": "asg-1",
+      "userId": "u-sv-17",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 953,
+      "submittedAt": "2026-12-26T18:51:00.000Z",
+      "status": "graded",
+      "feedback": "Đạt yêu cầu cơ bản, cần chú ý đổi đơn vị trước khi thế số."
+    },
+    {
+      "id": "sub-26",
+      "assignmentId": "asg-5",
+      "userId": "u-sv-24",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 395,
+      "submittedAt": "2026-12-26T09:50:00.000Z",
+      "status": "graded",
+      "feedback": "Nên thực hành thêm trên phòng thí nghiệm 3D để nhớ rõ quy luật dấu."
+    },
+    {
+      "id": "sub-27",
+      "assignmentId": "asg-1",
+      "userId": "u-sv-14",
+      "score": 2.5,
+      "correctCount": 1,
+      "totalQuestions": 4,
+      "timeSpentSec": 307,
+      "submittedAt": "2026-11-29T14:23:00.000Z",
+      "status": "graded",
+      "feedback": "Cần ôn lại công thức cốt lõi trong bài giảng tương tác và thử lại."
+    },
+    {
+      "id": "sub-28",
+      "assignmentId": "asg-5",
+      "userId": "u-sv-20",
+      "score": 10,
+      "correctCount": 4,
+      "totalQuestions": 4,
+      "timeSpentSec": 915,
+      "submittedAt": "2026-12-26T18:12:00.000Z",
+      "status": "graded",
+      "feedback": "Kết quả chính xác, tiếp tục phát huy ở chuyên đề tiếp theo."
+    },
+    {
+      "id": "sub-29",
+      "assignmentId": "asg-3",
+      "userId": "u-sv-12",
+      "score": 3.8,
+      "correctCount": 3,
+      "totalQuestions": 8,
+      "timeSpentSec": 279,
+      "submittedAt": "2026-11-30T10:56:00.000Z",
+      "status": "graded",
+      "feedback": "Nhầm dấu ở bài toán lực ma sát / chiều dòng điện, cần rèn thêm."
+    },
+    {
+      "id": "sub-30",
+      "assignmentId": "asg-4",
+      "userId": "u-sv-16",
+      "score": 5,
+      "correctCount": 2,
+      "totalQuestions": 4,
+      "timeSpentSec": 570,
+      "submittedAt": "2026-11-26T09:04:00.000Z",
+      "status": "graded",
+      "feedback": "Khá tốt, xem lại phần câu hỏi lý thuyết sai để cải thiện điểm."
+    },
+    {
+      "id": "sub-31",
+      "assignmentId": "asg-2",
+      "userId": "u-sv-28",
+      "score": 10,
+      "correctCount": 4,
+      "totalQuestions": 4,
+      "timeSpentSec": 824,
+      "submittedAt": "2026-12-13T08:31:00.000Z",
+      "status": "graded",
+      "feedback": "Kết quả chính xác, tiếp tục phát huy ở chuyên đề tiếp theo."
+    },
+    {
+      "id": "sub-32",
+      "assignmentId": "asg-6",
+      "userId": "u-sv-18",
+      "score": 5,
+      "correctCount": 2,
+      "totalQuestions": 4,
+      "timeSpentSec": 590,
+      "submittedAt": "2026-12-13T10:05:00.000Z",
+      "status": "graded",
+      "feedback": "Đạt yêu cầu cơ bản, cần chú ý đổi đơn vị trước khi thế số."
+    },
+    {
+      "id": "sub-33",
+      "assignmentId": "asg-5",
+      "userId": "u-sv-6",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 696,
+      "submittedAt": "2026-11-26T12:50:00.000Z",
+      "status": "graded",
+      "feedback": "Nên thực hành thêm trên phòng thí nghiệm 3D để nhớ rõ quy luật dấu."
+    },
+    {
+      "id": "sub-34",
+      "assignmentId": "asg-6",
+      "userId": "u-sv-22",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 223,
+      "submittedAt": "2026-11-29T13:02:00.000Z",
+      "status": "graded",
+      "feedback": "Nên thực hành thêm trên phòng thí nghiệm 3D để nhớ rõ quy luật dấu."
+    },
+    {
+      "id": "sub-35",
+      "assignmentId": "asg-2",
+      "userId": "u-sv-35",
+      "score": 2.5,
+      "correctCount": 1,
+      "totalQuestions": 4,
+      "timeSpentSec": 598,
+      "submittedAt": "2026-11-27T18:28:00.000Z",
+      "status": "graded",
+      "feedback": "Nhầm dấu ở bài toán lực ma sát / chiều dòng điện, cần rèn thêm."
+    },
+    {
+      "id": "sub-36",
+      "assignmentId": "asg-2",
+      "userId": "u-sv-29",
+      "score": 2.5,
+      "correctCount": 1,
+      "totalQuestions": 4,
+      "timeSpentSec": 550,
+      "submittedAt": "2026-11-30T16:41:00.000Z",
+      "status": "graded",
+      "feedback": "Cần ôn lại công thức cốt lõi trong bài giảng tương tác và thử lại."
+    },
+    {
+      "id": "sub-37",
+      "assignmentId": "asg-4",
+      "userId": "u-sv-30",
+      "score": 10,
+      "correctCount": 4,
+      "totalQuestions": 4,
+      "timeSpentSec": 921,
+      "submittedAt": "2026-12-10T13:58:00.000Z",
+      "status": "graded",
+      "feedback": "Kết quả chính xác, tiếp tục phát huy ở chuyên đề tiếp theo."
+    },
+    {
+      "id": "sub-39",
+      "assignmentId": "asg-4",
+      "userId": "u-sv-14",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 687,
+      "submittedAt": "2026-12-01T21:51:00.000Z",
+      "status": "graded",
+      "feedback": "Đạt yêu cầu cơ bản, cần chú ý đổi đơn vị trước khi thế số."
+    },
+    {
+      "id": "sub-40",
+      "assignmentId": "asg-6",
+      "userId": "u-sv-6",
+      "score": 5,
+      "correctCount": 2,
+      "totalQuestions": 4,
+      "timeSpentSec": 273,
+      "submittedAt": "2026-12-28T09:46:00.000Z",
+      "status": "graded",
+      "feedback": "Nên thực hành thêm trên phòng thí nghiệm 3D để nhớ rõ quy luật dấu."
+    },
+    {
+      "id": "sub-41",
+      "assignmentId": "asg-2",
+      "userId": "u-sv-12",
+      "score": 2.5,
+      "correctCount": 1,
+      "totalQuestions": 4,
+      "timeSpentSec": 313,
+      "submittedAt": "2026-12-09T21:00:00.000Z",
+      "status": "graded",
+      "feedback": "Cần ôn lại công thức cốt lõi trong bài giảng tương tác và thử lại."
+    },
+    {
+      "id": "sub-43",
+      "assignmentId": "asg-4",
+      "userId": "u-sv-28",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 795,
+      "submittedAt": "2026-11-29T11:52:00.000Z",
+      "status": "graded",
+      "feedback": "Nên thực hành thêm trên phòng thí nghiệm 3D để nhớ rõ quy luật dấu."
+    },
+    {
+      "id": "sub-46",
+      "assignmentId": "asg-6",
+      "userId": "u-sv-26",
+      "score": 2.5,
+      "correctCount": 1,
+      "totalQuestions": 4,
+      "timeSpentSec": 260,
+      "submittedAt": "2026-12-08T20:45:00.000Z",
+      "status": "graded",
+      "feedback": "Nhầm dấu ở bài toán lực ma sát / chiều dòng điện, cần rèn thêm."
+    },
+    {
+      "id": "sub-47",
+      "assignmentId": "asg-4",
+      "userId": "u-sv-3",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 930,
+      "submittedAt": "2026-12-01T21:49:00.000Z",
+      "status": "graded",
+      "feedback": "Đạt yêu cầu cơ bản, cần chú ý đổi đơn vị trước khi thế số."
+    },
+    {
+      "id": "sub-48",
+      "assignmentId": "asg-4",
+      "userId": "u-sv-26",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 934,
+      "submittedAt": "2026-12-21T10:37:00.000Z",
+      "status": "graded",
+      "feedback": "Khá tốt, xem lại phần câu hỏi lý thuyết sai để cải thiện điểm."
+    },
+    {
+      "id": "sub-50",
+      "assignmentId": "asg-3",
+      "userId": "u-sv-7",
+      "score": 10,
+      "correctCount": 8,
+      "totalQuestions": 8,
+      "timeSpentSec": 318,
+      "submittedAt": "2026-12-10T15:59:00.000Z",
+      "status": "graded",
+      "feedback": "Hiểu rõ mối liên hệ giữa lý thuyết và đồ thị mô phỏng."
+    },
+    {
+      "id": "sub-51",
+      "assignmentId": "asg-3",
+      "userId": "u-sv-11",
+      "score": 5,
+      "correctCount": 4,
+      "totalQuestions": 8,
+      "timeSpentSec": 595,
+      "submittedAt": "2026-12-17T13:31:00.000Z",
+      "status": "graded",
+      "feedback": "Nên thực hành thêm trên phòng thí nghiệm 3D để nhớ rõ quy luật dấu."
+    },
+    {
+      "id": "sub-52",
+      "assignmentId": "asg-1",
+      "userId": "u-sv-15",
+      "score": 5,
+      "correctCount": 2,
+      "totalQuestions": 4,
+      "timeSpentSec": 854,
+      "submittedAt": "2026-12-02T09:26:00.000Z",
+      "status": "graded",
+      "feedback": "Khá tốt, xem lại phần câu hỏi lý thuyết sai để cải thiện điểm."
+    },
+    {
+      "id": "sub-53",
+      "assignmentId": "asg-4",
+      "userId": "u-sv-13",
+      "score": 10,
+      "correctCount": 4,
+      "totalQuestions": 4,
+      "timeSpentSec": 695,
+      "submittedAt": "2026-12-03T18:02:00.000Z",
+      "status": "graded",
+      "feedback": "Kết quả chính xác, tiếp tục phát huy ở chuyên đề tiếp theo."
+    },
+    {
+      "id": "sub-54",
+      "assignmentId": "asg-6",
+      "userId": "u-sv-30",
+      "score": 2.5,
+      "correctCount": 1,
+      "totalQuestions": 4,
+      "timeSpentSec": 249,
+      "submittedAt": "2026-12-14T12:49:00.000Z",
+      "status": "graded",
+      "feedback": "Cần ôn lại công thức cốt lõi trong bài giảng tương tác và thử lại."
+    },
+    {
+      "id": "sub-55",
+      "assignmentId": "asg-1",
+      "userId": "u-sv-27",
+      "score": 5,
+      "correctCount": 2,
+      "totalQuestions": 4,
+      "timeSpentSec": 602,
+      "submittedAt": "2026-12-02T14:53:00.000Z",
+      "status": "graded",
+      "feedback": "Nên thực hành thêm trên phòng thí nghiệm 3D để nhớ rõ quy luật dấu."
+    },
+    {
+      "id": "sub-56",
+      "assignmentId": "asg-3",
+      "userId": "u-sv-26",
+      "score": 3.8,
+      "correctCount": 3,
+      "totalQuestions": 8,
+      "timeSpentSec": 531,
+      "submittedAt": "2026-11-27T09:53:00.000Z",
+      "status": "graded",
+      "feedback": "Nhầm dấu ở bài toán lực ma sát / chiều dòng điện, cần rèn thêm."
+    },
+    {
+      "id": "sub-57",
+      "assignmentId": "asg-5",
+      "userId": "u-sv-7",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 531,
+      "submittedAt": "2026-11-26T21:11:00.000Z",
+      "status": "graded",
+      "feedback": "Nên thực hành thêm trên phòng thí nghiệm 3D để nhớ rõ quy luật dấu."
+    },
+    {
+      "id": "sub-58",
+      "assignmentId": "asg-5",
+      "userId": "u-sv-27",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 913,
+      "submittedAt": "2026-12-26T08:40:00.000Z",
+      "status": "graded",
+      "feedback": "Nên thực hành thêm trên phòng thí nghiệm 3D để nhớ rõ quy luật dấu."
+    },
+    {
+      "id": "sub-59",
+      "assignmentId": "asg-2",
+      "userId": "u-sv-7",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 539,
+      "submittedAt": "2026-12-23T19:39:00.000Z",
+      "status": "graded",
+      "feedback": "Nên thực hành thêm trên phòng thí nghiệm 3D để nhớ rõ quy luật dấu."
+    },
+    {
+      "id": "sub-60",
+      "assignmentId": "asg-4",
+      "userId": "u-sv-25",
+      "score": 10,
+      "correctCount": 4,
+      "totalQuestions": 4,
+      "timeSpentSec": 311,
+      "submittedAt": "2026-12-10T10:58:00.000Z",
+      "status": "pending",
+      "feedback": ""
+    },
+    {
+      "id": "sub-64",
+      "assignmentId": "asg-3",
+      "userId": "u-sv-18",
+      "score": 6.3,
+      "correctCount": 5,
+      "totalQuestions": 8,
+      "timeSpentSec": 838,
+      "submittedAt": "2026-12-13T11:52:00.000Z",
+      "status": "pending",
+      "feedback": ""
+    },
+    {
+      "id": "sub-65",
+      "assignmentId": "asg-6",
+      "userId": "u-sv-8",
+      "score": 5,
+      "correctCount": 2,
+      "totalQuestions": 4,
+      "timeSpentSec": 325,
+      "submittedAt": "2026-12-20T13:04:00.000Z",
+      "status": "pending",
+      "feedback": ""
+    },
+    {
+      "id": "sub-66",
+      "assignmentId": "asg-1",
+      "userId": "u-sv-7",
+      "score": 5,
+      "correctCount": 2,
+      "totalQuestions": 4,
+      "timeSpentSec": 839,
+      "submittedAt": "2026-12-04T17:40:00.000Z",
+      "status": "pending",
+      "feedback": ""
+    },
+    {
+      "id": "sub-67",
+      "assignmentId": "asg-1",
+      "userId": "u-sv-16",
+      "score": 5,
+      "correctCount": 2,
+      "totalQuestions": 4,
+      "timeSpentSec": 573,
+      "submittedAt": "2026-11-25T14:19:00.000Z",
+      "status": "pending",
+      "feedback": ""
+    },
+    {
+      "id": "sub-69",
+      "assignmentId": "asg-4",
+      "userId": "u-sv-9",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 457,
+      "submittedAt": "2026-12-13T17:42:00.000Z",
+      "status": "pending",
+      "feedback": ""
+    },
+    {
+      "id": "sub-70",
+      "assignmentId": "asg-4",
+      "userId": "u-sv-2",
+      "score": 7.5,
+      "correctCount": 3,
+      "totalQuestions": 4,
+      "timeSpentSec": 641,
+      "submittedAt": "2026-11-28T20:06:00.000Z",
+      "status": "pending",
+      "feedback": ""
+    },
+    {
+      "id": "sub-71",
+      "assignmentId": "asg-3",
+      "userId": "u-sv-16",
+      "score": 10,
+      "correctCount": 8,
+      "totalQuestions": 8,
+      "timeSpentSec": 378,
+      "submittedAt": "2026-12-03T15:35:00.000Z",
+      "status": "pending",
+      "feedback": ""
     }
   ],
   "progress": [
@@ -2032,6 +3019,622 @@
       "completed": true,
       "completedAt": "2026-11-29T18:20:00Z",
       "notes": ""
+    },
+    {
+      "id": "pr-7",
+      "userId": "u-sv-1",
+      "lessonId": "l-mag-2",
+      "completed": true,
+      "completedAt": "2026-12-17T11:24:00.000Z",
+      "notes": "Ghi chú lại công thức quan trọng để ôn thi giữa kỳ."
+    },
+    {
+      "id": "pr-8",
+      "userId": "u-sv-1",
+      "lessonId": "l-thermo-1",
+      "completed": true,
+      "completedAt": "2026-12-11T15:18:00.000Z",
+      "notes": "Hoàn thành bài giảng, tự tin làm bài tập thực hành."
+    },
+    {
+      "id": "pr-9",
+      "userId": "u-sv-2",
+      "lessonId": "l-wave-1",
+      "completed": true,
+      "completedAt": "2026-11-26T12:42:00.000Z",
+      "notes": "Ghi chú lại công thức quan trọng để ôn thi giữa kỳ."
+    },
+    {
+      "id": "pr-10",
+      "userId": "u-sv-2",
+      "lessonId": "l-mag-1",
+      "completed": true,
+      "completedAt": "2026-11-27T11:26:00.000Z",
+      "notes": "Mô hình 2D SVG giúp hiểu rõ hơn mối quan hệ giữa các đại lượng."
+    },
+    {
+      "id": "pr-11",
+      "userId": "u-sv-3",
+      "lessonId": "l-mech-1",
+      "completed": true,
+      "completedAt": "2026-12-25T15:56:00.000Z",
+      "notes": "Cần xem lại phần biến đổi công thức trước khi làm bài kiểm tra."
+    },
+    {
+      "id": "pr-12",
+      "userId": "u-sv-3",
+      "lessonId": "l-mech-2",
+      "completed": true,
+      "completedAt": "2026-12-21T21:04:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-13",
+      "userId": "u-sv-5",
+      "lessonId": "l-wave-2",
+      "completed": true,
+      "completedAt": "2026-12-12T15:18:00.000Z",
+      "notes": "Hoàn thành bài giảng, tự tin làm bài tập thực hành."
+    },
+    {
+      "id": "pr-14",
+      "userId": "u-sv-5",
+      "lessonId": "l-opt-1",
+      "completed": true,
+      "completedAt": "2026-11-30T21:24:00.000Z",
+      "notes": "Ghi chú lại công thức quan trọng để ôn thi giữa kỳ."
+    },
+    {
+      "id": "pr-15",
+      "userId": "u-sv-6",
+      "lessonId": "l-wave-1",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
+    },
+    {
+      "id": "pr-16",
+      "userId": "u-sv-7",
+      "lessonId": "l-thermo-2",
+      "completed": true,
+      "completedAt": "2026-12-22T10:09:00.000Z",
+      "notes": "Cần xem lại phần biến đổi công thức trước khi làm bài kiểm tra."
+    },
+    {
+      "id": "pr-17",
+      "userId": "u-sv-7",
+      "lessonId": "l-mag-2",
+      "completed": true,
+      "completedAt": "2026-12-18T10:46:00.000Z",
+      "notes": "Cần xem lại phần biến đổi công thức trước khi làm bài kiểm tra."
+    },
+    {
+      "id": "pr-18",
+      "userId": "u-sv-7",
+      "lessonId": "l-thermo-1",
+      "completed": true,
+      "completedAt": "2026-12-07T18:57:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-19",
+      "userId": "u-sv-8",
+      "lessonId": "l-thermo-2",
+      "completed": true,
+      "completedAt": "2026-12-16T08:32:00.000Z",
+      "notes": "Hoàn thành bài giảng, tự tin làm bài tập thực hành."
+    },
+    {
+      "id": "pr-20",
+      "userId": "u-sv-8",
+      "lessonId": "l-thermo-1",
+      "completed": true,
+      "completedAt": "2026-11-27T09:38:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-21",
+      "userId": "u-sv-8",
+      "lessonId": "l-mag-1",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
+    },
+    {
+      "id": "pr-22",
+      "userId": "u-sv-9",
+      "lessonId": "l-mag-1",
+      "completed": true,
+      "completedAt": "2026-11-20T16:14:00.000Z",
+      "notes": "Ghi chú lại công thức quan trọng để ôn thi giữa kỳ."
+    },
+    {
+      "id": "pr-23",
+      "userId": "u-sv-9",
+      "lessonId": "l-wave-2",
+      "completed": true,
+      "completedAt": "2026-11-28T08:10:00.000Z",
+      "notes": "Mô hình 2D SVG giúp hiểu rõ hơn mối quan hệ giữa các đại lượng."
+    },
+    {
+      "id": "pr-24",
+      "userId": "u-sv-10",
+      "lessonId": "l-opt-1",
+      "completed": true,
+      "completedAt": "2026-12-29T19:23:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-25",
+      "userId": "u-sv-10",
+      "lessonId": "l-wave-2",
+      "completed": true,
+      "completedAt": "2026-12-18T09:17:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-26",
+      "userId": "u-sv-11",
+      "lessonId": "l-wave-2",
+      "completed": true,
+      "completedAt": "2026-12-29T14:26:00.000Z",
+      "notes": "Mô hình 2D SVG giúp hiểu rõ hơn mối quan hệ giữa các đại lượng."
+    },
+    {
+      "id": "pr-27",
+      "userId": "u-sv-12",
+      "lessonId": "l-mag-1",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
+    },
+    {
+      "id": "pr-28",
+      "userId": "u-sv-12",
+      "lessonId": "l-elec-1",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
+    },
+    {
+      "id": "pr-29",
+      "userId": "u-sv-13",
+      "lessonId": "l-wave-1",
+      "completed": true,
+      "completedAt": "2026-12-02T18:19:00.000Z",
+      "notes": "Mô hình 2D SVG giúp hiểu rõ hơn mối quan hệ giữa các đại lượng."
+    },
+    {
+      "id": "pr-30",
+      "userId": "u-sv-13",
+      "lessonId": "l-mech-1",
+      "completed": true,
+      "completedAt": "2026-12-15T21:36:00.000Z",
+      "notes": "Mô hình 2D SVG giúp hiểu rõ hơn mối quan hệ giữa các đại lượng."
+    },
+    {
+      "id": "pr-31",
+      "userId": "u-sv-13",
+      "lessonId": "l-mech-2",
+      "completed": true,
+      "completedAt": "2026-11-26T10:09:00.000Z",
+      "notes": "Mô hình 2D SVG giúp hiểu rõ hơn mối quan hệ giữa các đại lượng."
+    },
+    {
+      "id": "pr-32",
+      "userId": "u-sv-14",
+      "lessonId": "l-wave-1",
+      "completed": true,
+      "completedAt": "2026-12-23T08:24:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-33",
+      "userId": "u-sv-14",
+      "lessonId": "l-mag-2",
+      "completed": true,
+      "completedAt": "2026-12-13T09:21:00.000Z",
+      "notes": "Hoàn thành bài giảng, tự tin làm bài tập thực hành."
+    },
+    {
+      "id": "pr-34",
+      "userId": "u-sv-15",
+      "lessonId": "l-thermo-2",
+      "completed": true,
+      "completedAt": "2026-12-13T15:55:00.000Z",
+      "notes": "Hoàn thành bài giảng, tự tin làm bài tập thực hành."
+    },
+    {
+      "id": "pr-35",
+      "userId": "u-sv-15",
+      "lessonId": "l-wave-1",
+      "completed": true,
+      "completedAt": "2026-12-16T08:58:00.000Z",
+      "notes": "Ghi chú lại công thức quan trọng để ôn thi giữa kỳ."
+    },
+    {
+      "id": "pr-36",
+      "userId": "u-sv-15",
+      "lessonId": "l-wave-2",
+      "completed": true,
+      "completedAt": "2026-12-21T22:09:00.000Z",
+      "notes": "Ghi chú lại công thức quan trọng để ôn thi giữa kỳ."
+    },
+    {
+      "id": "pr-37",
+      "userId": "u-sv-16",
+      "lessonId": "l-opt-1",
+      "completed": true,
+      "completedAt": "2026-11-28T14:42:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-38",
+      "userId": "u-sv-16",
+      "lessonId": "l-mech-2",
+      "completed": true,
+      "completedAt": "2026-12-25T18:14:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-39",
+      "userId": "u-sv-16",
+      "lessonId": "l-wave-1",
+      "completed": true,
+      "completedAt": "2026-12-18T08:03:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-40",
+      "userId": "u-sv-17",
+      "lessonId": "l-elec-1",
+      "completed": true,
+      "completedAt": "2026-12-19T08:21:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-41",
+      "userId": "u-sv-17",
+      "lessonId": "l-mag-2",
+      "completed": true,
+      "completedAt": "2026-12-02T20:50:00.000Z",
+      "notes": "Cần xem lại phần biến đổi công thức trước khi làm bài kiểm tra."
+    },
+    {
+      "id": "pr-42",
+      "userId": "u-sv-17",
+      "lessonId": "l-thermo-1",
+      "completed": true,
+      "completedAt": "2026-12-01T19:35:00.000Z",
+      "notes": "Hoàn thành bài giảng, tự tin làm bài tập thực hành."
+    },
+    {
+      "id": "pr-43",
+      "userId": "u-sv-17",
+      "lessonId": "l-mech-2",
+      "completed": true,
+      "completedAt": "2026-11-28T16:31:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-44",
+      "userId": "u-sv-18",
+      "lessonId": "l-elec-1",
+      "completed": true,
+      "completedAt": "2026-12-04T07:51:00.000Z",
+      "notes": "Cần xem lại phần biến đổi công thức trước khi làm bài kiểm tra."
+    },
+    {
+      "id": "pr-45",
+      "userId": "u-sv-18",
+      "lessonId": "l-wave-1",
+      "completed": true,
+      "completedAt": "2026-12-29T18:07:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-46",
+      "userId": "u-sv-18",
+      "lessonId": "l-mag-2",
+      "completed": true,
+      "completedAt": "2026-12-04T15:17:00.000Z",
+      "notes": "Mô hình 2D SVG giúp hiểu rõ hơn mối quan hệ giữa các đại lượng."
+    },
+    {
+      "id": "pr-47",
+      "userId": "u-sv-18",
+      "lessonId": "l-mech-1",
+      "completed": true,
+      "completedAt": "2026-12-11T17:22:00.000Z",
+      "notes": "Mô hình 2D SVG giúp hiểu rõ hơn mối quan hệ giữa các đại lượng."
+    },
+    {
+      "id": "pr-48",
+      "userId": "u-sv-19",
+      "lessonId": "l-wave-2",
+      "completed": true,
+      "completedAt": "2026-12-16T13:07:00.000Z",
+      "notes": "Hoàn thành bài giảng, tự tin làm bài tập thực hành."
+    },
+    {
+      "id": "pr-49",
+      "userId": "u-sv-19",
+      "lessonId": "l-wave-1",
+      "completed": true,
+      "completedAt": "2026-11-30T17:33:00.000Z",
+      "notes": "Hoàn thành bài giảng, tự tin làm bài tập thực hành."
+    },
+    {
+      "id": "pr-50",
+      "userId": "u-sv-19",
+      "lessonId": "l-thermo-1",
+      "completed": true,
+      "completedAt": "2026-12-16T19:47:00.000Z",
+      "notes": "Mô hình 2D SVG giúp hiểu rõ hơn mối quan hệ giữa các đại lượng."
+    },
+    {
+      "id": "pr-51",
+      "userId": "u-sv-20",
+      "lessonId": "l-wave-2",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
+    },
+    {
+      "id": "pr-52",
+      "userId": "u-sv-20",
+      "lessonId": "l-thermo-1",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
+    },
+    {
+      "id": "pr-53",
+      "userId": "u-sv-20",
+      "lessonId": "l-wave-1",
+      "completed": true,
+      "completedAt": "2026-12-02T21:05:00.000Z",
+      "notes": "Ghi chú lại công thức quan trọng để ôn thi giữa kỳ."
+    },
+    {
+      "id": "pr-54",
+      "userId": "u-sv-21",
+      "lessonId": "l-mag-1",
+      "completed": true,
+      "completedAt": "2026-12-26T19:46:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-55",
+      "userId": "u-sv-21",
+      "lessonId": "l-mech-1",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
+    },
+    {
+      "id": "pr-56",
+      "userId": "u-sv-21",
+      "lessonId": "l-mech-2",
+      "completed": true,
+      "completedAt": "2026-12-14T19:21:00.000Z",
+      "notes": "Hoàn thành bài giảng, tự tin làm bài tập thực hành."
+    },
+    {
+      "id": "pr-57",
+      "userId": "u-sv-21",
+      "lessonId": "l-wave-2",
+      "completed": true,
+      "completedAt": "2026-11-30T16:40:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-58",
+      "userId": "u-sv-22",
+      "lessonId": "l-mech-2",
+      "completed": true,
+      "completedAt": "2026-11-28T18:17:00.000Z",
+      "notes": "Mô hình 2D SVG giúp hiểu rõ hơn mối quan hệ giữa các đại lượng."
+    },
+    {
+      "id": "pr-59",
+      "userId": "u-sv-22",
+      "lessonId": "l-opt-1",
+      "completed": true,
+      "completedAt": "2026-12-22T15:51:00.000Z",
+      "notes": "Mô hình 2D SVG giúp hiểu rõ hơn mối quan hệ giữa các đại lượng."
+    },
+    {
+      "id": "pr-60",
+      "userId": "u-sv-22",
+      "lessonId": "l-mag-1",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
+    },
+    {
+      "id": "pr-61",
+      "userId": "u-sv-23",
+      "lessonId": "l-wave-1",
+      "completed": true,
+      "completedAt": "2026-12-27T17:19:00.000Z",
+      "notes": "Ghi chú lại công thức quan trọng để ôn thi giữa kỳ."
+    },
+    {
+      "id": "pr-62",
+      "userId": "u-sv-23",
+      "lessonId": "l-thermo-2",
+      "completed": true,
+      "completedAt": "2026-12-18T15:46:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-63",
+      "userId": "u-sv-24",
+      "lessonId": "l-mech-2",
+      "completed": true,
+      "completedAt": "2026-12-16T22:02:00.000Z",
+      "notes": "Cần xem lại phần biến đổi công thức trước khi làm bài kiểm tra."
+    },
+    {
+      "id": "pr-64",
+      "userId": "u-sv-24",
+      "lessonId": "l-thermo-2",
+      "completed": true,
+      "completedAt": "2026-12-14T14:06:00.000Z",
+      "notes": "Cần xem lại phần biến đổi công thức trước khi làm bài kiểm tra."
+    },
+    {
+      "id": "pr-65",
+      "userId": "u-sv-25",
+      "lessonId": "l-mag-2",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
+    },
+    {
+      "id": "pr-66",
+      "userId": "u-sv-25",
+      "lessonId": "l-mech-1",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
+    },
+    {
+      "id": "pr-67",
+      "userId": "u-sv-26",
+      "lessonId": "l-mag-1",
+      "completed": true,
+      "completedAt": "2026-12-03T10:57:00.000Z",
+      "notes": "Hoàn thành bài giảng, tự tin làm bài tập thực hành."
+    },
+    {
+      "id": "pr-68",
+      "userId": "u-sv-26",
+      "lessonId": "l-thermo-2",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
+    },
+    {
+      "id": "pr-69",
+      "userId": "u-sv-26",
+      "lessonId": "l-mech-1",
+      "completed": true,
+      "completedAt": "2026-12-23T09:24:00.000Z",
+      "notes": "Cần xem lại phần biến đổi công thức trước khi làm bài kiểm tra."
+    },
+    {
+      "id": "pr-70",
+      "userId": "u-sv-27",
+      "lessonId": "l-thermo-2",
+      "completed": true,
+      "completedAt": "2026-12-22T08:18:00.000Z",
+      "notes": "Cần xem lại phần biến đổi công thức trước khi làm bài kiểm tra."
+    },
+    {
+      "id": "pr-71",
+      "userId": "u-sv-27",
+      "lessonId": "l-mag-1",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
+    },
+    {
+      "id": "pr-72",
+      "userId": "u-sv-27",
+      "lessonId": "l-wave-1",
+      "completed": true,
+      "completedAt": "2026-12-15T15:58:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-73",
+      "userId": "u-sv-27",
+      "lessonId": "l-elec-1",
+      "completed": true,
+      "completedAt": "2026-12-02T18:58:00.000Z",
+      "notes": "Đã xem xong lý thuyết và chạy thử ví dụ 3D tương ứng."
+    },
+    {
+      "id": "pr-74",
+      "userId": "u-sv-28",
+      "lessonId": "l-elec-1",
+      "completed": true,
+      "completedAt": "2026-12-01T21:56:00.000Z",
+      "notes": "Mô hình 2D SVG giúp hiểu rõ hơn mối quan hệ giữa các đại lượng."
+    },
+    {
+      "id": "pr-75",
+      "userId": "u-sv-28",
+      "lessonId": "l-mech-1",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
+    },
+    {
+      "id": "pr-76",
+      "userId": "u-sv-28",
+      "lessonId": "l-wave-2",
+      "completed": true,
+      "completedAt": "2026-11-21T15:20:00.000Z",
+      "notes": "Hoàn thành bài giảng, tự tin làm bài tập thực hành."
+    },
+    {
+      "id": "pr-77",
+      "userId": "u-sv-29",
+      "lessonId": "l-mech-1",
+      "completed": true,
+      "completedAt": "2026-11-25T16:25:00.000Z",
+      "notes": "Hoàn thành bài giảng, tự tin làm bài tập thực hành."
+    },
+    {
+      "id": "pr-78",
+      "userId": "u-sv-29",
+      "lessonId": "l-mag-2",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
+    },
+    {
+      "id": "pr-79",
+      "userId": "u-sv-30",
+      "lessonId": "l-wave-2",
+      "completed": true,
+      "completedAt": "2026-12-11T19:57:00.000Z",
+      "notes": "Cần xem lại phần biến đổi công thức trước khi làm bài kiểm tra."
+    },
+    {
+      "id": "pr-80",
+      "userId": "u-sv-30",
+      "lessonId": "l-opt-1",
+      "completed": true,
+      "completedAt": "2026-12-21T15:19:00.000Z",
+      "notes": "Mô hình 2D SVG giúp hiểu rõ hơn mối quan hệ giữa các đại lượng."
+    },
+    {
+      "id": "pr-81",
+      "userId": "u-sv-35",
+      "lessonId": "l-thermo-1",
+      "completed": true,
+      "completedAt": "2026-12-24T14:03:00.000Z",
+      "notes": "Ghi chú lại công thức quan trọng để ôn thi giữa kỳ."
+    },
+    {
+      "id": "pr-82",
+      "userId": "u-sv-35",
+      "lessonId": "l-elec-1",
+      "completed": true,
+      "completedAt": "2026-12-11T22:35:00.000Z",
+      "notes": "Ghi chú lại công thức quan trọng để ôn thi giữa kỳ."
+    },
+    {
+      "id": "pr-83",
+      "userId": "u-sv-35",
+      "lessonId": "l-mech-2",
+      "completed": false,
+      "completedAt": null,
+      "notes": "Đang học dở, sẽ hoàn thành trong tuần này."
     }
   ],
   "activityLogs": [
@@ -2040,84 +3643,339 @@
       "actor": "TS. Trần Quốc An",
       "action": "Bổ sung 5 ví dụ 3D cho chương Cơ học & Nhiệt học",
       "type": "simulation",
-      "createdAt": "2026-12-05T08:10:00Z"
+      "createdAt": "2026-12-29T08:10:00.000Z"
     },
     {
       "id": "log-2",
       "actor": "ThS. Lê Thị Bình",
-      "action": "Ra mắt chương Từ học 3D với 5 thí nghiệm Solenoid & Lực Lorentz",
-      "type": "simulation",
-      "createdAt": "2026-12-05T08:15:00Z"
+      "action": "Cập nhật bài giảng Điện học & Từ trường 3D",
+      "type": "lesson",
+      "createdAt": "2026-12-28T10:15:00.000Z"
     },
     {
       "id": "log-3",
-      "actor": "Phạm Hoàng Nam",
-      "action": "Hoàn thành Kiểm tra Chương 1 đạt 10/10 điểm",
-      "type": "exam",
-      "createdAt": "2026-11-30T16:45:00Z"
+      "actor": "Nguyễn Minh Anh",
+      "action": "Đồng bộ đủ 6 chương và 30 kịch bản mô phỏng 3D",
+      "type": "system",
+      "createdAt": "2026-12-27T14:00:00.000Z"
     },
     {
       "id": "log-4",
+      "actor": "TS. Nguyễn Đức Huy",
+      "action": "Thêm mô hình 2D SVG đồng bộ cho Quang học & Sóng",
+      "type": "simulation",
+      "createdAt": "2026-12-26T16:20:00.000Z"
+    },
+    {
+      "id": "log-5",
       "actor": "Nguyễn Minh Anh",
-      "action": "Tạm khóa tài khoản sv.bao@physicssim.edu.vn",
+      "action": "Chấm xong bài kiểm tra Động lực học 3D cho Lớp K26-CNTT01",
+      "type": "grading",
+      "createdAt": "2026-12-25T16:25:00.000Z"
+    },
+    {
+      "id": "log-6",
+      "actor": "TS. Trần Quốc An",
+      "action": "Đăng thông báo nhắc nộp bài tập Định luật Ohm trước thứ Sáu",
+      "type": "system",
+      "createdAt": "2026-12-24T20:21:00.000Z"
+    },
+    {
+      "id": "log-7",
+      "actor": "ThS. Lê Thị Bình",
+      "action": "Mở khóa học liệu Nâng cao chuyên đề Sóng dừng & Giao thoa",
+      "type": "lesson",
+      "createdAt": "2026-12-23T17:08:00.000Z"
+    },
+    {
+      "id": "log-8",
+      "actor": "Nguyễn Minh Anh",
+      "action": "Phê duyệt 3 tài khoản sinh viên mới nhập học K26",
       "type": "user",
-      "createdAt": "2026-11-28T11:05:00Z"
+      "createdAt": "2026-12-22T16:48:00.000Z"
+    },
+    {
+      "id": "log-9",
+      "actor": "TS. Trần Quốc An",
+      "action": "Cập nhật ngân hàng 24 câu hỏi trắc nghiệm 6 chuyên đề",
+      "type": "assignment",
+      "createdAt": "2026-12-21T17:27:00.000Z"
+    },
+    {
+      "id": "log-10",
+      "actor": "TS. Trần Quốc An",
+      "action": "Xuất bảng thống kê tiến độ lớp học học kỳ 1",
+      "type": "system",
+      "createdAt": "2026-12-20T17:22:00.000Z"
+    },
+    {
+      "id": "log-11",
+      "actor": "Nguyễn Minh Anh",
+      "action": "Kiểm tra và tối ưu hiệu năng mô phỏng 3D trên thiết bị di động",
+      "type": "simulation",
+      "createdAt": "2026-12-19T12:33:00.000Z"
+    },
+    {
+      "id": "log-12",
+      "actor": "TS. Nguyễn Đức Huy",
+      "action": "Gửi nhắc nhở ôn tập cho sinh viên có điểm trung bình dưới 5",
+      "type": "system",
+      "createdAt": "2026-12-18T10:04:00.000Z"
+    },
+    {
+      "id": "log-13",
+      "actor": "TS. Nguyễn Đức Huy",
+      "action": "Bổ sung giải thích trực quan cho phản xạ toàn phần lăng kính",
+      "type": "lesson",
+      "createdAt": "2026-12-17T14:22:00.000Z"
+    },
+    {
+      "id": "log-14",
+      "actor": "Nguyễn Minh Anh",
+      "action": "Cập nhật thang điểm đạt chuẩn học phần (≥ 5.0 điểm)",
+      "type": "system",
+      "createdAt": "2026-12-16T20:36:00.000Z"
+    },
+    {
+      "id": "log-15",
+      "actor": "TS. Trần Quốc An",
+      "action": "Chấm xong bài kiểm tra Động lực học 3D cho Lớp K26-CNTT01 (đợt 2)",
+      "type": "grading",
+      "createdAt": "2026-12-15T08:22:00.000Z"
+    },
+    {
+      "id": "log-16",
+      "actor": "ThS. Lê Thị Bình",
+      "action": "Đăng thông báo nhắc nộp bài tập Định luật Ohm trước thứ Sáu (đợt 2)",
+      "type": "system",
+      "createdAt": "2026-12-14T16:23:00.000Z"
+    },
+    {
+      "id": "log-17",
+      "actor": "Nguyễn Minh Anh",
+      "action": "Mở khóa học liệu Nâng cao chuyên đề Sóng dừng & Giao thoa (đợt 2)",
+      "type": "lesson",
+      "createdAt": "2026-12-13T11:01:00.000Z"
+    },
+    {
+      "id": "log-18",
+      "actor": "TS. Nguyễn Đức Huy",
+      "action": "Phê duyệt 3 tài khoản sinh viên mới nhập học K26 (đợt 2)",
+      "type": "user",
+      "createdAt": "2026-12-12T12:30:00.000Z"
+    },
+    {
+      "id": "log-19",
+      "actor": "ThS. Lê Thị Bình",
+      "action": "Cập nhật ngân hàng 24 câu hỏi trắc nghiệm 6 chuyên đề (đợt 2)",
+      "type": "assignment",
+      "createdAt": "2026-12-11T13:22:00.000Z"
+    },
+    {
+      "id": "log-20",
+      "actor": "Nguyễn Minh Anh",
+      "action": "Xuất bảng thống kê tiến độ lớp học học kỳ 1 (đợt 2)",
+      "type": "system",
+      "createdAt": "2026-12-10T11:09:00.000Z"
+    },
+    {
+      "id": "log-21",
+      "actor": "TS. Trần Quốc An",
+      "action": "Kiểm tra và tối ưu hiệu năng mô phỏng 3D trên thiết bị di động (đợt 2)",
+      "type": "simulation",
+      "createdAt": "2026-12-09T18:43:00.000Z"
+    },
+    {
+      "id": "log-22",
+      "actor": "TS. Nguyễn Đức Huy",
+      "action": "Gửi nhắc nhở ôn tập cho sinh viên có điểm trung bình dưới 5 (đợt 2)",
+      "type": "system",
+      "createdAt": "2026-12-08T14:44:00.000Z"
+    },
+    {
+      "id": "log-23",
+      "actor": "Nguyễn Minh Anh",
+      "action": "Bổ sung giải thích trực quan cho phản xạ toàn phần lăng kính (đợt 2)",
+      "type": "lesson",
+      "createdAt": "2026-12-07T08:15:00.000Z"
+    },
+    {
+      "id": "log-24",
+      "actor": "ThS. Phạm Thu Trang",
+      "action": "Cập nhật thang điểm đạt chuẩn học phần (≥ 5.0 điểm) (đợt 2)",
+      "type": "system",
+      "createdAt": "2026-12-06T12:14:00.000Z"
     }
   ],
   "notifications": [
     {
       "id": "noti-1",
       "userId": "all",
-      "title": "Cập nhật 25 ví dụ mô phỏng 3D (5 chương)",
-      "message": "Phòng thí nghiệm 3D đã bổ sung đủ 5 ví dụ trực quan cho mỗi chương Cơ – Nhiệt – Điện – Từ – Quang.",
+      "title": "Cập nhật 30 ví dụ mô phỏng 3D (6 chương)",
+      "message": "Phòng thí nghiệm 3D đã bổ sung đủ 5 ví dụ trực quan cho cả 6 chương Cơ – Nhiệt – Điện – Từ – Quang – Sóng kèm sơ đồ 2D đồng bộ.",
       "type": "info",
       "read": false,
-      "createdAt": "2026-12-05T08:15:00Z"
+      "senderRole": "admin",
+      "createdAt": "2026-12-29T08:15:00.000Z"
     },
     {
       "id": "noti-2",
-      "userId": "u-sv-1",
-      "title": "Giảng viên đã chấm Kiểm tra Chương 1",
-      "message": "TS. Trần Quốc An đã chấm bài Kiểm tra Chương 1 của bạn: 10/10 điểm.",
-      "type": "success",
+      "userId": "all",
+      "title": "Mở đợt nộp bài kiểm tra giữa kỳ HK1",
+      "message": "Sinh viên các lớp K26 hoàn thành 6 bài kiểm tra trắc nghiệm trên mục Kiểm tra trước ngày 15/01/2027.",
+      "type": "warning",
       "read": false,
-      "createdAt": "2026-11-27T09:00:00Z"
+      "senderRole": "teacher",
+      "createdAt": "2026-12-28T09:00:00.000Z"
     },
     {
       "id": "noti-3",
-      "userId": "u-sv-2",
-      "title": "Hoàn thành xuất sắc Đề thi Tổng hợp",
-      "message": "Chúc mừng bạn đạt 8.8/10 điểm ở Đề thi Tổng hợp 5 chương Vật lý.",
+      "userId": "u-sv-1",
+      "title": "Kết quả chấm bài Động lực học 3D",
+      "message": "Chúc mừng bạn đạt 10/10 điểm bài Kiểm tra Động lực học & Ném xiên 3D!",
       "type": "success",
-      "read": true,
-      "createdAt": "2026-11-30T10:20:00Z"
+      "read": false,
+      "senderRole": "teacher",
+      "createdAt": "2026-12-27T14:30:00.000Z"
     },
     {
       "id": "noti-4",
       "userId": "u-sv-3",
-      "title": "Bài nộp đang chờ giảng viên nhận xét",
-      "message": "Bài kiểm tra Chương 1 & Điện học của bạn đã được ghi nhận và đang chờ giảng viên chấm phản hồi.",
-      "type": "warning",
+      "title": "Bài kiểm tra đang chờ chấm phản hồi",
+      "message": "Bài nộp Điện học & Quang học của bạn đã được hệ thống ghi nhận và chờ giảng viên duyệt.",
+      "type": "info",
       "read": false,
-      "createdAt": "2026-11-29T09:00:00Z"
+      "senderRole": "system",
+      "createdAt": "2026-12-26T11:20:00.000Z"
     },
     {
       "id": "noti-5",
-      "userId": "u-gv-1",
-      "title": "Có 2 bài nộp mới cần chấm & phản hồi",
-      "message": "Sinh viên Đỗ Ngọc Linh vừa nộp bài Kiểm tra Chương 1 và Điện học đang ở trạng thái chờ chấm.",
-      "type": "warning",
+      "userId": "all",
+      "title": "Thông báo Lớp K26-CNTT01",
+      "message": "Nhắc sinh viên xem lại sơ đồ 2D mạch điện nối tiếp và song song trước buổi thực hành.",
+      "type": "info",
       "read": false,
-      "createdAt": "2026-11-29T09:05:00Z"
+      "senderRole": "admin",
+      "createdAt": "2026-12-25T16:34:00.000Z"
     },
     {
       "id": "noti-6",
-      "userId": "u-admin-1",
-      "title": "Báo cáo hệ thống tuần 12",
-      "message": "Hệ thống PhysicsSim hoạt động ổn định với 25 kịch bản 3D và 8 bài giảng tương tác.",
+      "userId": "u-sv-2",
+      "title": "Thông báo Lớp K26-KTDD02",
+      "message": "Hạn chót nộp bài tập thực hành Định luật Ohm là 20h00 thứ Sáu tuần này.",
+      "type": "warning",
+      "read": false,
+      "senderRole": "teacher",
+      "createdAt": "2026-12-24T14:36:00.000Z"
+    },
+    {
+      "id": "noti-7",
+      "userId": "u-sv-3",
+      "title": "Thông báo Lớp K26-CK03",
+      "message": "Đã mở bài giảng tương tác Biểu đồ lực FBD trên mặt phẳng nghiêng.",
+      "type": "info",
+      "read": false,
+      "senderRole": "teacher",
+      "createdAt": "2026-12-23T18:17:00.000Z"
+    },
+    {
+      "id": "noti-8",
+      "userId": "u-sv-5",
+      "title": "Thông báo Lớp K26-VL04",
+      "message": "Mời các bạn thử nghiệm tính năng click mặt nước 3D ở thí nghiệm Giao thoa sóng.",
+      "type": "success",
+      "read": false,
+      "senderRole": "admin",
+      "createdAt": "2026-12-22T13:25:00.000Z"
+    },
+    {
+      "id": "noti-9",
+      "userId": "all",
+      "title": "Thông báo Lớp K26-CNTT01",
+      "message": "Nhắc sinh viên xem lại sơ đồ 2D mạch điện nối tiếp và song song trước buổi thực hành.",
+      "type": "info",
+      "read": false,
+      "senderRole": "teacher",
+      "createdAt": "2026-12-21T18:05:00.000Z"
+    },
+    {
+      "id": "noti-10",
+      "userId": "u-sv-7",
+      "title": "Thông báo Lớp K26-KTDD02",
+      "message": "Hạn chót nộp bài tập thực hành Định luật Ohm là 20h00 thứ Sáu tuần này.",
+      "type": "warning",
+      "read": false,
+      "senderRole": "teacher",
+      "createdAt": "2026-12-20T11:43:00.000Z"
+    },
+    {
+      "id": "noti-11",
+      "userId": "u-sv-8",
+      "title": "Thông báo Lớp K26-CK03",
+      "message": "Đã mở bài giảng tương tác Biểu đồ lực FBD trên mặt phẳng nghiêng.",
+      "type": "info",
+      "read": false,
+      "senderRole": "admin",
+      "createdAt": "2026-12-19T10:09:00.000Z"
+    },
+    {
+      "id": "noti-12",
+      "userId": "u-sv-9",
+      "title": "Thông báo Lớp K26-VL04",
+      "message": "Mời các bạn thử nghiệm tính năng click mặt nước 3D ở thí nghiệm Giao thoa sóng.",
+      "type": "success",
+      "read": true,
+      "senderRole": "teacher",
+      "createdAt": "2026-12-18T14:49:00.000Z"
+    },
+    {
+      "id": "noti-13",
+      "userId": "all",
+      "title": "Thông báo Lớp K26-CNTT01",
+      "message": "Nhắc sinh viên xem lại sơ đồ 2D mạch điện nối tiếp và song song trước buổi thực hành.",
       "type": "info",
       "read": true,
-      "createdAt": "2026-12-01T08:00:00Z"
+      "senderRole": "teacher",
+      "createdAt": "2026-12-17T17:41:00.000Z"
+    },
+    {
+      "id": "noti-14",
+      "userId": "u-sv-11",
+      "title": "Thông báo Lớp K26-KTDD02",
+      "message": "Hạn chót nộp bài tập thực hành Định luật Ohm là 20h00 thứ Sáu tuần này.",
+      "type": "warning",
+      "read": true,
+      "senderRole": "admin",
+      "createdAt": "2026-12-16T14:17:00.000Z"
+    },
+    {
+      "id": "noti-15",
+      "userId": "u-sv-12",
+      "title": "Thông báo Lớp K26-CK03",
+      "message": "Đã mở bài giảng tương tác Biểu đồ lực FBD trên mặt phẳng nghiêng.",
+      "type": "info",
+      "read": true,
+      "senderRole": "teacher",
+      "createdAt": "2026-12-15T12:40:00.000Z"
+    },
+    {
+      "id": "noti-16",
+      "userId": "u-sv-13",
+      "title": "Thông báo Lớp K26-VL04",
+      "message": "Mời các bạn thử nghiệm tính năng click mặt nước 3D ở thí nghiệm Giao thoa sóng.",
+      "type": "success",
+      "read": true,
+      "senderRole": "teacher",
+      "createdAt": "2026-12-14T13:09:00.000Z"
     }
-  ]
+  ],
+  "settings": {
+    "siteName": "PhysicsSim",
+    "semester": "HK1 2026–2027",
+    "requireApprovalForTeachers": true,
+    "requireApprovalForAll": false,
+    "passScore": 5,
+    "maintenanceMode": false,
+    "updatedAt": "2026-12-30T00:00:00Z"
+  }
 }

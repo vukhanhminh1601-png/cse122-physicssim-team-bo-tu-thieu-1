@@ -1,27 +1,112 @@
 /**
  * js/api.js
- * Lớp giao tiếp dữ liệu CRUD cho PhysicsSim.
- * - Ưu tiên kết nối tới json-server (mặc định http://localhost:3001).
- * - Tự động fallback sang localStorage (nạp dữ liệu mẫu từ db.json) khi chạy tĩnh.
+ * Tầng Mock API chuẩn REST (100% JavaScript thuần, không dùng thư viện ngoài) cho PhysicsSim.
+ * Cơ chế Fallback 3 tầng tự động (timeout 800ms):
+ *   (1) Gọi http://localhost:3000 (json-server) — tương thích thêm cổng 3001 nếu chưa đặt URL riêng.
+ *   (2) Nếu không có server thì tự động fetch('./db.json') hoặc fetch('../db.json').
+ *   (3) Nếu vẫn lỗi (mở trực tiếp file:/// bị chặn CORS) thì nạp từ window.APP_FALLBACK_DB
+ *       và lưu mọi thao tác Thêm / Sửa / Xóa vào localStorage.
  */
 
-const STORAGE_KEY = 'physicssim_db_v5';
-const DEFAULT_API_BASE = localStorage.getItem('physicssim_api_url') || 'http://localhost:3001';
+const STORAGE_KEY = 'physicssim_db_v6';
+const DEFAULT_PORT_URL = 'http://localhost:3000';
+const LEGACY_PORT_URL = 'http://localhost:3001';
+const PROBE_TIMEOUT_MS = 800;
 
-// Đường dẫn tương đối an toàn tới db.json (hoạt động ở cả index.html và pages/*.html)
-const SEED_URL = new URL('../db.json', import.meta.url).href;
-
-let apiMode = null; // 'json-server' | 'localStorage'
+let activeServerBase = localStorage.getItem('physicssim_api_url') || DEFAULT_PORT_URL;
+let apiMode = null; // 'json-server' | 'db-json' | 'fallback-memory'
 let initPromise = null;
+const changeListeners = new Set();
 
-/**
- * Kiểm tra xem json-server có đang chạy không (timeout nhanh 600ms).
- */
-async function probeJsonServer() {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 600);
+function isInPagesDirectory() {
+  if (typeof window === 'undefined') return false;
+  return window.location.pathname.replace(/\\/g, '/').includes('/pages/');
+}
+
+function getRelativeDbUrl() {
+  return isInPagesDirectory() ? '../db.json' : './db.json';
+}
+
+function getRelativeFallbackScriptUrl() {
+  return isInPagesDirectory() ? '../js/db-fallback.js' : './js/db-fallback.js';
+}
+
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function isCacheValid(db) {
+  if (!db || typeof db !== 'object') return false;
+  const requiredArrays = ['users', 'topics', 'courses', 'lessons', 'simulations', 'assignments', 'submissions', 'progress'];
+  if (!requiredArrays.every(k => Array.isArray(db[k]))) return false;
+  // Tự làm mới cache nếu localStorage còn lưu bản dữ liệu cũ bị thiếu
+  if (db.users.length < 10 || db.simulations.length < 30 || !db.settings) return false;
+  return true;
+}
+
+/* ==========================================================================
+   Callback & 5 Higher-Order Functions (HOF) cốt lõi dùng chung toàn dự án
+   ========================================================================== */
+
+// Callback: đăng ký hàm lắng nghe mỗi khi dữ liệu thay đổi (POST / PUT / PATCH / DELETE / Reset)
+export function onDataChange(callback) {
+  if (typeof callback === 'function') changeListeners.add(callback);
+  return () => changeListeners.delete(callback);
+}
+
+function emitDataChange(resource, action, detail) {
+  changeListeners.forEach((cb) => {
+    try { cb({ resource, action, detail }); } catch { /* bỏ qua lỗi callback phía UI */ }
+  });
+}
+
+// Higher-Order Function .filter(): lọc danh sách bản ghi theo hàm điều kiện predicate
+export function filterRecords(list = [], predicate) {
+  return Array.isArray(list) ? list.filter(predicate) : [];
+}
+
+// Higher-Order Function .find(): tìm bản ghi đầu tiên khớp ID
+export function findRecordById(list = [], id) {
+  return Array.isArray(list) ? (list.find(item => String(item.id) === String(id)) || null) : null;
+}
+
+// Higher-Order Function .map(): biến đổi từng bản ghi thành cấu trúc mới phục vụ hiển thị
+export function mapRecords(list = [], transformFn) {
+  return Array.isArray(list) ? list.map(transformFn) : [];
+}
+
+// Higher-Order Function .reduce(): gộp toàn bộ danh sách thành một giá trị/báo cáo tổng hợp
+export function reduceSummary(list = [], reducerFn, initialValue) {
+  return Array.isArray(list) ? list.reduce(reducerFn, initialValue) : initialValue;
+}
+
+// Higher-Order Function .sort(): sắp xếp bản sao mảng theo hàm so sánh compareFn (không làm hỏng mảng gốc)
+export function sortRecords(list = [], compareFn) {
+  return Array.isArray(list) ? [...list].sort(compareFn) : [];
+}
+
+// Callback: truy vấn bất đồng bộ và trả kết quả qua cặp callback (onSuccess, onError)
+export async function queryWithCallback(resource, predicate, onSuccess, onError) {
   try {
-    const res = await fetch(`${DEFAULT_API_BASE}/topics`, {
+    const all = await getAll(resource);
+    const result = typeof predicate === 'function' ? filterRecords(all, predicate) : all;
+    if (typeof onSuccess === 'function') onSuccess(result);
+    return result;
+  } catch (err) {
+    if (typeof onError === 'function') onError(err);
+    return [];
+  }
+}
+
+/* ==========================================================================
+   Cơ chế kết nối & Fallback 3 tầng (timeout 800ms)
+   ========================================================================== */
+
+async function probeServerUrl(baseUrl) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${baseUrl}/topics`, {
       method: 'GET',
       signal: controller.signal
     });
@@ -33,30 +118,35 @@ async function probeJsonServer() {
   }
 }
 
-/**
- * Đọc toàn bộ database từ localStorage.
- */
+async function probeJsonServer() {
+  const customUrl = typeof localStorage !== 'undefined' ? localStorage.getItem('physicssim_api_url') : null;
+  if (customUrl) {
+    const ok = await probeServerUrl(customUrl.replace(/\/+$/, ''));
+    if (ok) {
+      activeServerBase = customUrl.replace(/\/+$/, '');
+      return true;
+    }
+    return false;
+  }
+  if (await probeServerUrl(DEFAULT_PORT_URL)) {
+    activeServerBase = DEFAULT_PORT_URL;
+    return true;
+  }
+  if (await probeServerUrl(LEGACY_PORT_URL)) {
+    activeServerBase = LEGACY_PORT_URL;
+    return true;
+  }
+  return false;
+}
+
 function readLocalDb() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    let changed = false;
-    let text = raw;
-    if (text.includes('\u20d7')) {
-      text = text.replace(/\u20d7/g, '');
-      changed = true;
-    }
-    const db = JSON.parse(text);
-    if (Array.isArray(db?.courses) && !db.courses.some(c => c.level === 'Nâng cao')) {
-      for (const c of db.courses) {
-        if (c.id === 'c-phys105' || c.id === 'c-phys106') {
-          c.level = 'Nâng cao';
-          changed = true;
-        }
-      }
-    }
-    if (changed) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    const db = JSON.parse(raw);
+    if (!isCacheValid(db)) {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
     }
     return db;
   } catch {
@@ -64,42 +154,62 @@ function readLocalDb() {
   }
 }
 
-/**
- * Lưu toàn bộ database vào localStorage.
- */
 function writeLocalDb(db) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  } catch (err) {
+    console.warn('[PhysicsSim API] Không thể ghi localStorage:', err);
+  }
 }
 
-/**
- * Nạp dữ liệu khởi tạo từ db.json nếu localStorage chưa có dữ liệu.
- */
-async function ensureLocalSeed() {
-  const existing = readLocalDb();
-  if (existing && Array.isArray(existing.users) && Array.isArray(existing.topics)) {
-    return existing;
-  }
+async function loadFallbackScriptIfNeeded() {
+  if (typeof window !== 'undefined' && window.APP_FALLBACK_DB) return window.APP_FALLBACK_DB;
+  if (typeof document === 'undefined') return null;
+
+  await new Promise((resolve) => {
+    const sc = document.createElement('script');
+    sc.src = getRelativeFallbackScriptUrl();
+    sc.async = true;
+    sc.onload = () => resolve();
+    sc.onerror = () => resolve();
+    document.head.appendChild(sc);
+  });
+  return window.APP_FALLBACK_DB || null;
+}
+
+async function loadSeedFromDbJsonOrFallback() {
+  // Tầng 2: Thử fetch('./db.json') hoặc fetch('../db.json')
   try {
-    const res = await fetch(SEED_URL);
-    if (!res.ok) throw new Error('Không thể tải db.json');
+    const res = await fetch(getRelativeDbUrl(), { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const seed = await res.json();
-    writeLocalDb(seed);
+    apiMode = 'db-json';
     return seed;
-  } catch (err) {
-    console.warn('[PhysicsSim API] Không thể fetch db.json, khởi tạo DB rỗng tối thiểu:', err);
-    const minimal = {
+  } catch {
+    // Tầng 3: Mở trực tiếp file:/// bị chặn CORS -> dùng window.APP_FALLBACK_DB
+    const fallback = await loadFallbackScriptIfNeeded();
+    if (fallback && typeof fallback === 'object') {
+      apiMode = 'fallback-memory';
+      return deepClone(fallback);
+    }
+    apiMode = 'fallback-memory';
+    return {
       users: [], topics: [], courses: [], lessons: [],
       simulations: [], flashcards: [], questions: [],
-      assignments: [], submissions: [], progress: [], activityLogs: [], notifications: []
+      assignments: [], submissions: [], progress: [],
+      activityLogs: [], notifications: [], settings: {}
     };
-    writeLocalDb(minimal);
-    return minimal;
   }
 }
 
-/**
- * Khởi tạo lớp API (chỉ chạy một lần cho mỗi phiên tải trang).
- */
+async function ensureLocalSeed() {
+  const existing = readLocalDb();
+  if (existing) return existing;
+  const seed = await loadSeedFromDbJsonOrFallback();
+  writeLocalDb(seed);
+  return seed;
+}
+
 export async function initApi() {
   if (initPromise) return initPromise;
   initPromise = (async () => {
@@ -107,70 +217,71 @@ export async function initApi() {
     if (hasServer) {
       apiMode = 'json-server';
     } else {
-      apiMode = 'localStorage';
-      await ensureLocalSeed();
+      const existing = readLocalDb();
+      if (existing) {
+        apiMode = typeof window !== 'undefined' && window.location.protocol === 'file:'
+          ? 'fallback-memory'
+          : 'db-json';
+      } else {
+        await ensureLocalSeed();
+      }
     }
     return apiMode;
   })();
   return initPromise;
 }
 
-/**
- * Trả về nguồn dữ liệu hiện tại ('json-server' hoặc 'localStorage').
- */
 export function getApiMode() {
-  return apiMode || 'localStorage';
+  return apiMode || 'db-json';
 }
 
-/**
- * Tạo ID duy nhất ngắn gọn theo tên bảng.
- */
+export function getApiBaseUrl() {
+  return activeServerBase;
+}
+
 function generateId(resource) {
-  const prefix = resource.slice(0, 3);
+  const prefix = String(resource || 'rec').slice(0, 3);
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-/**
- * Đọc danh sách bản ghi từ resource, hỗ trợ lọc đơn giản theo object filters.
- */
+/* ==========================================================================
+   CRUD chuẩn REST: GET / POST / PUT / PATCH / DELETE
+   ========================================================================== */
+
 export async function getAll(resource, filters = {}) {
   await initApi();
 
   let items = [];
   if (apiMode === 'json-server') {
     try {
-      const res = await fetch(`${DEFAULT_API_BASE}/${resource}`);
+      const res = await fetch(`${activeServerBase}/${resource}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       items = await res.json();
     } catch {
-      apiMode = 'localStorage';
       const db = await ensureLocalSeed();
-      items = db[resource] || [];
+      items = Array.isArray(db[resource]) ? [...db[resource]] : [];
     }
   } else {
     const db = await ensureLocalSeed();
-    items = db[resource] ? [...db[resource]] : [];
+    items = Array.isArray(db[resource]) ? [...db[resource]] : [];
   }
 
-  // Lọc dữ liệu phía client nếu có điều kiện
-  const keys = Object.keys(filters).filter(k => filters[k] !== undefined && filters[k] !== '' && filters[k] !== 'all');
+  const keys = filterRecords(Object.keys(filters), (k) =>
+    filters[k] !== undefined && filters[k] !== '' && filters[k] !== 'all'
+  );
   if (keys.length === 0) return items;
 
-  return items.filter(item => keys.every(k => String(item[k]) === String(filters[k])));
+  return filterRecords(items, (item) =>
+    keys.every(k => String(item[k]) === String(filters[k]))
+  );
 }
 
-/**
- * Lấy 1 bản ghi theo ID.
- */
 export async function getById(resource, id) {
   const list = await getAll(resource);
-  return list.find(item => String(item.id) === String(id)) || null;
+  return findRecordById(list, id);
 }
 
-/**
- * Tạo bản ghi mới (POST).
- */
-export async function create(resource, payload) {
+export async function create(resource, payload = {}) {
   await initApi();
   const now = new Date().toISOString();
   const newItem = {
@@ -182,14 +293,18 @@ export async function create(resource, payload) {
 
   if (apiMode === 'json-server') {
     try {
-      const res = await fetch(`${DEFAULT_API_BASE}/${resource}`, {
+      const res = await fetch(`${activeServerBase}/${resource}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newItem)
       });
-      if (res.ok) return await res.json();
+      if (res.ok) {
+        const saved = await res.json();
+        emitDataChange(resource, 'create', saved);
+        return saved;
+      }
     } catch {
-      apiMode = 'localStorage';
+      apiMode = 'db-json';
     }
   }
 
@@ -197,26 +312,61 @@ export async function create(resource, payload) {
   if (!Array.isArray(db[resource])) db[resource] = [];
   db[resource].push(newItem);
   writeLocalDb(db);
+  emitDataChange(resource, 'create', newItem);
   return newItem;
 }
 
-/**
- * Cập nhật một phần bản ghi theo ID (PATCH).
- */
-export async function update(resource, id, patch) {
+// PUT: thay thế toàn bộ bản ghi theo ID
+export async function replace(resource, id, fullPayload = {}) {
+  await initApi();
+  const nextObj = { ...fullPayload, id, updatedAt: new Date().toISOString() };
+
+  if (apiMode === 'json-server') {
+    try {
+      const res = await fetch(`${activeServerBase}/${resource}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(nextObj)
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        emitDataChange(resource, 'replace', saved);
+        return saved;
+      }
+    } catch {
+      apiMode = 'db-json';
+    }
+  }
+
+  const db = await ensureLocalSeed();
+  const list = db[resource] || [];
+  const idx = list.findIndex(item => String(item.id) === String(id));
+  if (idx === -1) return null;
+  list[idx] = nextObj;
+  writeLocalDb(db);
+  emitDataChange(resource, 'replace', nextObj);
+  return nextObj;
+}
+
+// PATCH: cập nhật một phần bản ghi theo ID
+export async function update(resource, id, patch = {}) {
   await initApi();
   const updatedPatch = { ...patch, updatedAt: new Date().toISOString() };
 
   if (apiMode === 'json-server') {
     try {
-      const res = await fetch(`${DEFAULT_API_BASE}/${resource}/${id}`, {
+      const res = await fetch(`${activeServerBase}/${resource}/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedPatch)
       });
-      if (res.ok) return await res.json();
+      if (res.ok) {
+        const saved = await res.json();
+        emitDataChange(resource, 'update', saved);
+        return saved;
+      }
     } catch {
-      apiMode = 'localStorage';
+      apiMode = 'db-json';
     }
   }
 
@@ -226,67 +376,105 @@ export async function update(resource, id, patch) {
   if (idx === -1) return null;
   list[idx] = { ...list[idx], ...updatedPatch };
   writeLocalDb(db);
+  emitDataChange(resource, 'update', list[idx]);
   return list[idx];
 }
 
-/**
- * Hủy / Lưu trữ mềm bản ghi (chuyển status sang 'archived' hoặc giá trị tùy chọn).
- */
 export async function archive(resource, id, archivedStatus = 'archived') {
   return update(resource, id, { status: archivedStatus });
 }
 
-/**
- * Xóa vĩnh viễn bản ghi theo ID (DELETE).
- */
+// DELETE: xóa bản ghi theo ID
 export async function remove(resource, id) {
   await initApi();
 
   if (apiMode === 'json-server') {
     try {
-      const res = await fetch(`${DEFAULT_API_BASE}/${resource}/${id}`, { method: 'DELETE' });
-      if (res.ok) return true;
+      const res = await fetch(`${activeServerBase}/${resource}/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        emitDataChange(resource, 'delete', { id });
+        return true;
+      }
     } catch {
-      apiMode = 'localStorage';
+      apiMode = 'db-json';
     }
   }
 
   const db = await ensureLocalSeed();
-  const list = db[resource] || [];
-  db[resource] = list.filter(item => String(item.id) !== String(id));
+  db[resource] = filterRecords(db[resource] || [], item => String(item.id) !== String(id));
   writeLocalDb(db);
+  emitDataChange(resource, 'delete', { id });
   return true;
 }
 
-/**
- * Ghi nhật ký hoạt động vào bảng activityLogs.
- */
+// Đọc / cập nhật đối tượng cấu hình singleton settings
+export async function getSettings() {
+  await initApi();
+  if (apiMode === 'json-server') {
+    try {
+      const res = await fetch(`${activeServerBase}/settings`);
+      if (res.ok) return await res.json();
+    } catch { /* fallback */ }
+  }
+  const db = await ensureLocalSeed();
+  return db.settings ? { ...db.settings } : {};
+}
+
+export async function updateSettings(patch = {}) {
+  await initApi();
+  const nextPatch = { ...patch, updatedAt: new Date().toISOString() };
+  if (apiMode === 'json-server') {
+    try {
+      const res = await fetch(`${activeServerBase}/settings`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(nextPatch)
+      });
+      if (res.ok) return await res.json();
+    } catch { /* fallback */ }
+  }
+  const db = await ensureLocalSeed();
+  db.settings = { ...(db.settings || {}), ...nextPatch };
+  writeLocalDb(db);
+  emitDataChange('settings', 'update', db.settings);
+  return db.settings;
+}
+
 export async function logActivity(actor, action, type = 'system') {
   return create('activityLogs', { actor, action, type });
 }
 
 /**
- * Khôi phục toàn bộ dữ liệu mẫu từ db.json về trạng thái ban đầu.
+ * Khôi phục toàn bộ dữ liệu mẫu về đúng db.json gốc (hỗ trợ cả file:/// qua APP_FALLBACK_DB).
  */
 export async function resetDatabase() {
   localStorage.removeItem(STORAGE_KEY);
-  const res = await fetch(SEED_URL);
-  if (!res.ok) throw new Error('Không thể đọc db.json để khôi phục');
-  const seed = await res.json();
+  const seed = await loadSeedFromDbJsonOrFallback();
   writeLocalDb(seed);
-  apiMode = 'localStorage';
+  emitDataChange('*', 'reset', { mode: apiMode });
   return seed;
 }
 
 export const api = {
   init: initApi,
   getMode: getApiMode,
+  getBaseUrl: getApiBaseUrl,
   getAll,
   getById,
   create,
+  replace,
   update,
   archive,
   remove,
+  getSettings,
+  updateSettings,
   logActivity,
-  resetDatabase
+  resetDatabase,
+  onDataChange,
+  queryWithCallback,
+  filterRecords,
+  findRecordById,
+  mapRecords,
+  reduceSummary,
+  sortRecords
 };

@@ -52,7 +52,7 @@
         <form id="api-url-form" novalidate>
           <div class="form-group">
             <label class="form-label" for="api-url-input">Địa chỉ JSON Server (tùy chọn)</label>
-            <input class="form-control mono" id="api-url-input" name="apiUrl" placeholder="http://localhost:3001" />
+            <input class="form-control mono" id="api-url-input" name="apiUrl" placeholder="http://localhost:3000" />
             <div class="form-error"></div>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -66,6 +66,7 @@
 
   <footer id="app-footer"></footer>
 
+  <script src="../js/db-fallback.js"></script>
   <script type="module">
     import { initApp, applyTheme, getTheme, getCurrentRole, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
@@ -109,11 +110,16 @@
       showToast('Đã cập nhật kích cỡ chữ hiển thị.', 'success');
     });
 
+    const modeLabels = {
+      'json-server': `JSON Server Live (${api.getBaseUrl()})`,
+      'db-json': 'db.json → LocalStorage (Chế độ tĩnh)',
+      'fallback-memory': 'APP_FALLBACK_DB → LocalStorage (Chế độ file:///)'
+    };
     document.getElementById('current-api-mode').textContent =
-      api.getMode() === 'json-server' ? 'JSON Server (Live)' : 'LocalStorage (Chế độ tĩnh)';
+      modeLabels[api.getMode()] || 'LocalStorage (Chế độ tĩnh)';
 
     const urlInput = document.getElementById('api-url-input');
-    urlInput.value = localStorage.getItem('physicssim_api_url') || 'http://localhost:3001';
+    urlInput.value = localStorage.getItem('physicssim_api_url') || 'http://localhost:3000';
 
     const apiForm = document.getElementById('api-url-form');
     apiForm.addEventListener('submit', (e) => {
