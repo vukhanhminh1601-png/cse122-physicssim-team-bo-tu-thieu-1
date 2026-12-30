@@ -1396,7 +1396,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
         { id: 'bat', label: 'PIN 3 V', pos: new THREE.Vector3(-3.6, 1.8, 0) },
         { id: 'bulb', label: 'BÓNG ĐÈN', pos: new THREE.Vector3(0, 2.55, -2.4) },
         { id: 'mat', label: mInfo.short, pos: new THREE.Vector3(0, 2.05, 2.1), variant: 'accent' },
-        { id: 'cur', label: circuitState.isInsulator ? '0 mA (Cách điện)' : `${circuitState.ImA} mA`, pos: new THREE.Vector3(1.55, 2.35, 2.1), variant: 'readout' }
+        { id: 'cur', label: circuitState.isInsulator ? '0 mA (Cách điện)' : `${circuitState.ImA} mA`, pos: new THREE.Vector3(2.15, 1.75, 2.1), variant: 'readout' }
       ]);
     } else if (rt.mode === 'dual-bulb') {
       const isPar = params.topology === 'parallel';
