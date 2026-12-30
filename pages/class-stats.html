@@ -6,6 +6,7 @@
   <title>Không gian Giảng viên — PhysicsSim</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
+  <link rel="stylesheet" href="../css/teacher.css" />
 </head>
 <body>
   <header id="app-navbar"></header>
@@ -17,14 +18,14 @@
         <h1 class="page-title">Lớp Vật lý đại cương — Quản lý Giảng dạy</h1>
         <p class="page-desc" id="pass-score-hint">Theo dõi tiến độ, chấm bài, bổ sung học liệu và đăng thông báo lớp.</p>
       </div>
-      <div class="flex gap-2 flex-wrap" style="align-items:center;">
+      <div class="flex gap-2 flex-wrap sv2-align-center">
         <span class="badge badge-blue" id="teacher-student-count">0 học viên</span>
         <button class="btn btn-secondary btn-sm" id="btn-export-csv">📥 Xuất CSV</button>
       </div>
     </div>
   </section>
 
-  <main class="container" style="padding-bottom:56px;">
+  <main class="container sv2-main-pad-lg">
     <!-- Segmented Pill Tab Bar -->
     <div class="btl-tabs" role="tablist" aria-label="Chức năng giảng viên">
       <button type="button" class="btl-tab-btn active" role="tab" aria-selected="true" data-teach-tab="class">Lớp học</button>
@@ -40,9 +41,9 @@
       <section class="card mb-4">
         <div class="flex-between flex-wrap gap-2 mb-3">
           <h3>Danh sách học viên</h3>
-          <div class="flex gap-2 flex-wrap" style="align-items:center;">
-            <input type="search" id="search-student" class="form-control" placeholder="Tìm tên hoặc email học viên..." style="width:255px; max-width:100%; padding:7px 12px; font-size:0.84rem;" />
-            <select id="filter-class" class="form-select" style="width:auto; min-width:140px; padding:7px 12px; font-size:0.84rem;">
+          <div class="flex gap-2 flex-wrap sv2-align-center">
+            <input type="search" id="search-student" class="form-control cs-search-stu" placeholder="Tìm tên hoặc email học viên..." aria-label="Tìm tên hoặc email học viên" />
+            <select id="filter-class" class="form-select cs-filter-sel" aria-label="Lọc theo lớp">
               <option value="all">Tất cả lớp</option>
             </select>
           </div>
@@ -52,11 +53,11 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th style="min-width:185px;">Học viên</th>
-                <th style="min-width:125px;">Tiến độ</th>
+                <th class="cs-th-student">Học viên</th>
+                <th class="cs-th-progress">Tiến độ</th>
                 <th>Điểm TB</th>
                 <th>Trạng thái</th>
-                <th style="min-width:145px;">Ghi chú</th>
+                <th class="cs-th-note">Ghi chú</th>
                 <th>Thao tác</th>
               </tr>
             </thead>
@@ -87,7 +88,7 @@
           </div>
           <a class="btn btn-secondary btn-sm" href="./sim-library.html">Thư viện 3D →</a>
         </div>
-        <div class="grid-2" id="misconception-grid" style="gap:10px;"></div>
+        <div class="grid-2 cs-misconception-grid" id="misconception-grid"></div>
       </section>
     </section>
 
@@ -99,8 +100,8 @@
             <h3>Chấm bài & phản hồi</h3>
             <p class="text-xs text-muted mt-1">Nhập điểm trực tiếp trên bảng để lưu nhanh, hoặc bấm Chi tiết để xem từng câu làm của học viên.</p>
           </div>
-          <div class="flex gap-2 flex-wrap" style="align-items:center;">
-            <select id="grade-status-filter" class="form-select" style="width:auto; min-width:150px; padding:7px 12px; font-size:0.84rem;">
+          <div class="flex gap-2 flex-wrap sv2-align-center">
+            <select id="grade-status-filter" class="form-select cs-filter-sel-wide" aria-label="Lọc trạng thái bài nộp">
               <option value="all">Tất cả bài nộp</option>
               <option value="pending">Chờ chấm</option>
               <option value="graded">Đã chấm</option>
@@ -129,7 +130,7 @@
 
     <!-- TAB 3: HỌC LIỆU -->
     <section id="panel-materials" hidden>
-      <div class="grid-2" style="align-items:start;">
+      <div class="grid-2 cs-materials-grid">
         <section class="card">
           <div class="flex-between flex-wrap gap-2 mb-3">
             <div>
@@ -141,7 +142,7 @@
               <a class="btn btn-secondary btn-sm" href="./sim-editor.html">🧪 Cấu hình 3D</a>
             </div>
           </div>
-          <div id="materials-existing-list" class="studio-pane-scroll" style="display:flex; flex-direction:column; gap:4px; max-height:480px; padding-right:4px;"></div>
+          <div id="materials-existing-list" class="studio-pane-scroll cs-materials-list"></div>
         </section>
 
         <section class="card">
@@ -160,12 +161,12 @@
               <label class="form-label" for="ql-summary">Tóm tắt</label>
               <textarea class="form-textarea" id="ql-summary" rows="3" required maxlength="240" placeholder="Mục tiêu và nội dung chính của bài bổ sung..."></textarea>
             </div>
-            <button type="submit" class="btn btn-primary" style="width:100%;">Thêm vào lộ trình</button>
+            <button type="submit" class="btn btn-primary sv2-w-full">Thêm vào lộ trình</button>
           </form>
 
-          <div class="mt-4" style="padding-top:14px; border-top:1px solid var(--border-color);">
-            <div class="text-xs text-muted mb-2" style="font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Bài bổ sung đã thêm</div>
-            <div id="materials-added-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+          <div class="mt-4 cs-materials-added-wrap">
+            <div class="text-xs text-muted mb-2 sv2-section-kicker-wide">Bài bổ sung đã thêm</div>
+            <div id="materials-added-list" class="cs-materials-added-list"></div>
           </div>
         </section>
       </div>
@@ -177,30 +178,30 @@
         <h3 class="mb-1">Thông báo lớp</h3>
         <p class="text-xs text-muted mb-4">Thông báo gửi tới học viên sẽ xuất hiện ngay tại chuông Thông báo và trang Thông báo.</p>
 
-        <form id="class-notice-form" class="flex gap-2 flex-wrap mb-4" style="align-items:center;">
-          <select id="cn-target" class="form-select" style="width:auto; min-width:160px;">
+        <form id="class-notice-form" class="flex gap-2 flex-wrap mb-4 sv2-align-center">
+          <select id="cn-target" class="form-select cs-notice-target" aria-label="Đối tượng nhận thông báo">
             <option value="all">Toàn bộ học viên</option>
           </select>
-          <input type="text" id="cn-message" class="form-control" style="flex:1; min-width:220px;" maxlength="200" placeholder="Nhắc sinh viên nộp bài trước 20h thứ Sáu..." required />
+          <input type="text" id="cn-message" class="form-control cs-notice-input" maxlength="200" placeholder="Nhắc sinh viên nộp bài trước 20h thứ Sáu..." aria-label="Nội dung thông báo lớp" required />
           <button type="submit" class="btn btn-primary">Đăng</button>
         </form>
 
-        <div id="class-notices-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        <div id="class-notices-list" class="cs-notice-list"></div>
       </section>
     </section>
   </main>
 
   <!-- Modal Hồ sơ học tập chi tiết của sinh viên & Gửi nhắc nhở -->
   <div class="modal-backdrop" id="student-detail-modal">
-    <div class="modal" style="max-width:680px;">
+    <div class="modal cs-modal-stu">
       <div class="modal-header">
         <h3 id="stu-modal-title">Hồ sơ học viên</h3>
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-stu-modal">✕</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-stu-modal" aria-label="Đóng hồ sơ học viên">✕</button>
       </div>
       <div class="modal-body" id="stu-modal-body"></div>
-      <div class="modal-footer" style="justify-content:space-between; flex-wrap:wrap;">
-        <div class="flex gap-2" style="flex:1; min-width:260px;">
-          <input type="text" id="stu-remind-msg" class="form-control" placeholder="Lời nhắc gửi trực tiếp tới học viên..." style="flex:1; padding:7px 10px; font-size:0.84rem;" />
+      <div class="modal-footer cs-modal-footer-split">
+        <div class="flex gap-2 cs-remind-wrap">
+          <input type="text" id="stu-remind-msg" class="form-control cs-remind-input" placeholder="Lời nhắc gửi trực tiếp tới học viên..." aria-label="Nội dung lời nhắc học viên" />
           <button type="button" class="btn btn-primary btn-sm" id="btn-send-stu-remind">📩 Gửi nhắc nhở</button>
         </div>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-done-stu-modal">Đóng</button>
@@ -210,10 +211,10 @@
 
   <!-- Modal Chấm bài chi tiết -->
   <div class="modal-backdrop" id="quick-grade-modal">
-    <div class="modal" style="max-width:720px;">
+    <div class="modal cs-modal-qg">
       <div class="modal-header">
         <h3 id="qg-modal-title">Chi tiết bài nộp</h3>
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-qg-modal">✕</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-qg-modal" aria-label="Đóng chi tiết bài nộp">✕</button>
       </div>
       <form id="qg-form" novalidate>
         <div class="modal-body">
@@ -234,7 +235,7 @@
               </div>
             </div>
           </div>
-          <div class="form-group" style="margin-bottom:0;">
+          <div class="form-group sv2-mb-0">
             <label class="form-label" for="qg-feedback">Nhận xét cho học viên</label>
             <textarea class="form-textarea" id="qg-feedback" rows="3" placeholder="Ghi góp ý chi tiết để học viên cải thiện..."></textarea>
           </div>
@@ -255,6 +256,14 @@
     import { api } from '../js/api.js';
 
     const NOTES_STORAGE_KEY = 'physicssim_teacher_notes';
+    const TOPIC_PROGRESS_CLS = {
+      't-mechanics': 'cs-topic-mechanics',
+      't-thermo': 'cs-topic-thermo',
+      't-electric': 'cs-topic-electric',
+      't-magnetism': 'cs-topic-magnetism',
+      't-optics': 'cs-topic-optics',
+      't-waves': 'cs-topic-waves'
+    };
     function loadTeacherNotes() {
       try { return JSON.parse(localStorage.getItem(NOTES_STORAGE_KEY) || '{}') || {}; } catch { return {}; }
     }
@@ -419,24 +428,25 @@
           : (myPendingCount > 0 ? `Chờ chấm (${myPendingCount})` : '—');
 
         document.getElementById('stu-modal-body').innerHTML = `
-          <div class="grid-3 mb-3" style="gap:10px;">
-            <div class="telemetry-item"><div class="telemetry-label">Email</div><div class="text-xs" style="font-weight:700; word-break:break-all;">${escapeHtml(sv.email)}</div></div>
+          <div class="grid-3 mb-3 cs-kpi-row">
+            <div class="telemetry-item"><div class="telemetry-label">Email</div><div class="text-xs sv2-fw-700 sv2-break-all">${escapeHtml(sv.email)}</div></div>
             <div class="telemetry-item"><div class="telemetry-label">Bài giảng hoàn thành</div><div class="telemetry-value">${myDoneIds.size} / ${pubLessons.length}</div></div>
             <div class="telemetry-item"><div class="telemetry-label">Điểm TB (đã chấm)</div><div class="telemetry-value">${myAvg}</div></div>
           </div>
           <div class="mb-3">
-            <div class="text-xs text-muted mb-2" style="font-weight:700; text-transform:uppercase;">Tiến độ theo chuyên đề</div>
-            <div class="bar-chart" style="gap:8px;">
+            <div class="text-xs text-muted mb-2 sv2-section-kicker">Tiến độ theo chuyên đề</div>
+            <div class="bar-chart cs-bar-chart-sm">
               ${topics.map(t => {
                 const tLessons = pubLessons.filter(l => l.topicId === t.id);
                 const done = tLessons.filter(l => myDoneIds.has(l.id)).length;
                 const pct = tLessons.length ? Math.round((done / tLessons.length) * 100) : 0;
-                return `<div class="bar-row"><span>${t.icon} ${escapeHtml(t.name)}</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${escapeHtml(t.color || 'var(--primary)')};"></div></div><span class="mono text-xs" style="text-align:right;">${pct}%</span></div>`;
+                const tCls = TOPIC_PROGRESS_CLS[t.id] || '';
+                return `<div class="bar-row"><span>${t.icon} ${escapeHtml(t.name)}</span><progress class="cs-progress ${tCls}" max="100" value="${pct}" aria-label="${escapeHtml(t.name)} ${pct}%"></progress><span class="mono text-xs sv2-right">${pct}%</span></div>`;
               }).join('')}
             </div>
           </div>
           <div>
-            <div class="text-xs text-muted mb-2" style="font-weight:700; text-transform:uppercase;">Lịch sử bài kiểm tra</div>
+            <div class="text-xs text-muted mb-2 sv2-section-kicker">Lịch sử bài kiểm tra</div>
             ${mySubs.length ? `<div class="grade-review-list">${mySubs.map(s => {
               const isPending = s.status === 'pending';
               return `
@@ -445,7 +455,7 @@
                   <strong>${escapeHtml(asgMap[s.assignmentId]?.title || s.assignmentId)}</strong>
                   <div class="text-xs text-muted">${formatDate(s.submittedAt)} · ${escapeHtml(s.feedback || 'Chưa có nhận xét')}</div>
                 </div>
-                <div class="flex gap-2" style="align-items:center;">
+                <div class="flex gap-2 sv2-align-center">
                   <span class="badge ${isPending ? 'badge-yellow' : 'badge-green'}">${isPending ? 'Chờ chấm' : 'Đã chấm'}</span>
                   <span class="badge ${s.score >= 8 ? 'badge-green' : s.score >= passScore ? 'badge-yellow' : 'badge-red'} mono">${s.score}/10</span>
                 </div>
@@ -518,7 +528,7 @@
         const notesMap = loadTeacherNotes();
         const rosterBody = document.getElementById('roster-tbody');
         if (!students.length) {
-          rosterBody.innerHTML = `<tr><td colspan="6" class="text-muted" style="text-align:center; padding:24px;">Không tìm thấy học viên phù hợp bộ lọc.</td></tr>`;
+          rosterBody.innerHTML = `<tr><td colspan="6" class="text-muted cs-empty-cell">Không tìm thấy học viên phù hợp bộ lọc.</td></tr>`;
         } else {
           rosterBody.innerHTML = students.map(sv => {
             const myDone = new Set(scopedProg.filter(p => p.userId === sv.id).map(p => p.lessonId)).size;
@@ -529,9 +539,9 @@
               ? myGradedSubs.reduce((a, s) => a + Number(s.score), 0) / myGradedSubs.length
               : null;
             const myAvgHtml = myAvgNum !== null
-              ? `<span class="mono" style="font-weight:600;">${myAvgNum.toFixed(1)}</span>`
+              ? `<span class="mono sv2-fw-600">${myAvgNum.toFixed(1)}</span>`
               : (myPendingSubs.length > 0
-                ? `<span class="text-xs text-muted" style="white-space:nowrap;">Chờ chấm (${myPendingSubs.length})</span>`
+                ? `<span class="text-xs text-muted sv2-nowrap">Chờ chấm (${myPendingSubs.length})</span>`
                 : `<span class="mono text-muted">—</span>`);
 
             let stLabel = 'Đang học';
@@ -552,16 +562,14 @@
                 <td>
                   <div class="student-cell">
                     <span class="table-avatar">${getInitials(sv.name)}</span>
-                    <div style="min-width:0;">
-                      <div style="font-weight:600; white-space:nowrap;">${escapeHtml(sv.name)}</div>
-                      <div class="text-xs text-muted" style="word-break:break-word;">${escapeHtml(sv.department || '—')} · ${escapeHtml(sv.email)}</div>
+                    <div class="sv2-min-w-0">
+                      <div class="sv2-fw-600 sv2-nowrap">${escapeHtml(sv.name)}</div>
+                      <div class="text-xs text-muted sv2-break-word">${escapeHtml(sv.department || '—')} · ${escapeHtml(sv.email)}</div>
                     </div>
                   </div>
                 </td>
                 <td>
-                  <div class="progress-track" style="height:8px;">
-                    <div class="progress-fill" style="width:${pct}%;"></div>
-                  </div>
+                  <progress class="cs-progress cs-progress-sm" max="100" value="${pct}" aria-label="Tiến độ học tập ${pct}%"></progress>
                   <div class="mono text-xs text-muted mt-1">${pct}% (${myDone}/${pubLessons.length})</div>
                 </td>
                 <td>${myAvgHtml}</td>
@@ -591,21 +599,21 @@
         let buckets;
         if (passScore >= 9) {
           buckets = [
-            { label: `Đạt (≥ ${passScore})`, count: gradedSubs.filter(s => s.score >= passScore).length, color: '#15803d' },
-            { label: `Chưa đạt (< ${passScore})`, count: gradedSubs.filter(s => s.score < passScore).length, color: '#b91c1c' }
+            { label: `Đạt (≥ ${passScore})`, count: gradedSubs.filter(s => s.score >= passScore).length, cls: 'cs-progress-green' },
+            { label: `Chưa đạt (< ${passScore})`, count: gradedSubs.filter(s => s.score < passScore).length, cls: 'cs-progress-red' }
           ];
         } else if (passScore >= 7) {
           buckets = [
-            { label: 'Xuất sắc (9–10)', count: gradedSubs.filter(s => s.score >= 9).length, color: '#15803d' },
-            { label: `Đạt (${passScore}–8.9)`, count: gradedSubs.filter(s => s.score >= passScore && s.score < 9).length, color: '#0284c7' },
-            { label: `Chưa đạt (< ${passScore})`, count: gradedSubs.filter(s => s.score < passScore).length, color: '#b91c1c' }
+            { label: 'Xuất sắc (9–10)', count: gradedSubs.filter(s => s.score >= 9).length, cls: 'cs-progress-green' },
+            { label: `Đạt (${passScore}–8.9)`, count: gradedSubs.filter(s => s.score >= passScore && s.score < 9).length, cls: 'cs-progress-blue' },
+            { label: `Chưa đạt (< ${passScore})`, count: gradedSubs.filter(s => s.score < passScore).length, cls: 'cs-progress-red' }
           ];
         } else {
           buckets = [
-            { label: 'Xuất sắc (9–10)', count: gradedSubs.filter(s => s.score >= 9).length, color: '#15803d' },
-            { label: 'Khá / Giỏi (7–8.9)', count: gradedSubs.filter(s => s.score >= 7 && s.score < 9).length, color: '#0284c7' },
-            { label: `Đạt (${passScore}–6.9)`, count: gradedSubs.filter(s => s.score >= passScore && s.score < 7).length, color: '#b45309' },
-            { label: `Chưa đạt (< ${passScore})`, count: gradedSubs.filter(s => s.score < passScore).length, color: '#b91c1c' }
+            { label: 'Xuất sắc (9–10)', count: gradedSubs.filter(s => s.score >= 9).length, cls: 'cs-progress-green' },
+            { label: 'Khá / Giỏi (7–8.9)', count: gradedSubs.filter(s => s.score >= 7 && s.score < 9).length, cls: 'cs-progress-blue' },
+            { label: `Đạt (${passScore}–6.9)`, count: gradedSubs.filter(s => s.score >= passScore && s.score < 7).length, cls: 'cs-progress-amber' },
+            { label: `Chưa đạt (< ${passScore})`, count: gradedSubs.filter(s => s.score < passScore).length, cls: 'cs-progress-red' }
           ];
         }
         const bucketPcts = computeBalancedPercentages(buckets.map(b => b.count));
@@ -613,17 +621,17 @@
         if (scoreNoteEl) scoreNoteEl.textContent = `Tính trên ${gradedSubs.length} bài đã chấm`;
         document.getElementById('score-dist-chart').innerHTML = buckets.map((b, i) => {
           const pct = bucketPcts[i];
-          return `<div class="bar-row"><span>${b.label}</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${b.color};"></div></div><span class="mono text-xs" style="text-align:right;">${b.count} (${pct}%)</span></div>`;
+          return `<div class="bar-row"><span>${b.label}</span><progress class="cs-progress ${b.cls}" max="100" value="${pct}" aria-label="${b.label}: ${b.count} bài (${pct}%)"></progress><span class="mono text-xs sv2-right">${b.count} (${pct}%)</span></div>`;
         }).join('');
 
         document.getElementById('asg-avg-chart').innerHTML = assignments.map(a => {
           const list = gradedSubs.filter(s => s.assignmentId === a.id);
           if (!list.length) {
-            return `<div class="bar-row"><span class="text-xs" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(a.title)}">${escapeHtml(a.title)}</span><div class="progress-track"><div class="progress-fill" style="width:0%;"></div></div><span class="mono text-xs text-muted" style="text-align:right;" title="Chưa có bài đã chấm">—</span></div>`;
+            return `<div class="bar-row"><span class="text-xs sv2-truncate" title="${escapeHtml(a.title)}">${escapeHtml(a.title)}</span><progress class="cs-progress" max="100" value="0" aria-label="${escapeHtml(a.title)}: chưa có bài đã chấm"></progress><span class="mono text-xs text-muted sv2-right" title="Chưa có bài đã chấm">—</span></div>`;
           }
           const aAvg = list.reduce((sum, x) => sum + Number(x.score), 0) / list.length;
           const pct = Math.round((aAvg / 10) * 100);
-          return `<div class="bar-row"><span class="text-xs" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(a.title)}">${escapeHtml(a.title)}</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div><span class="mono text-xs" style="text-align:right; font-weight:700;">${aAvg.toFixed(1)}</span></div>`;
+          return `<div class="bar-row"><span class="text-xs sv2-truncate" title="${escapeHtml(a.title)}">${escapeHtml(a.title)}</span><progress class="cs-progress" max="100" value="${pct}" aria-label="${escapeHtml(a.title)}: ${aAvg.toFixed(1)} điểm"></progress><span class="mono text-xs sv2-right sv2-fw-700">${aAvg.toFixed(1)}</span></div>`;
         }).join('');
 
         // Misconceptions (ưu tiên tính chính xác theo từng câu nếu có sub.answers)
@@ -651,12 +659,12 @@
               const qText = q.question || '';
               const snippet = qText.length > 58 ? `${qText.slice(0, 58)}...` : qText;
               return `
-              <div class="flex-between flex-wrap gap-2" style="padding:10px 12px; border:1px solid var(--border-color); border-radius:12px; background:var(--bg-surface);">
-                <div style="flex:1; min-width:180px;">
+              <div class="flex-between flex-wrap gap-2 cs-misconception-card">
+                <div class="cs-misconception-info">
                   <strong class="text-sm">${escapeHtml(q.misconceptionTag)}</strong>
                   <div class="text-xs text-muted">${escapeHtml(q.difficulty || 'Cơ bản')} · ${formatPhysicsHtml(snippet)}</div>
                 </div>
-                <div class="flex gap-2" style="align-items:center;">
+                <div class="flex gap-2 sv2-align-center">
                   <span class="badge ${acc === null ? 'badge-gray' : acc >= 75 ? 'badge-green' : acc >= 55 ? 'badge-yellow' : 'badge-red'} mono">${acc === null ? 'Mới' : `${acc}% đúng`}</span>
                   ${q.simId ? `<a class="btn btn-secondary btn-sm" href="./simulation.html?id=${encodeURIComponent(q.simId)}">3D</a>` : ''}
                 </div>
@@ -682,7 +690,7 @@
         });
 
         if (!list.length) {
-          gradingBody.innerHTML = `<tr><td colspan="6" class="text-muted" style="text-align:center; padding:28px;">Không có bài nộp nào trong trạng thái này.</td></tr>`;
+          gradingBody.innerHTML = `<tr><td colspan="6" class="text-muted cs-empty-cell-lg">Không có bài nộp nào trong trạng thái này.</td></tr>`;
           return;
         }
 
@@ -699,7 +707,7 @@
                 </div>
               </td>
               <td>
-                <div style="font-weight:600;">${escapeHtml(asg?.title || s.assignmentId)}</div>
+                <div class="sv2-fw-600">${escapeHtml(asg?.title || s.assignmentId)}</div>
                 <div class="text-xs text-muted mono">Đúng ${s.correctCount ?? 0}/${s.totalQuestions ?? 0} câu</div>
               </td>
               <td class="mono text-xs">${formatDate(s.submittedAt)}</td>
@@ -773,7 +781,7 @@
         document.getElementById('qg-score').value = sub.score ?? 0;
         document.getElementById('qg-feedback').value = sub.feedback || '';
         document.getElementById('qg-meta').innerHTML = `
-          <div class="flex-between flex-wrap gap-2" style="padding:10px 12px; border-radius:12px; background:var(--bg-surface-2); border:1px solid var(--border-color);">
+          <div class="flex-between flex-wrap gap-2 cs-qg-meta-card">
             <div>
               <strong>${escapeHtml(asg?.title || sub.assignmentId)}</strong>
               <div class="text-xs text-muted">Nộp ngày ${formatDate(sub.submittedAt)} · Đúng ${sub.correctCount ?? 0}/${sub.totalQuestions ?? 0}</div>
@@ -787,7 +795,7 @@
         const qIds = asg?.questionIds?.length ? asg.questionIds : (hasDetailedAnswers ? Object.keys(sub.answers) : []);
         if (qIds.length > 0) {
           reviewBox.innerHTML = `
-            <div class="text-xs text-muted mb-2" style="font-weight:700; text-transform:uppercase;">Chi tiết câu trả lời</div>
+            <div class="text-xs text-muted mb-2 sv2-section-kicker">Chi tiết câu trả lời</div>
             ${!hasDetailedAnswers ? `<div class="text-xs text-muted mb-2">Bài nộp này không lưu chi tiết lựa chọn từng câu — hiển thị đề &amp; đáp án chuẩn để đối chiếu:</div>` : ''}
             <div class="grade-review-list">
               ${qIds.map((qid, idx) => {
@@ -885,8 +893,8 @@
           const badge = getTopicBadge(l.topicId);
           return `
             <div class="material-list-item">
-              <div style="min-width:0; flex:1;">
-                <a href="./lesson-view.html?lesson=${encodeURIComponent(l.id)}" style="font-weight:600; font-size:0.87rem; color:var(--text-primary); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(l.title)}</a>
+              <div class="sv2-grow">
+                <a href="./lesson-view.html?lesson=${encodeURIComponent(l.id)}" class="cs-material-link">${escapeHtml(l.title)}</a>
                 <div class="text-xs text-muted">${badge.icon} ${badge.label} · ${l.durationMin || 30} phút</div>
               </div>
               <a class="btn btn-ghost btn-sm" href="./lesson-editor.html?lesson=${encodeURIComponent(l.id)}">Sửa</a>
@@ -900,12 +908,12 @@
           addedEl.innerHTML = `<div class="text-xs text-muted">Chưa có bài bổ sung mới.</div>`;
         } else {
           addedEl.innerHTML = supplements.map(l => `
-            <div class="notice-item" style="padding:10px 12px;">
-              <div style="min-width:0;">
-                <div style="font-weight:600; font-size:0.86rem;">${escapeHtml(l.title)}</div>
+            <div class="notice-item cs-notice-item-compact">
+              <div class="sv2-min-w-0">
+                <div class="cs-notice-item-desc">${escapeHtml(l.title)}</div>
                 <div class="text-xs text-muted">${escapeHtml(l.summary || '')}</div>
               </div>
-              <div class="flex gap-2" style="flex-shrink:0;">
+              <div class="flex gap-2 sv2-shrink-0">
                 <a class="btn btn-secondary btn-sm" href="./lesson-editor.html?lesson=${encodeURIComponent(l.id)}">Sửa</a>
                 <button type="button" class="btn btn-danger btn-sm" data-del-lesson="${escapeHtml(l.id)}">Xóa</button>
               </div>
@@ -966,8 +974,8 @@
           const targetLabel = n.userId === 'all' ? 'Toàn bộ lớp' : (userMap[n.userId]?.name || n.userId);
           return `
             <div class="notice-item">
-              <div style="min-width:0; flex:1;">
-                <div style="font-weight:600; font-size:0.9rem;">${escapeHtml(n.message || n.title)}</div>
+              <div class="sv2-grow">
+                <div class="cs-notice-title">${escapeHtml(n.message || n.title)}</div>
                 <div class="text-xs text-muted mt-1">Gửi tới: <strong>${escapeHtml(targetLabel)}</strong> · ${formatDate(n.createdAt)}</div>
               </div>
               <button type="button" class="btn btn-danger btn-sm" data-del-notice="${escapeHtml(n.id)}">Xóa</button>

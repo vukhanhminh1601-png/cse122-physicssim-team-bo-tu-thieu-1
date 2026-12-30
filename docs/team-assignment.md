@@ -5,7 +5,7 @@
 | Mã SV | Họ và tên | Mảng giao diện chính | Trách nhiệm chéo kỹ thuật |
 | :--- | :--- | :--- | :--- |
 | **SV1** | **Vũ Khánh Minh** *(Khách & Sinh viên)* | `index.html`, `courses.html`, `sim-library.html`, `lesson-view.html`, `simulation.html`, `practice.html`, `exam-taking.html`, `my-progress.html` | Hệ thống CSS Responsive (`responsive.css`), các module `sim-hero-3d.js`, `sim-projectile-3d.js`, `sim-fbd-3d.js`, `fbd-interactive.js` & `sim-charts.js` |
-| **SV2** | **Lê Hoàng Phúc** *(Giảng viên & Dữ liệu)* | `lesson-editor.html`, `sim-editor.html`, `assignment-manager.html`, `class-stats.html`, `profile.html`, `notifications.html` | Lớp Mock API (`api.js`, `db.json`), kiểm tra hợp lệ biểu mẫu (`validation.js`), các module `sim-thermo-3d.js`, `sim-circuit-3d.js`, `sim-magnetism-3d.js`, `sim-optics-3d.js`, `sim-waves-3d.js` & `poe-challenges.js` |
+| **SV2** | **Lê Hoàng Phúc** *(Giảng viên & Dữ liệu)* | `lesson-editor.html`, `sim-editor.html`, `assignment-manager.html`, `class-stats.html`, `profile.html`, `notifications.html` | CSS phân hệ Giảng viên (`teacher.css`), lớp Mock API (`api.js`, `db.json`, `seed-db.js`), kiểm tra form (`validation.js`), `sim-thermo-3d.js`, `sim-circuit-3d.js`, `sim-magnetism-3d.js`, `sim-optics-3d.js`, `sim-waves-3d.js` |
 | **SV3** | **Nguyễn Ngọc Mạnh** *(Quản trị & Tích hợp)* | `admin-users.html`, `admin-topics.html`, `admin-dashboard.html`, `login.html`, `register.html`, `forgot-password.html`, `settings.html`, `403.html`, `404.html` | Design Tokens (`style.css`), Navbar/Role Switcher/Route Guard (`main.js`), `step-visualizer.js`, `flashcards.js`, `physics-toolkit.js`, đồng bộ Figma & phát hành GitHub Pages |
 
 ## 2. Quy trình Git & Quy ước Commit

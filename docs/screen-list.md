@@ -14,10 +14,10 @@ Tổng cộng **23 màn hình** (15 màn hình nghiệp vụ bắt buộc + 8 m�
 | 6 | Sinh viên | Luyện tập (Flashcards, Vẽ FBD, Quiz) | `pages/practice.html` | R/C | SV1 | `SV1-06-practice.mp4` | ✅ Hoàn thành |
 | 7 | Sinh viên | Làm đề kiểm tra bấm giờ | `pages/exam-taking.html` | R/C | SV1 | `SV1-07-exam-taking.mp4` | ✅ Hoàn thành |
 | 8 | Sinh viên | Bảng điểm, nhận xét & tiến độ | `pages/my-progress.html` | R | SV1 | `SV1-08-my-progress.mp4` | ✅ Hoàn thành |
-| 9 | Giảng viên | Soạn thảo bài giảng | `pages/lesson-editor.html` | C/R/U/D | SV2 | `SV2-01-lesson-editor.mp4` | ✅ Hoàn thành |
-| 10 | Giảng viên | Thiết kế kịch bản thí nghiệm 3D | `pages/sim-editor.html` | C/R/U/D | SV2 | `SV2-02-sim-editor.mp4` | ✅ Hoàn thành |
-| 11 | Giảng viên | Quản lý bài, đề & Chấm/Nhận xét | `pages/assignment-manager.html` | C/R/U | SV2 | `SV2-03-assignment-manager.mp4` | ✅ Hoàn thành |
-| 12 | Giảng viên | Thống kê lớp, SV yếu & độ khó câu hỏi | `pages/class-stats.html` | R | SV2 | `SV2-04-class-stats.mp4` | ✅ Hoàn thành |
+| 9 | Giảng viên | Soạn thảo bài giảng | `pages/lesson-editor.html` | C/R/U/D | SV2 | `SV2-01-lesson-editor.mp4` | ⏳ Chờ quay video |
+| 10 | Giảng viên | Thiết kế kịch bản thí nghiệm 3D | `pages/sim-editor.html` | C/R/U/D | SV2 | `SV2-02-sim-editor.mp4` | ⏳ Chờ quay video |
+| 11 | Giảng viên | Quản lý bài, đề & Chấm/Nhận xét | `pages/assignment-manager.html` | C/R/U | SV2 | `SV2-03-assignment-manager.mp4` | ⏳ Chờ quay video |
+| 12 | Giảng viên | Thống kê lớp, SV yếu & độ khó câu hỏi | `pages/class-stats.html` | R | SV2 | `SV2-04-class-stats.mp4` | ⏳ Chờ quay video |
 | 13 | Quản trị | Quản lý tài khoản & phân quyền | `pages/admin-users.html` | C/R/U/D | SV3 | `SV3-01-admin-users.mp4` | ✅ Hoàn thành |
 | 14 | Quản trị | Quản lý chương (6 chủ đề) | `pages/admin-topics.html` | C/R/U/D | SV3 | `SV3-02-admin-topics.mp4` | ✅ Hoàn thành |
 | 15 | Quản trị | Bảng điều khiển & báo cáo tổng | `pages/admin-dashboard.html` | R/U | SV3 | `SV3-03-admin-dashboard.mp4` | ✅ Hoàn thành |
@@ -29,8 +29,8 @@ Tổng cộng **23 màn hình** (15 màn hình nghiệp vụ bắt buộc + 8 m�
 | 16 | Đăng nhập + Demo role | `pages/login.html` | SV3 | `SV3-04-login.mp4` | ✅ Hoàn thành |
 | 17 | Đăng ký tài khoản | `pages/register.html` | SV3 | `SV3-05-register.mp4` | ✅ Hoàn thành |
 | 18 | Quên mật khẩu (OTP) | `pages/forgot-password.html` | SV3 | `SV3-06-forgot-password.mp4` | ✅ Hoàn thành |
-| 19 | Hồ sơ cá nhân | `pages/profile.html` | SV2 | `SV2-05-profile.mp4` | ✅ Hoàn thành |
+| 19 | Hồ sơ cá nhân | `pages/profile.html` | SV2 | `SV2-05-profile.mp4` | ⏳ Chờ quay video |
 | 20 | Cài đặt giao diện & API | `pages/settings.html` | SV3 | `SV3-07-settings.mp4` | ✅ Hoàn thành |
-| 21 | Trung tâm thông báo | `pages/notifications.html` | SV2 | `SV2-06-notifications.mp4` | ✅ Hoàn thành |
+| 21 | Trung tâm thông báo | `pages/notifications.html` | SV2 | `SV2-06-notifications.mp4` | ⏳ Chờ quay video |
 | 22 | Lỗi 403 (Không đủ quyền) | `pages/403.html` | SV3 | — | ✅ Hoàn thành |
 | 23 | Lỗi 404 (Không tìm thấy) | `pages/404.html` | SV3 | — | ✅ Hoàn thành |

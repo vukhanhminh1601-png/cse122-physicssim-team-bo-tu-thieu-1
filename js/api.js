@@ -43,6 +43,12 @@ function isCacheValid(db) {
   if (db.users.length < 10 || db.simulations.length < 30 || !db.settings) return false;
   const elec2 = db.simulations.find(s => s.id === 'sim-elec-2');
   if (!elec2 || elec2.defaultParams?.mode !== 'conductor') return false;
+  // Tự làm mới nếu còn bộ thông báo mẫu bị trùng lặp ở bản cũ
+  if (Array.isArray(db.notifications)) {
+    const n5 = db.notifications.find(n => n.id === 'noti-5');
+    const n9 = db.notifications.find(n => n.id === 'noti-9');
+    if (n5 && n9 && n5.title === n9.title && n5.message === n9.message) return false;
+  }
   return true;
 }
 
@@ -120,6 +126,22 @@ async function probeServerUrl(baseUrl) {
   }
 }
 
+function isLocalHostEnv() {
+  if (typeof window === 'undefined' || !window.location) return false;
+  const { protocol, hostname } = window.location;
+  if (protocol === 'file:') return true;
+  if (!hostname) return true;
+  return (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '[::1]' ||
+    hostname.endsWith('.local') ||
+    /^10\.\d+\.\d+\.\d+$/.test(hostname) ||
+    /^192\.168\.\d+\.\d+$/.test(hostname) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+$/.test(hostname)
+  );
+}
+
 async function probeJsonServer() {
   const customUrl = typeof localStorage !== 'undefined' ? localStorage.getItem('physicssim_api_url') : null;
   if (customUrl) {
@@ -130,6 +152,8 @@ async function probeJsonServer() {
     }
     return false;
   }
+  // Bỏ qua dò localhost khi chạy bản triển khai tĩnh (VD: GitHub Pages) để tránh ERR_CONNECTION_REFUSED và độ trễ khởi tạo
+  if (!isLocalHostEnv()) return false;
   if (await probeServerUrl(DEFAULT_PORT_URL)) {
     activeServerBase = DEFAULT_PORT_URL;
     return true;

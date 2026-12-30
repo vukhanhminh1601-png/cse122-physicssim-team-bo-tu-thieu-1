@@ -3853,8 +3853,8 @@ window.APP_FALLBACK_DB = {
     {
       "id": "noti-5",
       "userId": "all",
-      "title": "Thông báo Lớp K26-CNTT01",
-      "message": "Nhắc sinh viên xem lại sơ đồ 2D mạch điện nối tiếp và song song trước buổi thực hành.",
+      "title": "Lịch thực hành Mạch điện 3D (các lớp K26)",
+      "message": "Sinh viên xem lại sơ đồ 2D mạch điện nối tiếp và song song trước buổi thực hành tuần này.",
       "type": "info",
       "read": false,
       "senderRole": "admin",
@@ -3863,7 +3863,7 @@ window.APP_FALLBACK_DB = {
     {
       "id": "noti-6",
       "userId": "u-sv-2",
-      "title": "Thông báo Lớp K26-KTDD02",
+      "title": "Nhắc hạn bài tập Định luật Ohm (K26-KTDD02)",
       "message": "Hạn chót nộp bài tập thực hành Định luật Ohm là 20h00 thứ Sáu tuần này.",
       "type": "warning",
       "read": false,
@@ -3873,8 +3873,8 @@ window.APP_FALLBACK_DB = {
     {
       "id": "noti-7",
       "userId": "u-sv-3",
-      "title": "Thông báo Lớp K26-CK03",
-      "message": "Đã mở bài giảng tương tác Biểu đồ lực FBD trên mặt phẳng nghiêng.",
+      "title": "Mở bài giảng Biểu đồ lực FBD (K26-CK03)",
+      "message": "Đã mở bài giảng tương tác Biểu đồ lực FBD trên mặt phẳng nghiêng kèm bài tập vẽ vector.",
       "type": "info",
       "read": false,
       "senderRole": "teacher",
@@ -3883,8 +3883,8 @@ window.APP_FALLBACK_DB = {
     {
       "id": "noti-8",
       "userId": "u-sv-5",
-      "title": "Thông báo Lớp K26-VL04",
-      "message": "Mời các bạn thử nghiệm tính năng click mặt nước 3D ở thí nghiệm Giao thoa sóng.",
+      "title": "Thí nghiệm Giao thoa sóng 3D (K26-VL04)",
+      "message": "Mời các bạn thử nghiệm tính năng tương tác trên mặt nước 3D ở chuyên đề Giao thoa sóng.",
       "type": "success",
       "read": false,
       "senderRole": "admin",
@@ -3893,8 +3893,8 @@ window.APP_FALLBACK_DB = {
     {
       "id": "noti-9",
       "userId": "all",
-      "title": "Thông báo Lớp K26-CNTT01",
-      "message": "Nhắc sinh viên xem lại sơ đồ 2D mạch điện nối tiếp và song song trước buổi thực hành.",
+      "title": "Cập nhật hướng dẫn Chu trình Carnot 4 kỳ",
+      "message": "Các lớp K26 xem lại công thức đoạn nhiệt TV^(γ-1) = const và giản đồ p–V trong Lab Nhiệt học 3D.",
       "type": "info",
       "read": false,
       "senderRole": "teacher",
@@ -3903,8 +3903,8 @@ window.APP_FALLBACK_DB = {
     {
       "id": "noti-10",
       "userId": "u-sv-7",
-      "title": "Thông báo Lớp K26-KTDD02",
-      "message": "Hạn chót nộp bài tập thực hành Định luật Ohm là 20h00 thứ Sáu tuần này.",
+      "title": "Kiểm tra nhanh Từ trường & Lực Lorentz",
+      "message": "Sinh viên ôn lại quy tắc nắm tay phải với ống dây Solenoid và chiều lực Lorentz cho Electron/Proton.",
       "type": "warning",
       "read": false,
       "senderRole": "teacher",
@@ -3913,8 +3913,8 @@ window.APP_FALLBACK_DB = {
     {
       "id": "noti-11",
       "userId": "u-sv-8",
-      "title": "Thông báo Lớp K26-CK03",
-      "message": "Đã mở bài giảng tương tác Biểu đồ lực FBD trên mặt phẳng nghiêng.",
+      "title": "Gợi ý ôn tập Khúc xạ & Phản xạ toàn phần",
+      "message": "Mở mô phỏng Lăng kính Thủy tinh Crown (n = 1.52) và Thủy tinh chì (n = 1.66) để so sánh góc lệch D.",
       "type": "info",
       "read": false,
       "senderRole": "admin",
@@ -3923,8 +3923,8 @@ window.APP_FALLBACK_DB = {
     {
       "id": "noti-12",
       "userId": "u-sv-9",
-      "title": "Thông báo Lớp K26-VL04",
-      "message": "Mời các bạn thử nghiệm tính năng click mặt nước 3D ở thí nghiệm Giao thoa sóng.",
+      "title": "Mở bộ 24 thẻ Flashcard ôn thi nhanh",
+      "message": "Mục Luyện tập đã bổ sung bộ lọc thẻ chưa thuộc cho toàn bộ 6 chuyên đề Vật lý đại cương.",
       "type": "success",
       "read": true,
       "senderRole": "teacher",
@@ -3933,9 +3933,9 @@ window.APP_FALLBACK_DB = {
     {
       "id": "noti-13",
       "userId": "all",
-      "title": "Thông báo Lớp K26-CNTT01",
-      "message": "Nhắc sinh viên xem lại sơ đồ 2D mạch điện nối tiếp và song song trước buổi thực hành.",
-      "type": "info",
+      "title": "Lưu ý định dạng câu hỏi tự nhập số",
+      "message": "Khi làm bài kiểm tra câu hỏi số học, chú ý đổi đại lượng về chuẩn SI trước khi nhập kết quả (± sai số %).",
+      "type": "warning",
       "read": true,
       "senderRole": "teacher",
       "createdAt": "2026-12-17T17:41:00.000Z"
@@ -3943,9 +3943,9 @@ window.APP_FALLBACK_DB = {
     {
       "id": "noti-14",
       "userId": "u-sv-11",
-      "title": "Thông báo Lớp K26-KTDD02",
-      "message": "Hạn chót nộp bài tập thực hành Định luật Ohm là 20h00 thứ Sáu tuần này.",
-      "type": "warning",
+      "title": "Công bố đáp án tham khảo Ném xiên 3D",
+      "message": "Các em có thể xem lại lời giải chi tiết bài Động lực học trong mục Tiến độ học tập của tôi.",
+      "type": "info",
       "read": true,
       "senderRole": "admin",
       "createdAt": "2026-12-16T14:17:00.000Z"
@@ -3953,8 +3953,8 @@ window.APP_FALLBACK_DB = {
     {
       "id": "noti-15",
       "userId": "u-sv-12",
-      "title": "Thông báo Lớp K26-CK03",
-      "message": "Đã mở bài giảng tương tác Biểu đồ lực FBD trên mặt phẳng nghiêng.",
+      "title": "Nhắc chuẩn bị Sóng dừng trên dây đàn hồi",
+      "message": "Thực hành quan sát nút/bụng với bậc hài n = 1..5 và kiểm chứng hệ thức λ = 2L/n trước buổi học.",
       "type": "info",
       "read": true,
       "senderRole": "teacher",
@@ -3963,8 +3963,8 @@ window.APP_FALLBACK_DB = {
     {
       "id": "noti-16",
       "userId": "u-sv-13",
-      "title": "Thông báo Lớp K26-VL04",
-      "message": "Mời các bạn thử nghiệm tính năng click mặt nước 3D ở thí nghiệm Giao thoa sóng.",
+      "title": "Hoàn thiện hồ sơ & kiểm tra email lớp",
+      "message": "Đề nghị sinh viên rà soát họ tên, mã lớp trong trang Hồ sơ cá nhân để xuất bảng điểm chính xác.",
       "type": "success",
       "read": true,
       "senderRole": "teacher",
