@@ -65,24 +65,24 @@ export const BY_SIM = {
     tags: ['🚘 Điện ô tô 12V', '💡 Đèn LED']
   },
   'sim-elec-2': {
-    title: 'Thiết bị nhiệt công suất cao & lý do cần aptomat',
-    detail: 'Minh họa hệ thống điện 24V trên xe tải, bếp hồng ngoại, máy sấy tóc (hiệu ứng tỏa nhiệt Joule P = I²R) và cảnh báo nguy cơ quá tải/đoản mạch khi điện trở quá nhỏ.',
-    tags: ['🔥 Gia nhiệt Joule', '🛡️ Cầu chì / Aptomat']
+    title: 'Dây đồng dẫn điện & tay cầm kìm/tua-vít bọc cao su',
+    detail: 'Kim loại như đồng, nhôm có electron tự do nên dẫn điện rất tốt (dùng làm lõi dây dẫn). Gỗ khô và cao su hầu như không có electron tự do nên được dùng bọc cách điện để bảo vệ an toàn.',
+    tags: ['🔌 Lõi đồng', '🧤 Cách điện', '🛡️ An toàn']
   },
   'sim-elec-3': {
-    title: 'Công tắc chiết áp Dimmer đèn & núm chỉnh âm lượng',
-    detail: 'Điều chỉnh độ sáng đèn ngủ, đèn sân khấu, tốc độ quạt trần hoặc âm lượng loa bằng cách thay đổi giá trị điện trở nối tiếp để hãm cường độ dòng điện.',
-    tags: ['🎚️ Dimmer đèn', '🔊 Âm lượng', '🌀 Quạt trần']
+    title: 'Hệ thống đèn nhà (song song) & dây đèn nháy (nối tiếp)',
+    detail: 'Bóng đèn trong nhà luôn mắc song song để nếu 1 bóng cháy thì các bóng khác vẫn sáng bình thường. Mắc nối tiếp kiểu đèn nháy cổ chỉ cần 1 bóng đứt là tắt cả chuỗi.',
+    tags: ['🏠 Đèn gia đình', '💡 Song song', '🎄 Nối tiếp']
   },
   'sim-elec-4': {
-    title: 'Công tắc tường, cầu dao & aptomat chống giật',
-    detail: 'Nguyên lý đóng/ngắt an toàn trong mọi thiết bị điện gia dụng, rơ-le bảo vệ nguồn, công tắc tự tắt đèn cửa tủ lạnh và cảm biến từ báo mở cửa.',
-    tags: ['🔌 An toàn điện', '🚪 Cảm biến cửa']
+    title: 'Pin dự phòng, đèn pin & pack pin xe điện EV',
+    detail: 'Ghép nối tiếp nhiều cell pin để tăng điện áp (như pin 18V máy khoan, 400V xe điện). Ghép song song để tăng dung lượng giúp thời gian sử dụng dài gấp đôi, gấp ba.',
+    tags: ['🔋 Pin dự phòng', '🚗 Pin xe EV', '🔦 Đèn pin']
   },
   'sim-elec-5': {
-    title: 'Đọc sơ đồ mạch điện & lắp linh kiện phân cực (+ / −)',
-    detail: 'Mọi bản vẽ kỹ thuật điện, bo mạch Arduino, điốt LED (chỉ sáng khi lắp đúng cực), tụ hóa và đồng hồ đo VOM đều quy ước dòng điện đi từ cực dương sang cực âm.',
-    tags: ['📐 Sơ đồ mạch', '🤖 Arduino / PCB']
+    title: 'Lưới điện xoay chiều AC 50Hz & Đèn cảnh báo / cấp cứu',
+    detail: 'Điện lưới gia đình dùng dòng xoay chiều AC vì dễ truyền tải đi xa bằng máy biến áp. Ở mạch AC, 2 LED ngược chiều sáng luân phiên tạo hiệu ứng nhấp nháy đỏ–xanh như đèn cảnh báo.',
+    tags: ['⚡ Điện lưới AC', '🚨 Đèn cảnh báo', '🔋 Nguồn DC']
   },
 
   // 4. Từ học (5 ví dụ)

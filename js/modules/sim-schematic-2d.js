@@ -78,6 +78,131 @@ function arrowMarkerDefs(c) {
 }
 
 function drawCircuit2D(p, t, c) {
+  const mode = p.mode || 'ohm';
+
+  if (mode === 'conductor') {
+    const matLabels = { copper: 'Đồng (0.2 Ω)', steel: 'Kẹp thép (1.5 Ω)', graphite: 'Ruột chì (18 Ω)', wood: 'Gỗ khô (∞ Ω)', rubber: 'Tẩy cao su (∞ Ω)' };
+    const matColors = { copper: '#d97706', steel: '#94a3b8', graphite: '#334155', wood: '#a16207', rubber: '#f48fb1' };
+    const isIns = Boolean(t?.isInsulator);
+    const bright = Math.max(0, Math.min(1, (Number(t?.brightness) || 0) / 100));
+    const bulbFill = !isIns && bright > 0.02 ? `rgba(250, 204, 21, ${0.3 + bright * 0.7})` : c.surface;
+    return svgFrame(`
+      ${arrowMarkerDefs(c)}
+      <path d="M60 86 V42 H132 M228 42 H300 V152 H60 V113" fill="none" stroke="${c.ink}" stroke-width="2.2" stroke-linejoin="round"/>
+      <line x1="48" y1="86" x2="72" y2="86" stroke="${c.ink}" stroke-width="2.5"/>
+      <line x1="54" y1="95" x2="66" y2="95" stroke="${c.ink}" stroke-width="4"/>
+      <line x1="48" y1="104" x2="72" y2="104" stroke="${c.ink}" stroke-width="2.5"/>
+      <line x1="54" y1="113" x2="66" y2="113" stroke="${c.ink}" stroke-width="4"/>
+      <text x="36" y="103" text-anchor="end" font-size="10.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">3 V</text>
+      <g data-action="cycle-material" class="e101-svg-hotspot" role="button" tabindex="0" style="cursor:pointer;">
+        <rect x="128" y="20" width="104" height="44" rx="10" fill="${isIns ? 'rgba(220,38,38,0.1)' : c.tealSoft}" stroke="${isIns ? c.red : c.teal}" stroke-width="1.6" stroke-dasharray="${isIns ? '4 2' : ''}"/>
+        <rect x="142" y="34" width="76" height="16" rx="3" fill="${matColors[p.material] || '#f48fb1'}" stroke="${c.ink}" stroke-width="1.6"/>
+        <text x="180" y="76" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${isIns ? c.red : c.teal}">${esc(matLabels[p.material] || 'Tẩy cao su')}</text>
+      </g>
+      ${!isIns ? `<line x1="88" y1="42" x2="118" y2="42" stroke="${c.teal}" stroke-width="2.2" marker-end="url(#arw-teal)"/>
+        <text x="103" y="33" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.teal}">${t?.ImA ?? 0} mA</text>`
+        : `<text x="103" y="33" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.muted}">0 mA</text>`}
+      ${!isIns && bright > 0.02 ? `<circle cx="300" cy="98" r="${14 + bright * 12}" fill="#fde047" opacity="${0.22 + bright * 0.25}"/>` : ''}
+      <circle cx="300" cy="98" r="15" fill="${bulbFill}" stroke="${c.ink}" stroke-width="2"/>
+      <line x1="291" y1="89" x2="309" y2="107" stroke="${c.ink}" stroke-width="1.8"/>
+      <line x1="309" y1="89" x2="291" y2="107" stroke="${c.ink}" stroke-width="1.8"/>
+      <text x="180" y="178" text-anchor="middle" font-size="10" font-weight="600" fill="${c.muted}">Bấm mẫu vật ở giữa để đổi: Đồng · Thép · Ruột chì · Gỗ · Cao su</text>
+    `, c, 'aria-label="Sơ đồ thử vật dẫn và cách điện 2D"');
+  }
+
+  if (mode === 'dual-bulb') {
+    const closed = Boolean(p.switchClosed);
+    const par = p.topology === 'parallel';
+    const rem = Boolean(p.bulb1Removed);
+    const b1 = Math.max(0, Math.min(1, (Number(t?.brightness) || 0) / 100));
+    const b2 = Math.max(0, Math.min(1, (Number(t?.brightness2) || 0) / 100));
+    const f1 = !rem && closed && b1 > 0.02 ? `rgba(250, 204, 21, ${0.3 + b1 * 0.7})` : c.surface;
+    const f2 = closed && b2 > 0.02 ? `rgba(250, 204, 21, ${0.3 + b2 * 0.7})` : c.surface;
+    const swBlade = closed
+      ? `<line x1="154" y1="152" x2="206" y2="152" stroke="${c.teal}" stroke-width="3"/>`
+      : `<line x1="154" y1="152" x2="198" y2="136" stroke="${c.red}" stroke-width="3"/>`;
+    return svgFrame(`
+      ${arrowMarkerDefs(c)}
+      <path d="M60 86 V42 H300 V152 H206 M154 152 H60 V113" fill="none" stroke="${c.ink}" stroke-width="2.2"/>
+      ${par ? `<line x1="60" y1="92" x2="300" y2="92" stroke="${c.wire}" stroke-width="2"/>` : ''}
+      <line x1="48" y1="86" x2="72" y2="86" stroke="${c.ink}" stroke-width="2.5"/>
+      <line x1="54" y1="95" x2="66" y2="95" stroke="${c.ink}" stroke-width="4"/>
+      <line x1="48" y1="104" x2="72" y2="104" stroke="${c.ink}" stroke-width="2.5"/>
+      <line x1="54" y1="113" x2="66" y2="113" stroke="${c.ink}" stroke-width="4"/>
+      <text x="36" y="103" text-anchor="end" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">${p.voltage} V</text>
+      <g data-action="toggle-bulb1" class="e101-svg-hotspot" role="button" tabindex="0" style="cursor:pointer;">
+        <circle cx="${par ? 180 : 140}" cy="42" r="14" fill="${f1}" stroke="${rem ? c.red : c.ink}" stroke-width="2" stroke-dasharray="${rem ? '4 2' : ''}"/>
+        <text x="${par ? 180 : 140}" y="22" text-anchor="middle" font-size="9.5" font-weight="700" fill="${rem ? c.red : c.ink}">${rem ? 'Đèn 1 (Tháo)' : 'Đèn 1'}</text>
+      </g>
+      <circle cx="${par ? 180 : 225}" cy="${par ? 92 : 42}" r="14" fill="${f2}" stroke="${c.ink}" stroke-width="2"/>
+      <text x="${par ? 180 : 225}" y="${par ? 118 : 22}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${c.ink}">Đèn 2 (${t?.brightness2 ?? 0}%)</text>
+      <g data-action="toggle-switch" class="e101-svg-hotspot" role="button" tabindex="0" style="cursor:pointer;">
+        <circle cx="154" cy="152" r="3.5" fill="${c.surface}" stroke="${c.ink}" stroke-width="2"/>
+        <circle cx="206" cy="152" r="3.5" fill="${c.surface}" stroke="${c.ink}" stroke-width="2"/>
+        ${swBlade}
+      </g>
+      <text x="180" y="178" text-anchor="middle" font-size="10" font-weight="600" fill="${c.muted}">${par ? 'Mạch 2 đèn song song' : 'Mạch 2 đèn nối tiếp'} · I = ${t?.I ?? 0} A (bấm Đèn 1 để tháo)</text>
+    `, c, 'aria-label="Sơ đồ 2 bóng đèn nối tiếp và song song 2D"');
+  }
+
+  if (mode === 'cells') {
+    const cfg = p.cellConfig || 'parallel';
+    const bright = Math.max(0, Math.min(1, (Number(t?.brightness) || 0) / 100));
+    const bulbFill = p.switchClosed && bright > 0.02 ? `rgba(250, 204, 21, ${0.3 + bright * 0.7})` : c.surface;
+    const drawCellSym = (x, y, lbl) => `
+      <line x1="${x - 10}" y1="${y - 6}" x2="${x + 10}" y2="${y - 6}" stroke="${c.ink}" stroke-width="2.4"/>
+      <line x1="${x - 5}" y1="${y + 2}" x2="${x + 5}" y2="${y + 2}" stroke="${c.ink}" stroke-width="3.6"/>
+      <text x="${x - 14}" y="${y + 2}" text-anchor="end" font-size="9" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">${lbl}</text>`;
+    const cellBlock = cfg === 'series'
+      ? `${drawCellSym(74, 78, '1.5V')}${drawCellSym(74, 114, '1.5V')}<line x1="74" y1="80" x2="74" y2="108" stroke="${c.ink}" stroke-width="2"/>`
+      : cfg === 'parallel'
+        ? `<path d="M56 72 H104 M56 122 H104" stroke="${c.ink}" stroke-width="2"/>
+           <line x1="56" y1="72" x2="56" y2="91" stroke="${c.ink}" stroke-width="2"/><line x1="56" y1="99" x2="56" y2="122" stroke="${c.ink}" stroke-width="2"/>
+           <line x1="104" y1="72" x2="104" y2="91" stroke="${c.ink}" stroke-width="2"/><line x1="104" y1="99" x2="104" y2="122" stroke="${c.ink}" stroke-width="2"/>
+           ${drawCellSym(56, 97, '1.5V')}${drawCellSym(104, 97, '1.5V')}`
+        : `${drawCellSym(74, 97, '1.5V')}`;
+    return svgFrame(`
+      ${arrowMarkerDefs(c)}
+      <path d="M74 72 V42 H292 V152 H74 V122" fill="none" stroke="${c.ink}" stroke-width="2.2"/>
+      <g data-action="cycle-cell-config" class="e101-svg-hotspot" role="button" tabindex="0" style="cursor:pointer;">
+        <rect x="20" y="60" width="106" height="72" rx="10" fill="${c.tealSoft}" stroke="${c.teal}" stroke-width="1.5" opacity="0.72"/>
+        ${cellBlock}
+      </g>
+      ${p.switchClosed ? `<line x1="150" y1="42" x2="195" y2="42" stroke="${c.teal}" stroke-width="2.2" marker-end="url(#arw-teal)"/>
+        <text x="172" y="32" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.teal}">${t?.ImA ?? 0} mA</text>` : ''}
+      ${p.switchClosed && bright > 0.02 ? `<circle cx="292" cy="97" r="${14 + bright * 12}" fill="#fde047" opacity="${0.22 + bright * 0.25}"/>` : ''}
+      <circle cx="292" cy="97" r="15" fill="${bulbFill}" stroke="${c.ink}" stroke-width="2"/>
+      <line x1="283" y1="88" x2="301" y2="106" stroke="${c.ink}" stroke-width="1.8"/>
+      <line x1="301" y1="88" x2="283" y2="106" stroke="${c.ink}" stroke-width="1.8"/>
+      <text x="292" y="130" text-anchor="middle" font-size="9.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">${t?.voltageEff ?? '1.5'} V · ${t?.hours ?? '—'} h</text>
+      <text x="180" y="178" text-anchor="middle" font-size="10" font-weight="600" fill="${c.muted}">Bấm cụm pin để đổi: 1 Pin · 2 Nối tiếp · 2 Song song</text>
+    `, c, 'aria-label="Sơ đồ ghép nguồn pin nối tiếp và song song 2D"');
+  }
+
+  if (mode === 'ac-dc') {
+    const isAC = p.sourceType !== 'dc';
+    const u = Number(t?.uInst) || 0;
+    const redOn = u > 0.3;
+    const grnOn = isAC && u < -0.3;
+    return svgFrame(`
+      ${arrowMarkerDefs(c)}
+      <path d="M72 78 V42 H292 V152 H72 V116" fill="none" stroke="${c.ink}" stroke-width="2.2"/>
+      <line x1="238" y1="42" x2="238" y2="152" stroke="${c.ink}" stroke-width="2"/>
+      <g data-action="toggle-ac-dc" class="e101-svg-hotspot" role="button" tabindex="0" style="cursor:pointer;">
+        <circle cx="72" cy="97" r="20" fill="${c.tealSoft}" stroke="${c.teal}" stroke-width="2"/>
+        <text x="72" y="102" text-anchor="middle" font-size="13" font-weight="800" fill="${c.teal}">${isAC ? '∼' : '⎓'}</text>
+        <text x="72" y="132" text-anchor="middle" font-size="9.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">${isAC ? `AC ${p.acFreq}Hz` : 'DC 3V'}</text>
+      </g>
+      <rect x="132" y="32" width="48" height="20" rx="4" fill="${c.surface}" stroke="${c.ink}" stroke-width="1.8"/>
+      <text x="156" y="45" text-anchor="middle" font-size="9.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">220 Ω</text>
+      <circle cx="238" cy="97" r="14" fill="${redOn ? '#ef4444' : c.surface}" stroke="${c.ink}" stroke-width="2"/>
+      <text x="220" y="101" text-anchor="end" font-size="9.5" font-weight="700" fill="${c.red}">Đỏ</text>
+      <circle cx="292" cy="97" r="14" fill="${grnOn ? '#22c55e' : c.surface}" stroke="${c.ink}" stroke-width="2"/>
+      <text x="310" y="101" font-size="9.5" font-weight="700" fill="${c.green}">Xanh</text>
+      <text x="180" y="178" text-anchor="middle" font-size="10" font-weight="600" fill="${c.muted}">u(t) = ${u >= 0 ? '+' : ''}${u.toFixed(2)} V · ${esc(t?.activeLed || '')} (bấm nguồn đổi AC/DC)</text>
+    `, c, 'aria-label="Sơ đồ dòng xoay chiều AC và một chiều DC 2D"');
+  }
+
   const closed = Boolean(p.switchClosed);
   const parallel = p.topology === 'parallel';
   const Ival = Number(t?.I) || 0;
@@ -588,14 +713,47 @@ export function renderMetricsTable(type, params = {}, t = {}) {
       ['Hiệu suất Carnot', `${t.efficiency ?? '—'}`]
     ];
   } else if (type === 'circuit') {
-    rows = [
-      ['Dòng tổng / qua đèn (I)', `${t.I ?? 0} / ${t.Ibulb ?? 0} A`, true],
-      ['Tổng trở R<sub>tđ</sub>', `${t.Rtotal ?? '—'} Ω`],
-      ['Công suất đèn P<sub>đèn</sub>', `${t.Pbulb ?? '—'} W`],
-      ['Hiệu điện thế ngoài U<sub>ng</sub>', `${t.Uout ?? '—'} V`],
-      ['Áp trên đèn U<sub>đèn</sub>', `${t.Ubulb ?? '—'} V`],
-      ['Độ sáng bóng đèn', `${t.brightness ?? 0}%`]
-    ];
+    if (params.mode === 'conductor') {
+      rows = [
+        ['Vật liệu thử nghiệm', `${t.materialLabel ?? '—'}`, true],
+        ['Điện trở mẫu vật', `${t.materialR ?? '—'}`],
+        ['Cường độ dòng (mA)', `${t.ImA ?? 0} mA`],
+        ['Công suất bóng đèn', `${t.Pbulb ?? 0} W`],
+        ['Độ sáng bóng đèn', `${t.brightness ?? 0}%`]
+      ];
+    } else if (params.mode === 'dual-bulb') {
+      rows = [
+        ['Dòng tổng (I)', `${t.I ?? 0} A`, true],
+        ['Đèn 1 (I₁ / Độ sáng)', `${t.Ibulb ?? 0} A · ${t.brightness ?? 0}%`],
+        ['Đèn 2 (I₂ / Độ sáng)', `${t.Ibulb2 ?? 0} A · ${t.brightness2 ?? 0}%`],
+        ['Tổng trở R<sub>tđ</sub>', `${t.Rtotal ?? '—'} Ω`],
+        ['Trạng thái Đèn 1', t.bulb1Removed ? 'Đã tháo / Hỏng' : 'Lắp kín']
+      ];
+    } else if (params.mode === 'cells') {
+      rows = [
+        ['Thời lượng pin ước tính', `~${t.hours ?? '—'} giờ`, true],
+        ['Hiệu điện thế (U)', `${t.voltageEff ?? '1.5'} V`],
+        ['Dòng qua đèn (I)', `${t.ImA ?? 0} mA`],
+        ['Mỗi pin phải cấp', `${t.cellMa ?? 0} mA`],
+        ['Độ sáng bóng đèn', `${t.brightness ?? 0}%`]
+      ];
+    } else if (params.mode === 'ac-dc') {
+      rows = [
+        ['Điện áp tức thời u(t)', `${Number(t.uInst) >= 0 ? '+' : ''}${t.uInst ?? '0.00'} V`, true],
+        ['Loại nguồn điện', t.sourceType === 'dc' ? 'DC (Một chiều)' : 'AC (Xoay chiều)'],
+        ['Tần số AC', t.sourceType === 'dc' ? '0 Hz' : `${params.acFreq} Hz`],
+        ['LED đang sáng', `${t.activeLed ?? '—'}`]
+      ];
+    } else {
+      rows = [
+        ['Dòng tổng / qua đèn (I)', `${t.I ?? 0} / ${t.Ibulb ?? 0} A`, true],
+        ['Tổng trở R<sub>tđ</sub>', `${t.Rtotal ?? '—'} Ω`],
+        ['Công suất đèn P<sub>đèn</sub>', `${t.Pbulb ?? '—'} W`],
+        ['Hiệu điện thế ngoài U<sub>ng</sub>', `${t.Uout ?? '—'} V`],
+        ['Áp trên đèn U<sub>đèn</sub>', `${t.Ubulb ?? '—'} V`],
+        ['Độ sáng bóng đèn', `${t.brightness ?? 0}%`]
+      ];
+    }
   } else if (type === 'magnetism') {
     rows = [
       ['Cảm ứng từ B', `${t.B ?? '—'}`, true],
@@ -640,25 +798,63 @@ export function renderMathTab(type, p = {}, t = {}) {
   let rows = [];
 
   if (type === 'circuit') {
-    const E = Number(p.voltage) || 0;
-    const R = Number(p.resistance) || 1;
-    const Rb = Number(p.bulbResistance) || 1;
-    const r = Number(p.internalR) || 0;
-    const Rser = R + Rb + r;
-    const Iser = p.switchClosed ? E / Rser : 0;
-    const Pser = Iser * Iser * Rb;
-    const RparExt = (R * Rb) / (R + Rb);
-    const Rpar = RparExt + r;
-    const Ipar = p.switchClosed ? E / Rpar : 0;
-    const Upar = Ipar * RparExt;
-    const Ppar = (Upar * Upar) / Rb;
-    caption = `So sánh hai cách mắc với cùng E = ${E} V, R = ${R} Ω, R<sub>đèn</sub> = ${Rb} Ω:`;
-    calcLine = `${E} V ÷ ${t.Rtotal ?? Rser.toFixed(1)} Ω ≈ ${t.I ?? '0.00'} A`;
-    headers = ['Kiểu mắc', 'R<sub>tđ</sub>', 'I tổng', 'P<sub>đèn</sub>'];
-    rows = [
-      ['Nối tiếp', `${Rser.toFixed(1)} Ω`, `${Iser.toFixed(2)} A`, `${Pser.toFixed(2)} W`, p.topology !== 'parallel'],
-      ['Song song', `${Rpar.toFixed(1)} Ω`, `${Ipar.toFixed(2)} A`, `${Ppar.toFixed(2)} W`, p.topology === 'parallel']
-    ];
+    if (p.mode === 'conductor') {
+      caption = 'So sánh 5 vật liệu với nguồn 3 V và bóng đèn 10 Ω:';
+      calcLine = t.isInsulator ? `${t.materialLabel}: R ≈ ∞ Ω → I = 0 mA (Cách điện)` : `3 V ÷ (10 + R_mẫu) = ${t.ImA ?? 0} mA`;
+      headers = ['Vật liệu', 'R mẫu', 'I qua đèn', 'Loại'];
+      rows = [
+        ['Đồng', '0.2 Ω', '294 mA', 'Dẫn tốt', p.material === 'copper'],
+        ['Kẹp thép', '1.5 Ω', '261 mA', 'Dẫn tốt', p.material === 'steel'],
+        ['Ruột chì', '18 Ω', '107 mA', 'Dẫn yếu', p.material === 'graphite'],
+        ['Gỗ khô', '∞ Ω', '0 mA', 'Cách điện', p.material === 'wood'],
+        ['Tẩy cao su', '∞ Ω', '0 mA', 'Cách điện', p.material === 'rubber']
+      ];
+    } else if (p.mode === 'cells') {
+      caption = 'Với pin AA 2000 mAh và bóng đèn 10 Ω (t = 2000 mAh ÷ I_pin):';
+      calcLine = `2000 mAh ÷ ${t.cellMa ?? 75} mA ≈ ${t.hours ?? 26.7} giờ`;
+      headers = ['Cách ghép', 'U', 'I đèn', 'Mỗi pin', 'Thời lượng'];
+      rows = [
+        ['1 Pin AA', '1.5 V', '150 mA', '150 mA', '13.3 h', p.cellConfig === 'single'],
+        ['2 Nối tiếp', '3.0 V', '300 mA', '300 mA', '6.7 h', p.cellConfig === 'series'],
+        ['2 Song song', '1.5 V', '150 mA', '75 mA', '26.7 h', p.cellConfig === 'parallel']
+      ];
+    } else if (p.mode === 'dual-bulb') {
+      caption = 'So sánh 2 bóng đèn giống nhau (6 Ω/bóng) khi tháo/cháy Đèn 1:';
+      calcLine = `R_tđ = ${t.Rtotal ?? '—'} Ω → I tổng = ${t.I ?? 0} A`;
+      headers = ['Cách mắc', 'R_tđ', 'Tháo Đèn 1'];
+      rows = [
+        ['Nối tiếp', '12 Ω', 'Cả 2 tắt', p.topology !== 'parallel'],
+        ['Song song', '3 Ω', 'Đèn 2 vẫn sáng', p.topology === 'parallel']
+      ];
+    } else if (p.mode === 'ac-dc') {
+      caption = 'Phân biệt dòng Một chiều (DC) và Xoay chiều (AC):';
+      calcLine = p.sourceType === 'dc' ? 'DC: u(t) = +3.0 V (không đổi chiều)' : `AC: u(t) = 3·sin(2π·${p.acFreq}·t) = ${t.uInst ?? 0} V`;
+      headers = ['Nguồn', 'Chiều dòng', '2 LED Đỏ/Xanh'];
+      rows = [
+        ['DC · Pin', '1 chiều cố định', 'Chỉ LED Đỏ sáng', p.sourceType === 'dc'],
+        ['AC · Máy phát', 'Đổi chiều liên tục', 'Nhấp nháy luân phiên', p.sourceType !== 'dc']
+      ];
+    } else {
+      const E = Number(p.voltage) || 0;
+      const R = Number(p.resistance) || 1;
+      const Rb = Number(p.bulbResistance) || 1;
+      const r = Number(p.internalR) || 0;
+      const Rser = R + Rb + r;
+      const Iser = p.switchClosed ? E / Rser : 0;
+      const Pser = Iser * Iser * Rb;
+      const RparExt = (R * Rb) / (R + Rb);
+      const Rpar = RparExt + r;
+      const Ipar = p.switchClosed ? E / Rpar : 0;
+      const Upar = Ipar * RparExt;
+      const Ppar = (Upar * Upar) / Rb;
+      caption = `So sánh hai cách mắc với cùng E = ${E} V, R = ${R} Ω, R<sub>đèn</sub> = ${Rb} Ω:`;
+      calcLine = `${E} V ÷ ${t.Rtotal ?? Rser.toFixed(1)} Ω ≈ ${t.I ?? '0.00'} A`;
+      headers = ['Kiểu mắc', 'R<sub>tđ</sub>', 'I tổng', 'P<sub>đèn</sub>'];
+      rows = [
+        ['Nối tiếp', `${Rser.toFixed(1)} Ω`, `${Iser.toFixed(2)} A`, `${Pser.toFixed(2)} W`, p.topology !== 'parallel'],
+        ['Song song', `${Rpar.toFixed(1)} Ω`, `${Ipar.toFixed(2)} A`, `${Ppar.toFixed(2)} W`, p.topology === 'parallel']
+      ];
+    }
   } else if (type === 'projectile') {
     const v0 = Number(p.v0) || 20;
     const rad = ((Number(p.angle) || 45) * Math.PI) / 180;

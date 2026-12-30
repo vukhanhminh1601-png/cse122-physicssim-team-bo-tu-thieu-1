@@ -68,7 +68,39 @@ const existingDb = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
 const topics = existingDb.topics || [];
 const courses = existingDb.courses || [];
 const lessons = existingDb.lessons || [];
-const simulations = existingDb.simulations || [];
+const ELEC_UPGRADES = {
+  'sim-elec-1': {
+    title: 'VD 1: Mạch kín & Định luật Ohm (12V, R = 8Ω)',
+    description: 'Click trực tiếp công tắc K, pin hoặc biến trở trên 3D/2D để quan sát dòng điện và độ sáng đèn.',
+    formulaText: 'I = U / (R + R_đèn)',
+    defaultParams: { mode: 'ohm', voltage: 12, resistance: 8, bulbResistance: 6, internalR: 0, topology: 'series', switchClosed: true, showConventional: false }
+  },
+  'sim-elec-2': {
+    title: 'VD 2: Vật dẫn & Vật cách điện (5 mẫu vật liệu)',
+    description: 'Thử lần lượt Đồng, Kẹp thép, Ruột chì, Gỗ khô và Tẩy cao su đặt giữa hai tiếp điểm.',
+    formulaText: 'I = U / (R_đèn + R_mẫu)',
+    defaultParams: { mode: 'conductor', material: 'rubber', switchClosed: true }
+  },
+  'sim-elec-3': {
+    title: 'VD 3: Mạch 2 bóng đèn (Nối tiếp vs Song song)',
+    description: 'Click Đèn 1 để giả lập tháo/cháy bóng và so sánh độ sáng ở mạch nối tiếp và song song.',
+    formulaText: 'R_nt = R₁ + R₂  |  1/R_ss = 1/R₁ + 1/R₂',
+    defaultParams: { mode: 'dual-bulb', voltage: 12, topology: 'parallel', bulb1Removed: false, switchClosed: true }
+  },
+  'sim-elec-4': {
+    title: 'VD 4: Ghép nguồn Pin AA (Nối tiếp & Song song)',
+    description: 'So sánh 1 Pin (1.5V), 2 Pin nối tiếp (3V, sáng mạnh) và 2 Pin song song (1.5V, chạy lâu gấp đôi).',
+    formulaText: 't = Dung lượng (mAh) ÷ I_pin (mA)',
+    defaultParams: { mode: 'cells', cellConfig: 'parallel', switchClosed: true }
+  },
+  'sim-elec-5': {
+    title: 'VD 5: Dòng AC & DC — 2 LED Đỏ/Xanh & Dao động ký',
+    description: 'Máy phát xoay chiều AC làm 2 LED ngược chiều nhấp nháy luân phiên như đèn cảnh báo, kèm màn hình sóng sin 3D.',
+    formulaText: 'u(t) = U₀·sin(2π·f·t)',
+    defaultParams: { mode: 'ac-dc', sourceType: 'ac', acFreq: 1.0, switchClosed: true }
+  }
+};
+const simulations = (existingDb.simulations || []).map(s => ELEC_UPGRADES[s.id] ? { ...s, ...ELEC_UPGRADES[s.id] } : s);
 const flashcards = existingDb.flashcards || [];
 const questions = existingDb.questions || [];
 const assignments = existingDb.assignments || [];

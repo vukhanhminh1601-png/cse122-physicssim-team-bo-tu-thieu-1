@@ -453,7 +453,17 @@
 
       if (activeRightTab === 'schematic') {
         schematicHost.innerHTML = renderSchematic2D(activeType, curP, curT);
-        schematicHintEl.textContent = activeType === 'circuit' ? 'Bấm công tắc K trên hình' : 'Đồng bộ với 3D';
+        if (activeType === 'circuit') {
+          const hints = {
+            conductor: 'Bấm mẫu vật trên hình',
+            'dual-bulb': 'Bấm Đèn 1 hoặc K',
+            cells: 'Bấm cụm pin trên hình',
+            'ac-dc': 'Bấm nguồn đổi AC/DC'
+          };
+          schematicHintEl.textContent = hints[curP.mode] || 'Bấm công tắc K trên hình';
+        } else {
+          schematicHintEl.textContent = 'Đồng bộ với 3D';
+        }
       } else if (activeRightTab === 'metrics') {
         metricsTableHost.innerHTML = renderMetricsTable(activeType, curP, curT);
         const extra = activeType === 'projectile' && activeSim?.getSamples ? { samples: activeSim.getSamples() } : {};
@@ -468,15 +478,28 @@
       }
     }
 
-    // Click trực tiếp công tắc K ngay trên sơ đồ 2D SVG (chương Điện học)
+    // Click trực tiếp linh kiện ngay trên sơ đồ 2D SVG (chương Điện học)
     schematicHost.addEventListener('click', (e) => {
-      const target = e.target.closest('[data-action="toggle-switch"]');
+      const target = e.target.closest('[data-action]');
       if (!target || activeType !== 'circuit' || !activeSim) return;
-      const nextState = !activeSim.getParams().switchClosed;
-      activeSim.setParams({ switchClosed: nextState });
-      const swCheckbox = document.getElementById('ctrl-switch');
-      if (swCheckbox) swCheckbox.checked = nextState;
-      refreshRightPanel(activeSim.getParams(), activeSim.getTelemetry(), true);
+      const act = target.dataset.action;
+      const curP = activeSim.getParams();
+      if (act === 'toggle-switch') {
+        activeSim.setParams({ switchClosed: !curP.switchClosed });
+      } else if (act === 'cycle-material') {
+        const order = ['copper', 'steel', 'graphite', 'wood', 'rubber'];
+        activeSim.setParams({ material: order[(order.indexOf(curP.material) + 1) % order.length] });
+      } else if (act === 'toggle-bulb1') {
+        activeSim.setParams({ bulb1Removed: !curP.bulb1Removed });
+      } else if (act === 'cycle-cell-config') {
+        const order = ['single', 'series', 'parallel'];
+        activeSim.setParams({ cellConfig: order[(order.indexOf(curP.cellConfig) + 1) % order.length] });
+      } else if (act === 'toggle-ac-dc') {
+        activeSim.setParams({ sourceType: curP.sourceType === 'dc' ? 'ac' : 'dc' });
+      }
+      const nextP = activeSim.getParams();
+      buildControls('circuit', nextP);
+      refreshRightPanel(nextP, activeSim.getTelemetry(), true);
     });
 
     function bindRange(id, key, unit = '') {
@@ -618,53 +641,201 @@
         bindRange('moles', 'moles', ' mol');
         bindRange('coldTemp', 'coldTemp', ' K');
       } else if (type === 'circuit') {
-        controlsBody.innerHTML = `
+        const mode = initP.mode || 'ohm';
+        const modeSelectHtml = `
           <div class="control-group ctrl-full">
-            <div class="control-label-row"><label>Sơ đồ mắc mạch</label></div>
-            <select class="form-select" id="ctrl-topology">
-              <option value="series" ${initP.topology !== 'parallel' ? 'selected' : ''}>🔗 Mắc nối tiếp (chia áp)</option>
-              <option value="parallel" ${initP.topology === 'parallel' ? 'selected' : ''}>🔀 Mắc song song (chia dòng)</option>
+            <div class="control-label-row"><label>Mô hình mạch 3D</label></div>
+            <select class="form-select" id="ctrl-circMode">
+              <option value="ohm" ${mode === 'ohm' ? 'selected' : ''}>🔌 Mạch kín & Định luật Ohm</option>
+              <option value="conductor" ${mode === 'conductor' ? 'selected' : ''}>🧪 Vật dẫn & Vật cách điện</option>
+              <option value="dual-bulb" ${mode === 'dual-bulb' ? 'selected' : ''}>💡 2 Bóng đèn (Nối tiếp / Song song)</option>
+              <option value="cells" ${mode === 'cells' ? 'selected' : ''}>🔋 Ghép nguồn Pin (1 / Nối tiếp / Song song)</option>
+              <option value="ac-dc" ${mode === 'ac-dc' ? 'selected' : ''}>🚨 Dòng AC & DC (2 LED + Dao động ký)</option>
             </select>
-          </div>
-          <div class="control-group">
-            <div class="control-label-row"><label>Nguồn (E)</label><span class="control-val" id="val-voltage">${initP.voltage} V</span></div>
-            <input type="range" id="ctrl-voltage" min="0" max="24" step="0.5" value="${initP.voltage}" />
-          </div>
-          <div class="control-group">
-            <div class="control-label-row"><label>Biến trở (R)</label><span class="control-val" id="val-resistance">${initP.resistance} Ω</span></div>
-            <input type="range" id="ctrl-resistance" min="1" max="40" step="1" value="${initP.resistance}" />
-          </div>
-          <div class="control-group">
-            <div class="control-label-row"><label>Đèn (R<sub>đèn</sub>)</label><span class="control-val" id="val-bulbResistance">${initP.bulbResistance} Ω</span></div>
-            <input type="range" id="ctrl-bulbResistance" min="2" max="20" step="1" value="${initP.bulbResistance}" />
-          </div>
-          <div class="control-group">
-            <div class="control-label-row"><label>Nội trở (r)</label><span class="control-val" id="val-internalR">${initP.internalR || 0} Ω</span></div>
-            <input type="range" id="ctrl-internalR" min="0" max="5" step="0.5" value="${initP.internalR || 0}" />
-          </div>
-          <label class="checkbox-row ctrl-full">
-            <input type="checkbox" id="ctrl-switch" ${initP.switchClosed ? 'checked' : ''} />
-            <span>Đóng công tắc K (hoặc bấm trực tiếp trên sơ đồ 2D)</span>
-          </label>
-          <label class="checkbox-row ctrl-full">
-            <input type="checkbox" id="ctrl-conv" ${initP.showConventional ? 'checked' : ''} />
-            <span>Hiển thị chiều dòng điện quy ước (+ sang −)</span>
-          </label>
-        `;
-        document.getElementById('ctrl-topology').addEventListener('change', (e) => {
-          activeSim?.setParams({ topology: e.target.value });
-          if (activeSim) refreshRightPanel(activeSim.getParams(), activeSim.getTelemetry(), true);
-        });
-        bindRange('voltage', 'voltage', ' V');
-        bindRange('resistance', 'resistance', ' Ω');
-        bindRange('bulbResistance', 'bulbResistance', ' Ω');
-        bindRange('internalR', 'internalR', ' Ω');
-        document.getElementById('ctrl-switch').addEventListener('change', (e) => {
-          activeSim?.setParams({ switchClosed: e.target.checked });
-          if (activeSim) refreshRightPanel(activeSim.getParams(), activeSim.getTelemetry(), true);
-        });
-        document.getElementById('ctrl-conv').addEventListener('change', (e) => {
-          activeSim?.setParams({ showConventional: e.target.checked });
+          </div>`;
+
+        if (mode === 'conductor') {
+          const mats = [
+            ['copper', 'Đồng'], ['steel', 'Kẹp thép'], ['graphite', 'Ruột chì'], ['wood', 'Gỗ khô'], ['rubber', 'Cao su']
+          ];
+          const curDesc = {
+            copper: 'Kim loại dẫn điện cực tốt (0.2 Ω) — đèn sáng rực.',
+            steel: 'Thép dẫn điện khá tốt (1.5 Ω) — đèn sáng rõ.',
+            graphite: 'Ruột chì dẫn điện yếu (18 Ω) — đèn sáng mờ.',
+            wood: 'Gỗ khô là vật cách điện — không có dòng điện.',
+            rubber: 'Cao su cách điện rất tốt — dùng bọc tay cầm dụng cụ điện.'
+          };
+          controlsBody.innerHTML = `${modeSelectHtml}
+            <div class="control-group ctrl-full">
+              <div class="control-label-row"><label>Chọn vật liệu đặt giữa 2 tiếp điểm</label></div>
+              <div class="flex flex-wrap gap-2">
+                ${mats.map(([k, lbl]) => `<button type="button" class="btn btn-sm ${initP.material === k ? 'btn-primary' : 'btn-secondary'}" data-mat-pick="${k}">${lbl}</button>`).join('')}
+              </div>
+              <p class="text-xs text-muted mt-2" style="margin-bottom:0;">${curDesc[initP.material] || ''}</p>
+            </div>`;
+          controlsBody.querySelectorAll('[data-mat-pick]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              activeSim?.setParams({ material: btn.dataset.matPick });
+              const np = activeSim.getParams();
+              buildControls('circuit', np);
+              refreshRightPanel(np, activeSim.getTelemetry(), true);
+            });
+          });
+        } else if (mode === 'dual-bulb') {
+          controlsBody.innerHTML = `${modeSelectHtml}
+            <div class="control-group ctrl-full">
+              <div class="control-label-row"><label>Cách mắc 2 bóng đèn</label></div>
+              <select class="form-select" id="ctrl-topology">
+                <option value="series" ${initP.topology !== 'parallel' ? 'selected' : ''}>🔗 Mắc nối tiếp (tháo 1 bóng → tắt cả 2)</option>
+                <option value="parallel" ${initP.topology === 'parallel' ? 'selected' : ''}>🔀 Mắc song song (tháo 1 bóng → bóng kia vẫn sáng)</option>
+              </select>
+            </div>
+            <div class="control-group ctrl-full">
+              <div class="control-label-row"><label>Nguồn (E)</label><span class="control-val" id="val-voltage">${initP.voltage} V</span></div>
+              <input type="range" id="ctrl-voltage" min="6" max="24" step="1" value="${initP.voltage}" />
+            </div>
+            <label class="checkbox-row ctrl-full">
+              <input type="checkbox" id="ctrl-bulb1" ${initP.bulb1Removed ? 'checked' : ''} />
+              <span>Tháo / Giả lập cháy Đèn 1 (hoặc click trực tiếp Đèn 1 trên 3D)</span>
+            </label>
+            <label class="checkbox-row ctrl-full">
+              <input type="checkbox" id="ctrl-switch" ${initP.switchClosed ? 'checked' : ''} />
+              <span>Đóng công tắc K</span>
+            </label>`;
+          document.getElementById('ctrl-topology').addEventListener('change', (e) => {
+            activeSim?.setParams({ topology: e.target.value });
+            refreshRightPanel(activeSim.getParams(), activeSim.getTelemetry(), true);
+          });
+          bindRange('voltage', 'voltage', ' V');
+          document.getElementById('ctrl-bulb1').addEventListener('change', (e) => {
+            activeSim?.setParams({ bulb1Removed: e.target.checked });
+            refreshRightPanel(activeSim.getParams(), activeSim.getTelemetry(), true);
+          });
+          document.getElementById('ctrl-switch').addEventListener('change', (e) => {
+            activeSim?.setParams({ switchClosed: e.target.checked });
+            refreshRightPanel(activeSim.getParams(), activeSim.getTelemetry(), true);
+          });
+        } else if (mode === 'cells') {
+          const cfgs = [
+            ['single', '1 Pin (1.5V)'],
+            ['series', '2 Nối tiếp (3V)'],
+            ['parallel', '2 Song song (1.5V)']
+          ];
+          controlsBody.innerHTML = `${modeSelectHtml}
+            <div class="control-group ctrl-full">
+              <div class="control-label-row"><label>Cấu hình ghép Pin AA (2000 mAh)</label></div>
+              <div class="flex flex-wrap gap-2">
+                ${cfgs.map(([k, lbl]) => `<button type="button" class="btn btn-sm ${initP.cellConfig === k ? 'btn-primary' : 'btn-secondary'}" data-cell-pick="${k}">${lbl}</button>`).join('')}
+              </div>
+              <p class="text-xs text-muted mt-2" style="margin-bottom:0;">Nối tiếp: đèn sáng gấp 4 công suất (~6.7h). Song song: giữ 1.5V, chạy lâu gấp đôi (~26.7h).</p>
+            </div>
+            <label class="checkbox-row ctrl-full">
+              <input type="checkbox" id="ctrl-switch" ${initP.switchClosed ? 'checked' : ''} />
+              <span>Bật nguồn cấp cho bóng đèn (10 Ω)</span>
+            </label>`;
+          controlsBody.querySelectorAll('[data-cell-pick]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              activeSim?.setParams({ cellConfig: btn.dataset.cellPick });
+              const np = activeSim.getParams();
+              buildControls('circuit', np);
+              refreshRightPanel(np, activeSim.getTelemetry(), true);
+            });
+          });
+          document.getElementById('ctrl-switch').addEventListener('change', (e) => {
+            activeSim?.setParams({ switchClosed: e.target.checked });
+            refreshRightPanel(activeSim.getParams(), activeSim.getTelemetry(), true);
+          });
+        } else if (mode === 'ac-dc') {
+          const freqs = [0.5, 1, 2, 5];
+          controlsBody.innerHTML = `${modeSelectHtml}
+            <div class="control-group ctrl-full">
+              <div class="control-label-row"><label>Loại nguồn điện</label></div>
+              <div class="flex gap-2">
+                <button type="button" class="btn btn-sm ${initP.sourceType === 'dc' ? 'btn-primary' : 'btn-secondary'}" data-src-pick="dc">DC · Pin 3 V</button>
+                <button type="button" class="btn btn-sm ${initP.sourceType !== 'dc' ? 'btn-primary' : 'btn-secondary'}" data-src-pick="ac">AC · Máy phát</button>
+              </div>
+            </div>
+            ${initP.sourceType !== 'dc' ? `
+              <div class="control-group ctrl-full">
+                <div class="control-label-row"><label>Tần số xoay chiều (f)</label></div>
+                <div class="flex flex-wrap gap-2">
+                  ${freqs.map(f => `<button type="button" class="btn btn-sm ${Number(initP.acFreq) === f ? 'btn-primary' : 'btn-secondary'}" data-freq-pick="${f}">${f} Hz</button>`).join('')}
+                </div>
+                <p class="text-xs text-muted mt-2" style="margin-bottom:0;">2 LED Đỏ/Xanh mắc ngược chiều nhấp nháy luân phiên như đèn cảnh báo/cấp cứu.</p>
+              </div>` : `<div class="text-xs text-muted ctrl-full">Nguồn DC chỉ có 1 chiều nên chỉ LED Đỏ sáng cố định.</div>`}`;
+          controlsBody.querySelectorAll('[data-src-pick]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              activeSim?.setParams({ sourceType: btn.dataset.srcPick });
+              const np = activeSim.getParams();
+              buildControls('circuit', np);
+              refreshRightPanel(np, activeSim.getTelemetry(), true);
+            });
+          });
+          controlsBody.querySelectorAll('[data-freq-pick]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              activeSim?.setParams({ acFreq: Number(btn.dataset.freqPick) });
+              const np = activeSim.getParams();
+              buildControls('circuit', np);
+              refreshRightPanel(np, activeSim.getTelemetry(), true);
+            });
+          });
+        } else {
+          controlsBody.innerHTML = `${modeSelectHtml}
+            <div class="control-group ctrl-full">
+              <div class="control-label-row"><label>Sơ đồ mắc mạch</label></div>
+              <select class="form-select" id="ctrl-topology">
+                <option value="series" ${initP.topology !== 'parallel' ? 'selected' : ''}>🔗 Mắc nối tiếp (chia áp)</option>
+                <option value="parallel" ${initP.topology === 'parallel' ? 'selected' : ''}>🔀 Mắc song song (chia dòng)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <div class="control-label-row"><label>Nguồn (E)</label><span class="control-val" id="val-voltage">${initP.voltage} V</span></div>
+              <input type="range" id="ctrl-voltage" min="0" max="24" step="0.5" value="${initP.voltage}" />
+            </div>
+            <div class="control-group">
+              <div class="control-label-row"><label>Biến trở (R)</label><span class="control-val" id="val-resistance">${initP.resistance} Ω</span></div>
+              <input type="range" id="ctrl-resistance" min="1" max="40" step="1" value="${initP.resistance}" />
+            </div>
+            <div class="control-group">
+              <div class="control-label-row"><label>Đèn (R<sub>đèn</sub>)</label><span class="control-val" id="val-bulbResistance">${initP.bulbResistance} Ω</span></div>
+              <input type="range" id="ctrl-bulbResistance" min="2" max="20" step="1" value="${initP.bulbResistance}" />
+            </div>
+            <div class="control-group">
+              <div class="control-label-row"><label>Nội trở (r)</label><span class="control-val" id="val-internalR">${initP.internalR || 0} Ω</span></div>
+              <input type="range" id="ctrl-internalR" min="0" max="5" step="0.5" value="${initP.internalR || 0}" />
+            </div>
+            <label class="checkbox-row ctrl-full">
+              <input type="checkbox" id="ctrl-switch" ${initP.switchClosed ? 'checked' : ''} />
+              <span>Đóng công tắc K (hoặc click trực tiếp trên 3D/2D)</span>
+            </label>
+            <label class="checkbox-row ctrl-full">
+              <input type="checkbox" id="ctrl-conv" ${initP.showConventional ? 'checked' : ''} />
+              <span>Hiển thị chiều dòng điện quy ước (+ sang −)</span>
+            </label>`;
+          document.getElementById('ctrl-topology').addEventListener('change', (e) => {
+            activeSim?.setParams({ topology: e.target.value });
+            if (activeSim) refreshRightPanel(activeSim.getParams(), activeSim.getTelemetry(), true);
+          });
+          bindRange('voltage', 'voltage', ' V');
+          bindRange('resistance', 'resistance', ' Ω');
+          bindRange('bulbResistance', 'bulbResistance', ' Ω');
+          bindRange('internalR', 'internalR', ' Ω');
+          document.getElementById('ctrl-switch').addEventListener('change', (e) => {
+            activeSim?.setParams({ switchClosed: e.target.checked });
+            if (activeSim) refreshRightPanel(activeSim.getParams(), activeSim.getTelemetry(), true);
+          });
+          document.getElementById('ctrl-conv').addEventListener('change', (e) => {
+            activeSim?.setParams({ showConventional: e.target.checked });
+          });
+        }
+
+        document.getElementById('ctrl-circMode').addEventListener('change', (e) => {
+          activeSim?.setParams({ mode: e.target.value });
+          if (activeSim) {
+            const np = activeSim.getParams();
+            buildControls('circuit', np);
+            refreshRightPanel(np, activeSim.getTelemetry(), true);
+          }
         });
       } else if (type === 'magnetism') {
         const m = initP.mode || 'bar';

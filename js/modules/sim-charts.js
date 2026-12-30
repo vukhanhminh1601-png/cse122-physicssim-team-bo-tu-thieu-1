@@ -363,6 +363,87 @@ export function createSimChartWidget(canvasEl) {
   }
 
   function drawCircuit(w, h, c, params, tel) {
+    if (params.mode === 'conductor') {
+      const items = [
+        { k: 'copper', label: 'Đồng', val: 294, color: '#d97706' },
+        { k: 'steel', label: 'Thép', val: 261, color: '#64748b' },
+        { k: 'graphite', label: 'Ruột chì', val: 107, color: '#334155' },
+        { k: 'wood', label: 'Gỗ khô', val: 0, color: '#a16207' },
+        { k: 'rubber', label: 'Cao su', val: 0, color: '#ec4899' }
+      ];
+      ctx.fillStyle = c.text;
+      ctx.font = '700 11px "Be Vietnam Pro", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('So sánh dòng điện qua 5 vật liệu (mA)', 16, 18);
+      items.forEach((it, idx) => {
+        const y = 36 + idx * 32;
+        const active = params.material === it.k;
+        ctx.fillStyle = active ? c.primary : c.muted;
+        ctx.font = `${active ? '700' : '500'} 10px "Be Vietnam Pro", sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText(it.label, 16, y + 14);
+        const bx = 76, bw = w - 142;
+        ctx.fillStyle = c.grid;
+        ctx.fillRect(bx, y + 2, bw, 16);
+        ctx.fillStyle = active ? '#0d9488' : it.color;
+        ctx.fillRect(bx, y + 2, Math.max(it.val ? 4 : 0, (it.val / 320) * bw), 16);
+        ctx.fillStyle = c.text;
+        ctx.font = '700 10px monospace';
+        ctx.fillText(`${it.val} mA`, bx + bw + 8, y + 14);
+      });
+      return;
+    }
+    if (params.mode === 'cells') {
+      const items = [
+        { k: 'single', label: '1 Pin AA (1.5V)', val: 13.3, max: 30 },
+        { k: 'series', label: '2 Nối tiếp (3V)', val: 6.7, max: 30 },
+        { k: 'parallel', label: '2 Song song (1.5V)', val: 26.7, max: 30 }
+      ];
+      ctx.fillStyle = c.text;
+      ctx.font = '700 11px "Be Vietnam Pro", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Thời lượng pin ước tính (2000 mAh, đèn 10 Ω)', 16, 18);
+      items.forEach((it, idx) => {
+        const y = 44 + idx * 48;
+        const active = params.cellConfig === it.k;
+        ctx.fillStyle = active ? '#0d9488' : c.muted;
+        ctx.font = `${active ? '700' : '500'} 10.5px "Be Vietnam Pro", sans-serif`;
+        ctx.fillText(`${it.label}`, 16, y);
+        const bw = w - 92;
+        ctx.fillStyle = c.grid;
+        ctx.fillRect(16, y + 7, bw, 20);
+        ctx.fillStyle = active ? '#0d9488' : c.primary;
+        ctx.fillRect(16, y + 7, (it.val / it.max) * bw, 20);
+        ctx.fillStyle = c.text;
+        ctx.font = '700 10.5px monospace';
+        ctx.fillText(`${it.val} h`, 24 + bw, y + 21);
+      });
+      return;
+    }
+    if (params.mode === 'ac-dc') {
+      const isAC = params.sourceType !== 'dc';
+      const gx = 42, gy = 28, gw = w - 62, gh = h - 56;
+      ctx.fillStyle = c.text;
+      ctx.font = '700 11px "Be Vietnam Pro", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(isAC ? `Dạng sóng điện áp AC (${params.acFreq} Hz)` : 'Điện áp nguồn DC (3.0 V)', gx, 16);
+      drawAxes(gx, gy, gw, gh, c, 't', 'u (V)');
+      ctx.strokeStyle = c.axis; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(gx, gy + gh / 2); ctx.lineTo(gx + gw, gy + gh / 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = isAC ? '#16a34a' : c.warn;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const u = i / 80;
+        const val = isAC ? 3 * Math.sin(u * Math.PI * 2 * Math.max(1, params.acFreq)) : 3;
+        const px = gx + u * gw;
+        const py = gy + gh / 2 - (val / 3.4) * (gh / 2 - 8);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      return;
+    }
     const splitX = Math.round(w * 0.56);
     const gx = 42, gy = 28, gw = splitX - 58, gh = h - 60;
     const U = params.voltage || 12;

@@ -8,7 +8,7 @@
  *       và lưu mọi thao tác Thêm / Sửa / Xóa vào localStorage.
  */
 
-const STORAGE_KEY = 'physicssim_db_v6';
+const STORAGE_KEY = 'physicssim_db_v7';
 const DEFAULT_PORT_URL = 'http://localhost:3000';
 const LEGACY_PORT_URL = 'http://localhost:3001';
 const PROBE_TIMEOUT_MS = 800;
@@ -41,6 +41,8 @@ function isCacheValid(db) {
   if (!requiredArrays.every(k => Array.isArray(db[k]))) return false;
   // Tự làm mới cache nếu localStorage còn lưu bản dữ liệu cũ bị thiếu
   if (db.users.length < 10 || db.simulations.length < 30 || !db.settings) return false;
+  const elec2 = db.simulations.find(s => s.id === 'sim-elec-2');
+  if (!elec2 || elec2.defaultParams?.mode !== 'conductor') return false;
   return true;
 }
 
