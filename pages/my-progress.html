@@ -87,7 +87,7 @@
         <h3>Trạng thái bài giảng</h3>
         <span class="text-xs text-muted" id="lessons-count-hint"></span>
       </div>
-      <div id="lesson-progress-list" class="studio-pane-scroll" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; max-height:360px; padding-right:4px;"></div>
+      <div id="lesson-progress-list" class="studio-pane-scroll lesson-progress-grid"></div>
     </section>
 
     <!-- Lịch sử nộp bài kiểm tra -->
@@ -115,19 +115,19 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, getCurrentUser, escapeHtml, getTopicBadge, formatDate, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, escapeHtml, isSafeHexColor, getTopicBadge, formatDate, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
 
     await initApp();
 
     const user = getCurrentUser();
-    const targetUserId = user?.id || 'u-sv-1';
+    const targetUserId = user?.id || 'guest-local';
     const studentPill = document.getElementById('progress-student-pill');
 
     if (!user) {
       document.getElementById('progress-user-banner').textContent =
-        'Đang xem trước tiến độ của sinh viên mẫu (Phạm Hoàng Nam). Hãy đăng nhập hoặc chuyển vai trò để xem dữ liệu riêng.';
-      if (studentPill) studentPill.textContent = 'Xem trước · SV mẫu';
+        'Đang hiển thị tiến độ cục bộ của chế độ Khách trên trình duyệt này. Đăng nhập để đồng bộ bài kiểm tra và hồ sơ cá nhân.';
+      if (studentPill) studentPill.textContent = 'Chế độ Khách (Cục bộ)';
     } else if (studentPill) {
       studentPill.textContent = `${user.name}${user.department ? ' · ' + user.department : ''}`;
     }
@@ -147,7 +147,10 @@
     const bestScoreText = submissions.length ? bestScoreVal.toFixed(1) : '0';
 
     let masteredCards = 0;
-    try { masteredCards = JSON.parse(localStorage.getItem('physicssim_mastered_cards') || '[]').length; } catch {}
+    try {
+      const scoped = localStorage.getItem(`physicssim_mastered_cards_${targetUserId}`);
+      masteredCards = JSON.parse(scoped || '[]').length;
+    } catch {}
 
     const completionPct = lessons.length ? Math.round((completedIds.size / lessons.length) * 100) : 0;
 
@@ -174,7 +177,7 @@
       </div>
       <div class="card kpi-card" style="box-shadow:none;">
         <span class="kpi-value">${bestScoreText}</span>
-        <span class="kpi-label">Điểm quiz cao nhất</span>
+        <span class="kpi-label">Điểm kiểm tra cao nhất</span>
       </div>
     `;
 
@@ -184,20 +187,20 @@
       const done = topicLessons.filter(l => completedIds.has(l.id)).length;
       const pct = topicLessons.length ? Math.round((done / topicLessons.length) * 100) : 0;
       return `
-        <div class="bar-row" style="grid-template-columns: 145px 1fr 48px;">
-          <span style="font-size:0.84rem;">${t.icon} <strong>${escapeHtml(t.name)}</strong></span>
+        <div class="bar-row topic-bar-row">
+          <span style="font-size:0.84rem;">${escapeHtml(t.icon)} <strong>${escapeHtml(t.name)}</strong></span>
           <div class="progress-track" style="height:8px;">
-            <div class="progress-fill" style="width:${pct}%; background:${escapeHtml(t.color || 'var(--primary)')};"></div>
+            <div class="progress-fill" style="width:${pct}%; background:${isSafeHexColor(t.color, '#0284c7')};"></div>
           </div>
           <span class="mono text-xs" style="text-align:right; color:var(--text-muted); font-weight:600;">${pct}%</span>
         </div>
       `;
     }).join('');
 
-    // 6 Achievements (3x2)
+    // 6 Achievements (3x2) — kiểm chứng thật từ hoạt động thực tế
     let visitedLab = false;
     try {
-      visitedLab = completedIds.size >= 1 || Boolean(localStorage.getItem('physicssim_datalog_v1')) || Boolean(localStorage.getItem('physicssim_poe_done'));
+      visitedLab = Boolean(localStorage.getItem('physicssim_lab3d_visited'));
     } catch {}
 
     const achievements = [
@@ -216,27 +219,37 @@
       </div>
     `).join('');
 
-    // 7-day learning rhythm chart (T2 - T8)
-    const dayLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8'];
-    const dayCounts = [2, 3, 1, 4, 3, 5, 3]; // nền minh họa gọn gàng
+    // 7-day learning rhythm chart (thống kê thật 7 ngày trượt gần nhất)
+    const vnWeekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const dayBuckets = [];
+    for (let offset = 6; offset >= 0; offset--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - offset);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      dayBuckets.push({ key, label: vnWeekdays[d.getDay()], count: 0 });
+    }
+    const bucketMap = Object.fromEntries(dayBuckets.map(b => [b.key, b]));
     [...progress, ...submissions].forEach(item => {
       const ts = item.completedAt || item.submittedAt || item.updatedAt;
       if (!ts) return;
       const d = new Date(ts);
       if (Number.isNaN(d.getTime())) return;
-      const idx = (d.getDay() + 6) % 7; // T2=0 .. CN(T8)=6
-      dayCounts[idx] = Math.min(10, dayCounts[idx] + 2);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (bucketMap[key]) bucketMap[key].count++;
     });
-    const maxDay = Math.max(1, ...dayCounts);
-    document.getElementById('rhythm-chart').innerHTML = dayLabels.map((lbl, i) => {
-      const hPct = Math.max(14, Math.round((dayCounts[i] / maxDay) * 100));
+    const maxDay = Math.max(1, ...dayBuckets.map(b => b.count));
+    const total7d = dayBuckets.reduce((sum, b) => sum + b.count, 0);
+    document.getElementById('rhythm-chart').innerHTML = dayBuckets.map(b => {
+      const hPct = b.count === 0 ? 6 : Math.max(18, Math.round((b.count / maxDay) * 100));
       return `
-        <div class="rhythm-col" title="${lbl}: ${dayCounts[i]} hoạt động">
-          <div class="rhythm-bar" style="height:${hPct}%;"></div>
-          <span class="rhythm-lbl">${lbl}</span>
+        <div class="rhythm-col" title="${b.label} (${b.key}): ${b.count} hoạt động">
+          <div class="rhythm-bar" style="height:${hPct}%; opacity:${b.count === 0 ? '0.28' : '1'};"></div>
+          <span class="rhythm-lbl">${b.label}</span>
         </div>
       `;
-    }).join('');
+    }).join('') + (total7d === 0 ? `<div class="text-xs text-muted" style="grid-column:1/-1; text-align:center; margin-top:6px;">Chưa có hoạt động nào trong 7 ngày qua.</div>` : '');
 
     // Next step & Continue link
     const nextLesson = lessons.find(l => !completedIds.has(l.id));
@@ -270,11 +283,12 @@
         submissions
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = 'physicssim-tien-do-hoc-tap.json';
       a.click();
-      URL.revokeObjectURL(a.href);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast('Đã xuất dữ liệu học tập dưới dạng JSON!', 'success');
     });
 
@@ -313,7 +327,7 @@
             <td><strong>${escapeHtml(asg?.title || s.assignmentId)}</strong></td>
             <td><span class="badge ${badge.cls}">${badge.label}</span></td>
             <td class="mono">${s.correctCount}/${s.totalQuestions}</td>
-            <td><span class="badge ${s.score >= 8 ? 'badge-green' : s.score >= 5 ? 'badge-yellow' : 'badge-red'} mono">${s.score}/10</span></td>
+            <td><span class="badge ${s.score >= 8 ? 'badge-green' : s.score >= 5 ? 'badge-yellow' : 'badge-red'} mono">${s.score}/${asg?.maxScore || 10}</span></td>
             <td><span class="badge ${stCls}">${stText}</span></td>
             <td class="text-xs text-secondary" style="max-width:250px;">${escapeHtml(s.feedback || '— Chưa có nhận xét —')}</td>
             <td class="mono text-xs">${formatDate(s.submittedAt)}</td>

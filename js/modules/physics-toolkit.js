@@ -145,7 +145,12 @@ export function mountPhysicsToolkit() {
   };
   drawer.querySelector('#toolkit-close').addEventListener('click', close);
   backdrop.addEventListener('click', close);
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawer.classList.contains('open')) {
+      e.stopImmediatePropagation();
+      close();
+    }
+  });
 
   drawer.querySelectorAll('[data-tk-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -172,76 +177,98 @@ export function mountPhysicsToolkit() {
     });
   });
 
-  // Liên kết bộ chuyển đổi hai chiều
-  const num = (id) => Number(drawer.querySelector(`#${id}`).value);
+  // Liên kết bộ chuyển đổi hai chiều (an toàn với input rỗng / giá trị âm phi vật lý)
+  const readVal = (id) => {
+    const raw = drawer.querySelector(`#${id}`).value.trim();
+    if (raw === '') return null;
+    const v = Number(raw);
+    return Number.isFinite(v) ? v : null;
+  };
   const set = (id, v) => { drawer.querySelector(`#${id}`).value = v; };
   const fmt = (v, d = 3) => (Number.isFinite(v) ? Number(v.toFixed(d)) : '');
 
   drawer.querySelector('#cv-c').addEventListener('input', () => {
-    const c = num('cv-c');
-    set('cv-k', fmt(c + 273.15, 2));
+    const c = readVal('cv-c');
+    if (c === null) return;
+    set('cv-k', fmt(Math.max(0, c + 273.15), 2));
     set('cv-f', fmt(c * 9 / 5 + 32, 2));
   });
   drawer.querySelector('#cv-k').addEventListener('input', () => {
-    const k = num('cv-k');
+    const k = readVal('cv-k');
+    if (k === null) return;
+    if (k < 0) { showToast('Nhiệt độ Kelvin không thể âm (< 0 K).', 'warning', 1800); return; }
     set('cv-c', fmt(k - 273.15, 2));
     set('cv-f', fmt((k - 273.15) * 9 / 5 + 32, 2));
   });
   drawer.querySelector('#cv-f').addEventListener('input', () => {
-    const f = num('cv-f');
+    const f = readVal('cv-f');
+    if (f === null) return;
     const c = (f - 32) * 5 / 9;
     set('cv-c', fmt(c, 2));
-    set('cv-k', fmt(c + 273.15, 2));
+    set('cv-k', fmt(Math.max(0, c + 273.15), 2));
   });
 
   drawer.querySelector('#cv-kpa').addEventListener('input', () => {
-    const v = num('cv-kpa');
+    const v = readVal('cv-kpa');
+    if (v === null) return;
     set('cv-atm', fmt(v / 101.325, 4));
     set('cv-mmhg', fmt(v * 7.50062, 1));
   });
   drawer.querySelector('#cv-atm').addEventListener('input', () => {
-    const v = num('cv-atm');
+    const v = readVal('cv-atm');
+    if (v === null) return;
     set('cv-kpa', fmt(v * 101.325, 3));
     set('cv-mmhg', fmt(v * 760, 1));
   });
   drawer.querySelector('#cv-mmhg').addEventListener('input', () => {
-    const v = num('cv-mmhg');
+    const v = readVal('cv-mmhg');
+    if (v === null) return;
     set('cv-atm', fmt(v / 760, 4));
     set('cv-kpa', fmt(v / 7.50062, 3));
   });
 
   drawer.querySelector('#cv-deg').addEventListener('input', () => {
-    set('cv-rad', fmt(num('cv-deg') * Math.PI / 180, 4));
+    const v = readVal('cv-deg');
+    if (v === null) return;
+    set('cv-rad', fmt(v * Math.PI / 180, 4));
   });
   drawer.querySelector('#cv-rad').addEventListener('input', () => {
-    set('cv-deg', fmt(num('cv-rad') * 180 / Math.PI, 2));
+    const v = readVal('cv-rad');
+    if (v === null) return;
+    set('cv-deg', fmt(v * 180 / Math.PI, 2));
   });
 
   drawer.querySelector('#cv-nm').addEventListener('input', () => {
-    const nm = num('cv-nm');
+    const nm = readVal('cv-nm');
+    if (nm === null) return;
+    if (nm < 0) { showToast('Bước sóng không thể âm (< 0 nm).', 'warning', 1800); return; }
     set('cv-um', fmt(nm / 1000, 4));
     set('cv-m', (nm * 1e-9).toExponential(2));
   });
   drawer.querySelector('#cv-um').addEventListener('input', () => {
-    const um = num('cv-um');
+    const um = readVal('cv-um');
+    if (um === null) return;
+    if (um < 0) { showToast('Bước sóng không thể âm (< 0 μm).', 'warning', 1800); return; }
     set('cv-nm', fmt(um * 1000, 1));
     set('cv-m', (um * 1e-6).toExponential(2));
   });
   drawer.querySelector('#cv-m').addEventListener('input', () => {
-    const m = num('cv-m');
-    if (Number.isFinite(m)) {
-      set('cv-nm', fmt(m * 1e9, 1));
-      set('cv-um', fmt(m * 1e6, 4));
-    }
+    const m = readVal('cv-m');
+    if (m === null || m < 0) return;
+    set('cv-nm', fmt(m * 1e9, 1));
+    set('cv-um', fmt(m * 1e6, 4));
   });
 
   const EV = 1.602176634e-19;
   drawer.querySelector('#cv-ev').addEventListener('input', () => {
-    set('cv-j', (num('cv-ev') * EV).toExponential(3));
+    const ev = readVal('cv-ev');
+    if (ev === null) return;
+    set('cv-j', (ev * EV).toExponential(3));
   });
   drawer.querySelector('#cv-j').addEventListener('input', () => {
-    const j = num('cv-j');
-    if (Number.isFinite(j)) set('cv-ev', fmt(j / EV, 3));
+    const j = readVal('cv-j');
+    if (j === null) return;
+    set('cv-ev', fmt(j / EV, 3));
   });
 }
 

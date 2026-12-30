@@ -250,7 +250,7 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, getCurrentUser, getSystemConfig, getInitials, getTopicBadge, escapeHtml, formatPhysicsHtml, formatDate, showToast, updateUnreadNotificationBadge } from '../js/main.js';
+    import { initApp, getCurrentUser, getSystemConfig, getInitials, getTopicBadge, escapeHtml, isSafeHexColor, formatPhysicsHtml, formatDate, showToast, updateUnreadNotificationBadge } from '../js/main.js';
     import { api } from '../js/api.js';
 
     const NOTES_STORAGE_KEY = 'physicssim_teacher_notes';
@@ -349,7 +349,7 @@
 
       // Populate quick-add lesson topic dropdown
       const qlTopicEl = document.getElementById('ql-topic');
-      qlTopicEl.innerHTML = topics.map(t => `<option value="${escapeHtml(t.id)}">${t.icon} ${escapeHtml(t.name)}</option>`).join('');
+      qlTopicEl.innerHTML = topics.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.icon)} ${escapeHtml(t.name)}</option>`).join('');
 
       // Tab switching (supports ?tab=grading|materials|notices)
       const tabBtns = document.querySelectorAll('[data-teach-tab]');
@@ -430,7 +430,7 @@
                 const tLessons = pubLessons.filter(l => l.topicId === t.id);
                 const done = tLessons.filter(l => myDoneIds.has(l.id)).length;
                 const pct = tLessons.length ? Math.round((done / tLessons.length) * 100) : 0;
-                return `<div class="bar-row"><span>${t.icon} ${escapeHtml(t.name)}</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${escapeHtml(t.color || 'var(--primary)')};"></div></div><span class="mono text-xs" style="text-align:right;">${pct}%</span></div>`;
+                return `<div class="bar-row"><span>${escapeHtml(t.icon)} ${escapeHtml(t.name)}</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${isSafeHexColor(t.color, '#0284c7')};"></div></div><span class="mono text-xs" style="text-align:right;">${pct}%</span></div>`;
               }).join('')}
             </div>
           </div>
@@ -724,7 +724,7 @@
             const id = btn.dataset.saveInline;
             const sub = submissions.find(x => String(x.id) === String(id));
             if (!sub) return;
-            const inp = gradingBody.querySelector(`[data-inline-score="${id}"]`);
+            const inp = gradingBody.querySelector(`[data-inline-score="${CSS.escape(id)}"]`);
             const res = validateScoreInput(inp?.value);
             if (!res.ok) {
               showToast(res.error, 'warning');
@@ -913,11 +913,27 @@
           addedEl.querySelectorAll('[data-del-lesson]').forEach(btn => {
             btn.addEventListener('click', async () => {
               const id = btn.dataset.delLesson;
-              await api.remove('lessons', id);
-              lessons = lessons.filter(x => String(x.id) !== String(id));
-              showToast('Đã xóa bài bổ sung.', 'info');
-              renderMaterialsTab();
-              renderClassTab();
+              const target = lessons.find(x => String(x.id) === String(id));
+              if (!confirm(`Xóa vĩnh viễn bài bổ sung "${target?.title || id}" và dữ liệu tiến độ liên quan?`)) return;
+              btn.disabled = true;
+              try {
+                await api.remove('lessons', id);
+                // Dọn sạch bản ghi progress mồ côi gắn với bài giảng đã xóa
+                const orphans = progress.filter(p => String(p.lessonId) === String(id));
+                for (const p of orphans) {
+                  await api.remove('progress', p.id).catch(() => {});
+                }
+                progress = progress.filter(p => String(p.lessonId) !== String(id));
+                lessons = lessons.filter(x => String(x.id) !== String(id));
+                await api.logActivity(teacherUser?.name || 'Giảng viên', `Xóa bài bổ sung "${target?.title || id}"`, 'lesson').catch(() => {});
+                showToast('Đã xóa bài bổ sung.', 'info');
+                renderMaterialsTab();
+                renderClassTab();
+              } catch (err) {
+                console.error('[class-stats del lesson]', err);
+                showToast('Không thể xóa bài bổ sung.', 'error');
+                btn.disabled = false;
+              }
             });
           });
         }
@@ -953,34 +969,47 @@
         renderClassTab();
       });
 
-      // Render TAB 4: Thông báo
+      // Render TAB 4: Thông báo (chỉ hiển thị thông báo của giảng viên hoặc admin)
       function renderNotices() {
         const listEl = document.getElementById('class-notices-list');
-        const items = [...notifications].reverse().slice(0, 12);
+        const visible = teacherUser?.role === 'admin'
+          ? notifications
+          : notifications.filter(n => n.senderRole === 'teacher' || n.userId === 'all');
+        const items = [...visible].reverse().slice(0, 12);
         if (!items.length) {
           listEl.innerHTML = `<div class="empty-state">Chưa có thông báo lớp nào.</div>`;
           return;
         }
         listEl.innerHTML = items.map(n => {
           const targetLabel = n.userId === 'all' ? 'Toàn bộ lớp' : (userMap[n.userId]?.name || n.userId);
+          const canDelete = teacherUser?.role === 'admin' || n.senderRole === 'teacher';
           return `
             <div class="notice-item">
               <div style="min-width:0; flex:1;">
                 <div style="font-weight:600; font-size:0.9rem;">${escapeHtml(n.message || n.title)}</div>
                 <div class="text-xs text-muted mt-1">Gửi tới: <strong>${escapeHtml(targetLabel)}</strong> · ${formatDate(n.createdAt)}</div>
               </div>
-              <button type="button" class="btn btn-danger btn-sm" data-del-notice="${escapeHtml(n.id)}">Xóa</button>
+              ${canDelete ? `<button type="button" class="btn btn-danger btn-sm" data-del-notice="${escapeHtml(n.id)}">Xóa</button>` : ''}
             </div>
           `;
         }).join('');
         listEl.querySelectorAll('[data-del-notice]').forEach(btn => {
           btn.addEventListener('click', async () => {
             const id = btn.dataset.delNotice;
-            await api.remove('notifications', id);
-            notifications = notifications.filter(x => String(x.id) !== String(id));
-            await updateUnreadNotificationBadge();
-            showToast('Đã xóa thông báo.', 'info');
-            renderNotices();
+            if (!confirm('Xóa thông báo này?')) return;
+            btn.disabled = true;
+            try {
+              await api.remove('notifications', id);
+              notifications = notifications.filter(x => String(x.id) !== String(id));
+              await api.logActivity(teacherUser?.name || 'Giảng viên', `Xóa thông báo ${id}`, 'system').catch(() => {});
+              await updateUnreadNotificationBadge();
+              showToast('Đã xóa thông báo.', 'info');
+              renderNotices();
+            } catch (err) {
+              console.error('[class-stats del notice]', err);
+              showToast('Không thể xóa thông báo.', 'error');
+              btn.disabled = false;
+            }
           });
         });
       }
@@ -1029,7 +1058,7 @@
       filterClassEl.addEventListener('change', renderClassTab);
       searchStuEl.addEventListener('input', renderClassTab);
 
-      // Export CSV
+      // Export CSV (chống CSV Formula Injection & giữ nguyên dạng phân số trên Excel)
       document.getElementById('btn-export-csv').addEventListener('click', () => {
         const clsVal = filterClassEl.value;
         const exportSubs = submissions.filter(s => {
@@ -1037,19 +1066,24 @@
           if (clsVal === 'all') return true;
           return userMap[s.userId]?.department === clsVal;
         });
+        const safeCsvCell = (val) => {
+          let s = String(val ?? '');
+          if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+          return `"${s.replace(/"/g, '""')}"`;
+        };
         const rows = [['Sinh vien', 'Lop', 'Bai kiem tra', 'So cau dung', 'Diem', 'Trang thai', 'Ngay nop']];
         exportSubs.forEach(s => {
           rows.push([
             userMap[s.userId]?.name || s.userId,
             userMap[s.userId]?.department || '',
             asgMap[s.assignmentId]?.title || s.assignmentId,
-            `${s.correctCount}/${s.totalQuestions}`,
+            `${s.correctCount} / ${s.totalQuestions}`,
             s.score,
             s.status === 'pending' ? 'Cho cham' : 'Da cham',
             formatDate(s.submittedAt)
           ]);
         });
-        const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const csv = '\uFEFF' + rows.map(r => r.map(safeCsvCell).join(',')).join('\n');
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);

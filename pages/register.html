@@ -76,7 +76,7 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, setCurrentUser, getSystemConfig, showToast } from '../js/main.js';
+    import { initApp, setCurrentUser, getSystemConfig, escapeHtml, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { validateForm, rules, showFieldError } from '../js/validation.js';
 
@@ -93,11 +93,13 @@
       const { valid, data } = validateForm(form, {
         name: [rules.required('Vui lòng nhập họ tên.'), rules.minLength(3)],
         email: [rules.required('Vui lòng nhập email.'), rules.email()],
+        role: [(v) => (v === 'student' || v === 'teacher') ? null : 'Vai trò đăng ký không hợp lệ.'],
         department: [rules.required('Vui lòng nhập lớp hoặc bộ môn.')],
         password: [rules.required('Vui lòng nhập mật khẩu.'), rules.minLength(6)],
         confirmPassword: [rules.required('Vui lòng xác nhận mật khẩu.'), rules.matchField('password', 'Mật khẩu xác nhận không khớp.')]
       });
       if (!valid) return;
+      const safeRole = data.role === 'teacher' ? 'teacher' : 'student';
 
       const originalText = submitBtn.textContent;
       submitBtn.disabled = true;
@@ -111,14 +113,14 @@
         }
 
         const needsApproval = Boolean(
-          cfg.requireApprovalForAll || (cfg.requireApprovalForTeachers && data.role === 'teacher')
+          cfg.requireApprovalForAll || (cfg.requireApprovalForTeachers && safeRole === 'teacher')
         );
 
         const created = await api.create('users', {
           name: data.name,
           email: data.email,
           password: data.password,
-          role: data.role,
+          role: safeRole,
           department: data.department,
           status: needsApproval ? 'pending' : 'active',
           bio: 'Thành viên mới của cộng đồng PhysicsSim.'
@@ -137,7 +139,7 @@
           alertBox.className = 'status-alert status-alert-warning';
           alertBox.innerHTML = `
             <strong>⏳ Đăng ký thành công — Đang chờ phê duyệt</strong>
-            <div class="mt-2">Tài khoản <strong>${data.email.replace(/[<>&"]/g, '')}</strong> cần được Quản trị viên phê duyệt trước khi đăng nhập.</div>
+            <div class="mt-2">Tài khoản <strong>${escapeHtml(data.email)}</strong> cần được Quản trị viên phê duyệt trước khi đăng nhập.</div>
             <div class="mt-3"><a class="btn btn-primary btn-sm" href="./login.html">Về trang Đăng nhập</a></div>
           `;
           alertBox.hidden = false;
@@ -148,7 +150,7 @@
         setCurrentUser(created);
         showToast('Đăng ký thành công! Đang chuyển hướng...', 'success');
         setTimeout(() => {
-          window.location.href = created.role === 'teacher' ? './lesson-editor.html' : './my-progress.html';
+          window.location.href = created.role === 'teacher' ? './class-stats.html' : './my-progress.html';
         }, 600);
       } catch (err) {
         console.error('[register]', err);

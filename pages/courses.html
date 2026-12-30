@@ -44,7 +44,7 @@
   </main>
 
   <!-- Modal Xem Đề cương (Syllabus) -->
-  <div class="modal-backdrop" id="syllabus-modal">
+  <div class="modal-backdrop" id="syllabus-modal" role="dialog" aria-modal="true" aria-labelledby="syl-modal-title">
     <div class="modal">
       <div class="modal-header">
         <h3 id="syl-modal-title">📄 Đề cương học phần (Syllabus)</h3>
@@ -60,10 +60,20 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, escapeHtml, getTopicBadge, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, escapeHtml, getTopicBadge, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
 
     await initApp();
+
+    const user = getCurrentUser();
+    const enrolledKey = `physicssim_enrolled_${user?.id || 'guest'}`;
+    const loadEnrolled = () => {
+      try { return new Set(JSON.parse(localStorage.getItem(enrolledKey) || '[]')); } catch { return new Set(); }
+    };
+    const saveEnrolled = (set) => {
+      try { localStorage.setItem(enrolledKey, JSON.stringify([...set])); } catch {}
+    };
+    const enrolledSet = loadEnrolled();
 
     const [courses, topics, users, lessons] = await Promise.all([
       api.getAll('courses', { status: 'published' }),
@@ -137,8 +147,10 @@
 
             <div class="flex-between flex-wrap gap-2" style="padding-top:12px; border-top:1px solid var(--border-color);">
               <div class="flex gap-2">
-                <button class="btn btn-secondary btn-sm" data-syllabus="${c.id}">📄 Đề cương</button>
-                <button class="btn btn-secondary btn-sm" data-enroll="${c.id}">+ Ghi danh</button>
+                <button class="btn btn-secondary btn-sm" data-syllabus="${escapeHtml(c.id)}">📄 Đề cương</button>
+                <button class="btn ${enrolledSet.has(c.id) ? 'btn-success' : 'btn-secondary'} btn-sm" data-enroll="${escapeHtml(c.id)}" ${enrolledSet.has(c.id) ? 'disabled' : ''}>
+                  ${enrolledSet.has(c.id) ? '✓ Đã ghi danh' : '+ Ghi danh'}
+                </button>
               </div>
               <a class="btn btn-primary btn-sm" href="./lesson-view.html${firstLessonId ? `?lesson=${encodeURIComponent(firstLessonId)}` : ''}">
                 Vào học ngay →
@@ -180,17 +192,30 @@
       grid.querySelectorAll('[data-enroll]').forEach(btn => {
         btn.addEventListener('click', async () => {
           const course = courses.find(x => x.id === btn.dataset.enroll);
-          if (!course) return;
-          course.enrolledCount = (course.enrolledCount || 0) + 1;
-          await api.update('courses', course.id, { enrolledCount: course.enrolledCount });
-          showToast(`Đã ghi danh thành công vào học phần ${course.code}!`, 'success');
-          render();
+          if (!course || enrolledSet.has(course.id)) return;
+          btn.disabled = true;
+          try {
+            const nextCount = (course.enrolledCount || 0) + 1;
+            await api.update('courses', course.id, { enrolledCount: nextCount });
+            course.enrolledCount = nextCount;
+            enrolledSet.add(course.id);
+            saveEnrolled(enrolledSet);
+            showToast(`Đã ghi danh thành công vào học phần ${course.code}!`, 'success');
+            render();
+          } catch (err) {
+            console.error('[courses enroll]', err);
+            btn.disabled = false;
+            showToast('Không thể ghi danh lúc này.', 'error');
+          }
         });
       });
     }
 
-    document.getElementById('btn-close-syl').addEventListener('click', () => sylModal.classList.remove('open'));
-    document.getElementById('btn-ok-syl').addEventListener('click', () => sylModal.classList.remove('open'));
+    const closeSyl = () => sylModal.classList.remove('open');
+    document.getElementById('btn-close-syl').addEventListener('click', closeSyl);
+    document.getElementById('btn-ok-syl').addEventListener('click', closeSyl);
+    sylModal.addEventListener('click', (e) => { if (e.target === sylModal) closeSyl(); });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sylModal.classList.contains('open')) closeSyl(); });
 
     searchInput.addEventListener('input', render);
     topicSelect.addEventListener('change', render);

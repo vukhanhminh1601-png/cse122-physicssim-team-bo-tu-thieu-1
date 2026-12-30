@@ -28,10 +28,12 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, getCurrentUser, escapeHtml, formatPhysicsHtml, getTopicBadge, formatDate, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, escapeHtml, formatPhysicsHtml, isQuestionCorrect, getTopicBadge, formatDate, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
 
-    await initApp();
+    if (!(await initApp({ allowedRoles: ['student', 'teacher', 'admin'] }))) {
+      throw new Error('Unauthorized');
+    }
 
     const root = document.getElementById('exam-root');
     const [assignments, allQuestions] = await Promise.all([
@@ -120,7 +122,7 @@
         if (remainingSec <= 0) {
           clearInterval(timerId);
           showToast('Hết thời gian làm bài! Hệ thống tự động nộp bài.', 'warning');
-          submitExam();
+          submitExam(true);
         }
       }, 1000);
 
@@ -207,6 +209,13 @@
           const val = numInput.value.trim();
           if (val === '') delete answers[q.id];
           else answers[q.id] = val;
+          const cnt = Object.keys(answers).length;
+          const subText = root.querySelector('p.text-xs.text-muted');
+          if (subText) subText.textContent = `Đã trả lời ${cnt}/${examQuestions.length} câu hỏi`;
+          const sideBtn = document.getElementById('btn-submit-side');
+          if (sideBtn) sideBtn.textContent = `Nộp bài (${cnt}/${examQuestions.length})`;
+          const palBtn = root.querySelector(`[data-jump="${currentQ}"]`);
+          if (palBtn) palBtn.classList.toggle('answered', val !== '');
         });
       }
 
@@ -219,99 +228,121 @@
 
       document.getElementById('btn-q-prev')?.addEventListener('click', () => { currentQ--; renderExamWorkspace(); });
       document.getElementById('btn-q-next')?.addEventListener('click', () => { currentQ++; renderExamWorkspace(); });
-      document.getElementById('btn-submit-exam')?.addEventListener('click', submitExam);
-      document.getElementById('btn-submit-side')?.addEventListener('click', submitExam);
-      document.getElementById('btn-cancel-exam')?.addEventListener('click', renderExamList);
+      document.getElementById('btn-submit-exam')?.addEventListener('click', () => submitExam(false));
+      document.getElementById('btn-submit-side')?.addEventListener('click', () => submitExam(false));
+      document.getElementById('btn-cancel-exam')?.addEventListener('click', () => {
+        if (!confirm('Bạn có chắc muốn thoát bài làm? Các câu trả lời chưa nộp sẽ bị mất.')) return;
+        renderExamList();
+      });
     }
 
-    function isQuestionCorrect(q, picked) {
-      if (q.type === 'numeric') {
-        if (picked === undefined || picked === '') return false;
-        const userVal = Number(picked);
-        const expected = Number(q.numericAnswer);
-        if (!Number.isFinite(userVal) || !Number.isFinite(expected)) return false;
-        const tol = Math.max(1e-6, Math.abs(expected) * ((q.tolerancePct || 3) / 100));
-        return Math.abs(userVal - expected) <= tol;
+    let isSubmitting = false;
+
+    async function submitExam(isAuto = false) {
+      if (isSubmitting) return;
+      const unanswered = examQuestions.length - Object.keys(answers).length;
+      if (!isAuto) {
+        const msg = unanswered > 0
+          ? `Bạn còn ${unanswered} câu chưa trả lời. Vẫn muốn nộp bài và chấm điểm ngay?`
+          : 'Xác nhận nộp bài và chấm điểm ngay?';
+        if (!confirm(msg)) return;
       }
-      return picked === q.correctIndex;
-    }
 
-    async function submitExam() {
+      isSubmitting = true;
       clearInterval(timerId);
-      const timeSpentSec = Math.max(1, Math.round((Date.now() - startTimeMs) / 1000));
-      let correctCount = 0;
+      const sBtn = document.getElementById('btn-submit-exam');
+      const sSide = document.getElementById('btn-submit-side');
+      if (sBtn) sBtn.disabled = true;
+      if (sSide) sSide.disabled = true;
 
-      examQuestions.forEach(q => {
-        if (isQuestionCorrect(q, answers[q.id])) correctCount++;
-      });
+      try {
+        const timeSpentSec = Math.max(1, Math.round((Date.now() - startTimeMs) / 1000));
+        let correctCount = 0;
 
-      const score = Number(((correctCount / examQuestions.length) * (activeExam.maxScore || 10)).toFixed(1));
-      const user = getCurrentUser();
+        examQuestions.forEach(q => {
+          if (isQuestionCorrect(q, answers[q.id])) correctCount++;
+        });
 
-      await api.create('submissions', {
-        assignmentId: activeExam.id,
-        userId: user?.id || 'u-sv-1',
-        score,
-        correctCount,
-        totalQuestions: examQuestions.length,
-        timeSpentSec,
-        answers: { ...answers },
-        status: 'pending',
-        submittedAt: new Date().toISOString()
-      });
+        const maxScore = activeExam.maxScore || 10;
+        const score = Number(((correctCount / examQuestions.length) * maxScore).toFixed(1));
+        const user = getCurrentUser();
+        if (!user?.id) {
+          showToast('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 'error');
+          return;
+        }
 
-      await api.logActivity(
-        user?.name || 'Sinh viên (Khách)',
-        `Nộp bài "${activeExam.title}" đạt ${score}/${activeExam.maxScore} điểm`,
-        'exam'
-      );
+        await api.create('submissions', {
+          assignmentId: activeExam.id,
+          userId: user.id,
+          score,
+          correctCount,
+          totalQuestions: examQuestions.length,
+          timeSpentSec,
+          answers: { ...answers },
+          status: 'graded',
+          submittedAt: new Date().toISOString()
+        });
 
-      showToast(`Đã nộp bài thành công! Điểm của bạn: ${score}/${activeExam.maxScore}`, 'success');
+        await api.logActivity(
+          user.name,
+          `Nộp bài "${activeExam.title}" đạt ${score}/${maxScore} điểm`,
+          'exam'
+        );
 
-      root.innerHTML = `
-        <div class="card mb-4" style="text-align:center;">
-          <div style="font-size:3rem;">${score >= 8 ? '🏆' : score >= 5 ? '🎉' : '📘'}</div>
-          <h2 class="mt-2">Kết quả: ${score} / ${activeExam.maxScore} điểm</h2>
-          <p class="text-secondary mt-2">
-            Trả lời đúng <strong>${correctCount}/${examQuestions.length}</strong> câu • Thời gian làm bài: <strong>${formatClock(timeSpentSec)}</strong>
-          </p>
-          <div class="flex gap-3 mt-4" style="justify-content:center;">
-            <button class="btn btn-primary" id="btn-back-list">Làm bài kiểm tra khác</button>
-            <a class="btn btn-secondary" href="./my-progress.html">Xem tiến độ học tập</a>
+        showToast(`Đã nộp bài thành công! Điểm của bạn: ${score}/${maxScore}`, 'success');
+
+        root.innerHTML = `
+          <div class="card mb-4" style="text-align:center;">
+            <div style="font-size:3rem;">${score >= 8 ? '🏆' : score >= 5 ? '🎉' : '📘'}</div>
+            <h2 class="mt-2">Kết quả: ${score} / ${maxScore} điểm</h2>
+            <p class="text-secondary mt-2">
+              Trả lời đúng <strong>${correctCount}/${examQuestions.length}</strong> câu • Thời gian làm bài: <strong>${formatClock(timeSpentSec)}</strong>
+            </p>
+            <div class="flex gap-3 mt-4" style="justify-content:center;">
+              <button class="btn btn-primary" id="btn-back-list">Làm bài kiểm tra khác</button>
+              <a class="btn btn-secondary" href="./my-progress.html">Xem tiến độ học tập</a>
+            </div>
           </div>
-        </div>
 
-        <div class="flex" style="flex-direction:column; gap:14px;">
-          ${examQuestions.map((q, idx) => {
-            const picked = answers[q.id];
-            const ok = isQuestionCorrect(q, picked);
-            const userText = q.type === 'numeric'
-              ? (picked !== undefined && picked !== '' ? `${picked} ${q.unit || ''}` : 'Chưa nhập')
-              : (picked !== undefined ? q.options[picked] : 'Chưa chọn');
-            const correctText = q.type === 'numeric'
-              ? `${q.numericAnswer} ${q.unit || ''} (±${q.tolerancePct || 3}%)`
-              : q.options[q.correctIndex];
-            return `
-              <div class="card">
-                <div class="flex-between mb-2">
-                  <strong>Câu ${idx + 1}: ${formatPhysicsHtml(q.question)}</strong>
-                  <span class="badge ${ok ? 'badge-green' : 'badge-red'}">${ok ? '✓ Đúng' : '✕ Sai'}</span>
+          <div class="flex" style="flex-direction:column; gap:14px;">
+            ${examQuestions.map((q, idx) => {
+              const picked = answers[q.id];
+              const ok = isQuestionCorrect(q, picked);
+              const userText = q.type === 'numeric'
+                ? (picked !== undefined && picked !== '' ? `${picked} ${q.unit || ''}` : 'Chưa nhập')
+                : (picked !== undefined ? q.options[picked] : 'Chưa chọn');
+              const correctText = q.type === 'numeric'
+                ? `${q.numericAnswer} ${q.unit || ''} (±${q.tolerancePct ?? 3}%)`
+                : q.options[q.correctIndex];
+              return `
+                <div class="card">
+                  <div class="flex-between mb-2">
+                    <strong>Câu ${idx + 1}: ${formatPhysicsHtml(q.question)}</strong>
+                    <span class="badge ${ok ? 'badge-green' : 'badge-red'}">${ok ? '✓ Đúng' : '✕ Sai'}</span>
+                  </div>
+                  <div class="text-sm text-secondary mb-2">
+                    Bạn chọn: <strong>${formatPhysicsHtml(userText)}</strong> •
+                    Đáp án đúng: <strong style="color:var(--success);">${formatPhysicsHtml(correctText)}</strong>
+                  </div>
+                  <div class="formula-box text-xs">
+                    💡 Giải thích: ${formatPhysicsHtml(q.explanation)}
+                    ${q.simId ? `<div class="mt-2"><a class="btn btn-outline btn-sm" href="./simulation.html?id=${encodeURIComponent(q.simId)}">🔬 Mở thí nghiệm 3D kiểm chứng</a></div>` : ''}
+                  </div>
                 </div>
-                <div class="text-sm text-secondary mb-2">
-                  Bạn chọn: <strong>${escapeHtml(userText)}</strong> •
-                  Đáp án đúng: <strong style="color:var(--success);">${escapeHtml(correctText)}</strong>
-                </div>
-                <div class="formula-box text-xs">
-                  💡 Giải thích: ${formatPhysicsHtml(q.explanation)}
-                  ${q.simId ? `<div class="mt-2"><a class="btn btn-outline btn-sm" href="./simulation.html?id=${encodeURIComponent(q.simId)}">🔬 Mở thí nghiệm 3D kiểm chứng</a></div>` : ''}
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
+              `;
+            }).join('')}
+          </div>
+        `;
 
-      document.getElementById('btn-back-list').addEventListener('click', renderExamList);
+        document.getElementById('btn-back-list').addEventListener('click', renderExamList);
+      } catch (err) {
+        console.error('[exam submit]', err);
+        showToast('Không thể nộp bài lúc này. Vui lòng thử lại.', 'error');
+        if (sBtn) sBtn.disabled = false;
+        if (sSide) sSide.disabled = false;
+      } finally {
+        isSubmitting = false;
+      }
     }
 
     renderExamList();

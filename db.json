@@ -224,7 +224,7 @@
     },
     {
       "id": "c-phys105",
-      "code": "PHYS105",
+      "code": "PHYS104",
       "title": "Vật lý Đại cương 4: Từ học & Điện từ trường",
       "topicId": "t-magnetism",
       "instructorId": "u-gv-2",
@@ -249,7 +249,7 @@
     },
     {
       "id": "c-phys104",
-      "code": "PHYS104",
+      "code": "PHYS105",
       "title": "Vật lý Đại cương 5: Quang học Hình học & Sóng ánh sáng",
       "topicId": "t-optics",
       "instructorId": "u-gv-2",
@@ -410,7 +410,7 @@
         },
         {
           "name": "Độ biến thiên Entropy",
-          "expression": "ΔS = ∫ (δQ / T) ≥ 0",
+          "expression": "ΔS ≥ ∫ (δQ / T) ⇒ Hệ cô lập (δQ = 0): ΔS ≥ 0",
           "note": "Với hệ cô lập"
         }
       ],
@@ -429,7 +429,7 @@
       "simId": "sim-elec-1",
       "formulas": [
         {
-          "name": "Định luật Ohm toàn mạch",
+          "name": "Định luật Ohm cho đoạn mạch",
           "expression": "I = U / R_tđ",
           "note": "I (A), U (V), R (Ω)"
         },
@@ -670,6 +670,8 @@
         "angle": 32,
         "mass": 6,
         "mu": 0.22,
+        "muStatic": 0.22,
+        "muKinetic": 0.17,
         "g": 9.81,
         "showComponents": true
       },
@@ -689,6 +691,8 @@
         "angle": 20,
         "mass": 8,
         "mu": 0.55,
+        "muStatic": 0.55,
+        "muKinetic": 0.42,
         "g": 9.81,
         "showComponents": true
       },
@@ -1534,7 +1538,7 @@
     {
       "id": "q-10",
       "topicId": "t-electric",
-      "question": "Với mạch điện ở câu trên (I = 1.0 A, R_đèn = 8 Ω), công suất tiêu thụ trên bóng đèn là bao nhiêu?",
+      "question": "Một bóng đèn có điện trở R_đèn = 8 Ω đang có dòng điện cường độ I = 1.0 A chạy qua. Công suất tiêu thụ trên bóng đèn là bao nhiêu?",
       "options": [
         "4 W",
         "8 W",

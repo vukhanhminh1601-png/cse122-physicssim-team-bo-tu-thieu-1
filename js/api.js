@@ -6,7 +6,7 @@
  */
 
 const STORAGE_KEY = 'physicssim_db_v5';
-const DEFAULT_API_BASE = localStorage.getItem('physicssim_api_url') || 'http://localhost:3001';
+const DEFAULT_API_BASE = (localStorage.getItem('physicssim_api_url') || 'http://localhost:3001').replace(/\/+$/, '');
 
 // Đường dẫn tương đối an toàn tới db.json (hoạt động ở cả index.html và pages/*.html)
 const SEED_URL = new URL('../db.json', import.meta.url).href;
@@ -16,8 +16,16 @@ let initPromise = null;
 
 /**
  * Kiểm tra xem json-server có đang chạy không (timeout nhanh 600ms).
+ * Tự bỏ qua trên host tĩnh (không phải localhost) nếu người dùng chưa cấu hình API URL riêng.
  */
 async function probeJsonServer() {
+  const hasCustomUrl = Boolean(localStorage.getItem('physicssim_api_url'));
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+  const isLocalHost = host === 'localhost' || host === '127.0.0.1' || host === '';
+  if (!hasCustomUrl && !isLocalHost) {
+    return false;
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 600);
   try {
@@ -173,23 +181,29 @@ export async function getById(resource, id) {
 export async function create(resource, payload) {
   await initApi();
   const now = new Date().toISOString();
+  const { id: payloadId, createdAt: payloadCreatedAt, ...rest } = payload || {};
   const newItem = {
-    id: payload.id || generateId(resource),
-    ...payload,
-    createdAt: payload.createdAt || now,
+    ...rest,
+    id: payloadId || generateId(resource),
+    createdAt: payloadCreatedAt || now,
     updatedAt: now
   };
 
   if (apiMode === 'json-server') {
+    let res;
     try {
-      const res = await fetch(`${DEFAULT_API_BASE}/${resource}`, {
+      res = await fetch(`${DEFAULT_API_BASE}/${resource}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newItem)
       });
-      if (res.ok) return await res.json();
     } catch {
       apiMode = 'localStorage';
+      res = null;
+    }
+    if (res) {
+      if (!res.ok) throw new Error(`HTTP ${res.status} khi tạo bản ghi ${resource}`);
+      return await res.json();
     }
   }
 
@@ -208,15 +222,20 @@ export async function update(resource, id, patch) {
   const updatedPatch = { ...patch, updatedAt: new Date().toISOString() };
 
   if (apiMode === 'json-server') {
+    let res;
     try {
-      const res = await fetch(`${DEFAULT_API_BASE}/${resource}/${id}`, {
+      res = await fetch(`${DEFAULT_API_BASE}/${resource}/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedPatch)
       });
-      if (res.ok) return await res.json();
     } catch {
       apiMode = 'localStorage';
+      res = null;
+    }
+    if (res) {
+      if (!res.ok) throw new Error(`HTTP ${res.status} khi cập nhật ${resource}/${id}`);
+      return await res.json();
     }
   }
 
@@ -243,11 +262,16 @@ export async function remove(resource, id) {
   await initApi();
 
   if (apiMode === 'json-server') {
+    let res;
     try {
-      const res = await fetch(`${DEFAULT_API_BASE}/${resource}/${id}`, { method: 'DELETE' });
-      if (res.ok) return true;
+      res = await fetch(`${DEFAULT_API_BASE}/${resource}/${encodeURIComponent(id)}`, { method: 'DELETE' });
     } catch {
       apiMode = 'localStorage';
+      res = null;
+    }
+    if (res) {
+      if (!res.ok) throw new Error(`HTTP ${res.status} khi xóa ${resource}/${id}`);
+      return true;
     }
   }
 
@@ -267,15 +291,19 @@ export async function logActivity(actor, action, type = 'system') {
 
 /**
  * Khôi phục toàn bộ dữ liệu mẫu từ db.json về trạng thái ban đầu.
+ * Ở chế độ json-server, server đang giữ dữ liệu db.json trên đĩa nên trả về thông báo rõ ràng.
  */
 export async function resetDatabase() {
+  if (apiMode === 'json-server') {
+    return { mode: 'json-server', reset: false };
+  }
   localStorage.removeItem(STORAGE_KEY);
   const res = await fetch(SEED_URL);
   if (!res.ok) throw new Error('Không thể đọc db.json để khôi phục');
   const seed = await res.json();
   writeLocalDb(seed);
   apiMode = 'localStorage';
-  return seed;
+  return { mode: 'localStorage', reset: true, seed };
 }
 
 export const api = {

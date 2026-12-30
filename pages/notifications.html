@@ -33,20 +33,26 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, getCurrentUser, escapeHtml, formatDate, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, escapeHtml, formatDate, showToast, updateUnreadNotificationBadge } from '../js/main.js';
     import { api } from '../js/api.js';
 
     await initApp();
 
     const user = getCurrentUser();
     const listEl = document.getElementById('notifications-list');
+    const markAllBtn = document.getElementById('btn-mark-all-read');
+    if (!user && markAllBtn) markAllBtn.style.display = 'none';
     let filterMode = 'all';
     let notifications = [];
 
     async function loadNotifications() {
       const all = await api.getAll('notifications');
-      notifications = all.filter(n => n.userId === 'all' || (user && n.userId === user.id) || !user);
+      // Chặn rò rỉ thông báo riêng tư của GV/Admin/SV khác khi chưa đăng nhập
+      notifications = user
+        ? all.filter(n => n.userId === 'all' || String(n.userId) === String(user.id))
+        : all.filter(n => n.userId === 'all');
       render();
+      await updateUnreadNotificationBadge();
     }
 
     function render() {
@@ -68,25 +74,42 @@
             <p class="text-sm text-secondary">${escapeHtml(n.message)}</p>
             <div class="text-xs text-muted mt-2">${formatDate(n.createdAt)}</div>
           </div>
-          <div class="flex gap-2">
-            ${!n.read ? `<button class="btn btn-secondary btn-sm" data-read="${n.id}">Đánh dấu đã đọc</button>` : ''}
-            <button class="btn btn-danger btn-sm" data-del="${n.id}">Xóa</button>
-          </div>
+          ${user ? `
+            <div class="flex gap-2">
+              ${!n.read ? `<button class="btn btn-secondary btn-sm" data-read="${escapeHtml(n.id)}">Đánh dấu đã đọc</button>` : ''}
+              <button class="btn btn-danger btn-sm" data-del="${escapeHtml(n.id)}">Xóa</button>
+            </div>
+          ` : ''}
         </article>
       `).join('');
 
       listEl.querySelectorAll('[data-read]').forEach(btn => {
         btn.addEventListener('click', async () => {
-          await api.update('notifications', btn.dataset.read, { read: true });
-          await loadNotifications();
+          btn.disabled = true;
+          try {
+            await api.update('notifications', btn.dataset.read, { read: true });
+            await loadNotifications();
+          } catch (err) {
+            console.error('[noti read]', err);
+            btn.disabled = false;
+            showToast('Không thể cập nhật thông báo.', 'error');
+          }
         });
       });
 
       listEl.querySelectorAll('[data-del]').forEach(btn => {
         btn.addEventListener('click', async () => {
-          await api.remove('notifications', btn.dataset.del);
-          showToast('Đã xóa thông báo.', 'info');
-          await loadNotifications();
+          if (!confirm('Xóa thông báo này?')) return;
+          btn.disabled = true;
+          try {
+            await api.remove('notifications', btn.dataset.del);
+            showToast('Đã xóa thông báo.', 'info');
+            await loadNotifications();
+          } catch (err) {
+            console.error('[noti delete]', err);
+            btn.disabled = false;
+            showToast('Không thể xóa thông báo.', 'error');
+          }
         });
       });
     }
@@ -100,12 +123,20 @@
       });
     });
 
-    document.getElementById('btn-mark-all-read').addEventListener('click', async () => {
-      for (const n of notifications.filter(x => !x.read)) {
-        await api.update('notifications', n.id, { read: true });
+    markAllBtn?.addEventListener('click', async () => {
+      markAllBtn.disabled = true;
+      try {
+        for (const n of notifications.filter(x => !x.read)) {
+          await api.update('notifications', n.id, { read: true });
+        }
+        showToast('Đã đánh dấu toàn bộ thông báo là đã đọc.', 'success');
+        await loadNotifications();
+      } catch (err) {
+        console.error('[noti mark all]', err);
+        showToast('Không thể cập nhật toàn bộ thông báo.', 'error');
+      } finally {
+        markAllBtn.disabled = false;
       }
-      showToast('Đã đánh dấu toàn bộ thông báo là đã đọc.', 'success');
-      await loadNotifications();
     });
 
     await loadNotifications();

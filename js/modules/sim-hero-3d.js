@@ -8,6 +8,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+import { disposeSceneResources } from './sim-style-3d.js';
+
 export function createHeroSim(container, initialMode = 'atom') {
   // 1. Khởi tạo Scene, Camera và WebGLRenderer
   const scene = new THREE.Scene();
@@ -90,11 +92,14 @@ export function createHeroSim(container, initialMode = 'atom') {
     nucleusGroup.add(mesh);
   });
 
-  // 3 quỹ đạo elip nghiêng cùng electron quay theo tần số góc ω
+  // 6 electron Carbon-12 theo cấu hình lớp Bohr: K = 2 electron (trong), L = 4 electron (ngoài)
   const electronDefs = [
-    { radius: 2.35, tiltX: 0.55, tiltZ: 0.2, speed: 2.1, phase: 0, color: 0x22d3ee },
-    { radius: 2.75, tiltX: -0.65, tiltZ: 1.05, speed: 1.7, phase: 2.1, color: 0x38bdf8 },
-    { radius: 3.1, tiltX: 0.25, tiltZ: -1.1, speed: 1.45, phase: 4.2, color: 0xa855f7 }
+    { radius: 1.75, tiltX: 0.35, tiltZ: 0.15, speed: 2.3, phase: 0, color: 0x22d3ee },
+    { radius: 1.75, tiltX: 0.35, tiltZ: 0.15, speed: 2.3, phase: Math.PI, color: 0x22d3ee },
+    { radius: 2.85, tiltX: -0.45, tiltZ: 0.75, speed: 1.35, phase: 0, color: 0x38bdf8 },
+    { radius: 2.85, tiltX: -0.45, tiltZ: 0.75, speed: 1.35, phase: Math.PI, color: 0x38bdf8 },
+    { radius: 2.85, tiltX: 0.55, tiltZ: -0.85, speed: 1.35, phase: Math.PI * 0.5, color: 0xa855f7 },
+    { radius: 2.85, tiltX: 0.55, tiltZ: -0.85, speed: 1.35, phase: Math.PI * 1.5, color: 0xa855f7 }
   ];
   const orbitElectrons = [];
 
@@ -226,8 +231,7 @@ export function createHeroSim(container, initialMode = 'atom') {
       });
     } else {
       // Dao động điều hòa con lắc Newton với tần số góc ω = sqrt(g / L)
-      // Khi sin(ωt) < 0: quả cầu ngoài cùng bên trái vung lên; khi sin(ωt) > 0: truyền động lượng sang quả ngoài cùng bên phải
-      const omega = 3.1;
+      const omega = Math.sqrt(9.81 / ropeLen);
       const maxAngle = 0.62; // ~35.5 độ
       const wave = Math.sin(t * omega);
 
@@ -268,7 +272,7 @@ export function createHeroSim(container, initialMode = 'atom') {
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
       controls.dispose();
-      renderer.dispose();
+      disposeSceneResources(scene, renderer);
     }
   };
 }

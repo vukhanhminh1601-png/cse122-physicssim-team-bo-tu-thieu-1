@@ -93,19 +93,22 @@
 
       <!-- Cột 3: 1 card thống nhất gồm 4 tab kiểu Electronics 101 -->
       <aside class="card e101-panel" aria-label="Bảng thông tin 4 tab">
+        <h1 style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0);">Phòng thí nghiệm Vật lý 3D tương tác</h1>
         <div class="e101-tabs" role="tablist">
-          <button type="button" class="e101-tab" role="tab" data-e101-tab="overview">Tổng quan</button>
-          <button type="button" class="e101-tab active" role="tab" data-e101-tab="schematic">Sơ đồ 2D</button>
-          <button type="button" class="e101-tab" role="tab" data-e101-tab="metrics">Số liệu</button>
-          <button type="button" class="e101-tab" role="tab" data-e101-tab="math">Toán học</button>
+          <button type="button" class="e101-tab" role="tab" id="tab-overview" aria-controls="pane-overview" aria-selected="false" data-e101-tab="overview">Tổng quan</button>
+          <button type="button" class="e101-tab active" role="tab" id="tab-schematic" aria-controls="pane-schematic" aria-selected="true" data-e101-tab="schematic">Sơ đồ 2D</button>
+          <button type="button" class="e101-tab" role="tab" id="tab-metrics" aria-controls="pane-metrics" aria-selected="false" data-e101-tab="metrics">Số liệu</button>
+          <button type="button" class="e101-tab" role="tab" id="tab-math" aria-controls="pane-math" aria-selected="false" data-e101-tab="math">Toán học</button>
         </div>
 
         <div class="e101-body">
           <!-- Tab 1: Tổng quan + Ứng dụng thực tế + Gợi ý từng bước -->
-          <div class="e101-pane" data-e101-pane="overview" id="e101-overview-body"></div>
+          <div class="e101-pane" role="tabpanel" id="pane-overview" aria-labelledby="tab-overview" data-e101-pane="overview">
+            <div id="e101-overview-body"></div>
+          </div>
 
           <!-- Tab 2: Sơ đồ 2D SVG đồng bộ + Bảng thông số tinh gọn (mặc định mở) -->
-          <div class="e101-pane active" data-e101-pane="schematic">
+          <div class="e101-pane active" role="tabpanel" id="pane-schematic" aria-labelledby="tab-schematic" data-e101-pane="schematic">
             <div class="e101-section">
               <div class="flex-between">
                 <span class="e101-subhead" id="schematic-title">Mô hình 2D trực quan</span>
@@ -120,7 +123,7 @@
           </div>
 
           <!-- Tab 3: Bảng chỉ số tối giản + Đồ thị 2D đồng bộ -->
-          <div class="e101-pane" data-e101-pane="metrics">
+          <div class="e101-pane" role="tabpanel" id="pane-metrics" aria-labelledby="tab-metrics" data-e101-pane="metrics">
             <div class="e101-section">
               <div class="e101-subhead">Chỉ số đo thời gian thực</div>
               <div id="sim-metrics-table"></div>
@@ -135,7 +138,7 @@
           </div>
 
           <!-- Tab 4: Toán học (Công thức KaTeX + Thế số từng bước + Bảng so sánh) -->
-          <div class="e101-pane" data-e101-pane="math">
+          <div class="e101-pane" role="tabpanel" id="pane-math" aria-labelledby="tab-math" data-e101-pane="math">
             <div class="formula-box live-formula-box" style="margin-top:0 !important;">
               <div id="sim-formula-box"></div>
             </div>
@@ -287,7 +290,11 @@
 
     function setRightTab(tabId) {
       activeRightTab = tabId;
-      tabBtns.forEach(b => b.classList.toggle('active', b.dataset.e101Tab === tabId));
+      tabBtns.forEach(b => {
+        const isAct = b.dataset.e101Tab === tabId;
+        b.classList.toggle('active', isAct);
+        b.setAttribute('aria-selected', String(isAct));
+      });
       tabPanes.forEach(p => p.classList.toggle('active', p.dataset.e101Pane === tabId));
       if (!activeSim) return;
       const curP = activeSim.getParams();
@@ -304,7 +311,7 @@
       if (!el) return;
       if (window.katex && typeof window.katex.render === 'function' && tex) {
         try {
-          window.katex.render(tex, el, { throwOnError: false, displayMode: false });
+          window.katex.render(tex, el, { throwOnError: false, strict: false, displayMode: false });
           return;
         } catch { /* fallback */ }
       }
@@ -445,13 +452,18 @@
       } else hudStatus.textContent = data.status || '';
     }
 
+    let lastSchematicSvg = '';
     function refreshRightPanel(curP, curT, force = false) {
       const now = performance.now();
       if (!force && now - lastUiUpdate < 70) return;
       lastUiUpdate = now;
 
       if (activeRightTab === 'schematic') {
-        schematicHost.innerHTML = renderSchematic2D(activeType, curP, curT);
+        const svg = renderSchematic2D(activeType, curP, curT);
+        if (force || svg !== lastSchematicSvg) {
+          lastSchematicSvg = svg;
+          schematicHost.innerHTML = svg;
+        }
         schematicHintEl.textContent = activeType === 'circuit' ? 'Bấm công tắc K trên hình' : 'Đồng bộ với 3D';
       } else if (activeRightTab === 'metrics') {
         metricsTableHost.innerHTML = renderMetricsTable(activeType, curP, curT);
@@ -465,17 +477,41 @@
         const app = getRealWorldApp(activeSimId, activeType);
         overviewBody.innerHTML = renderOverviewTab(activeType, activeExampleObj || SIM_META[activeType], app);
       }
+
+      // Đồng bộ UI thanh trượt bị ràng buộc vật lý (FBD μ_k ≤ μ_s, Thermo đoạn nhiệt T)
+      if (activeType === 'fbd') {
+        const mkEl = document.getElementById('ctrl-muKinetic');
+        const mkVal = document.getElementById('val-muKinetic');
+        if (mkEl && Number(mkEl.value) !== Number(curP.muKinetic)) {
+          mkEl.value = curP.muKinetic;
+          if (mkVal) mkVal.textContent = `${curP.muKinetic}`;
+        }
+      } else if (activeType === 'thermo' && curP.process === 'adiabatic' && curT?.T) {
+        const tEl = document.getElementById('ctrl-temperature');
+        const tVal = document.getElementById('val-temperature');
+        const tRound = Math.round(Number(curT.T));
+        if (tEl && Number.isFinite(tRound)) tEl.value = Math.max(120, Math.min(700, tRound));
+        if (tVal && Number.isFinite(tRound)) tVal.textContent = `${tRound} K (Q=0)`;
+      }
     }
 
-    // Click trực tiếp công tắc K ngay trên sơ đồ 2D SVG (chương Điện học)
-    schematicHost.addEventListener('click', (e) => {
-      const target = e.target.closest('[data-action="toggle-switch"]');
-      if (!target || activeType !== 'circuit' || !activeSim) return;
+    // Click hoặc nhấn Enter/Space trên công tắc K ngay trên sơ đồ 2D SVG (chương Điện học)
+    function toggleCircuitSwitchFromSvg() {
+      if (activeType !== 'circuit' || !activeSim) return;
       const nextState = !activeSim.getParams().switchClosed;
       activeSim.setParams({ switchClosed: nextState });
       const swCheckbox = document.getElementById('ctrl-switch');
       if (swCheckbox) swCheckbox.checked = nextState;
       refreshRightPanel(activeSim.getParams(), activeSim.getTelemetry(), true);
+    }
+    schematicHost.addEventListener('click', (e) => {
+      if (e.target.closest('[data-action="toggle-switch"]')) toggleCircuitSwitchFromSvg();
+    });
+    schematicHost.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-action="toggle-switch"]')) {
+        e.preventDefault();
+        toggleCircuitSwitchFromSvg();
+      }
     });
 
     function bindRange(id, key, unit = '') {
@@ -511,12 +547,13 @@
             <input type="range" id="ctrl-drag" min="0" max="0.06" step="0.005" value="${initP.drag}" />
           </div>
           <div class="control-group ctrl-full">
-            <div class="control-label-row"><label>Trọng trường (g)</label><span class="control-val" id="val-g">${initP.g} m/s²</span></div>
+            <div class="control-label-row"><label for="ctrl-g">Trọng trường (g)</label><span class="control-val" id="val-g">${initP.g} m/s²</span></div>
             <select class="form-select" id="ctrl-g">
               <option value="9.81" ${initP.g === 9.81 ? 'selected' : ''}>🌍 Trái Đất (9.81 m/s²)</option>
               <option value="1.62" ${initP.g === 1.62 ? 'selected' : ''}>🌕 Mặt Trăng (1.62 m/s²)</option>
               <option value="3.71" ${initP.g === 3.71 ? 'selected' : ''}>🔴 Sao Hỏa (3.71 m/s²)</option>
               <option value="24.79" ${initP.g === 24.79 ? 'selected' : ''}>🟠 Sao Mộc (24.79 m/s²)</option>
+              ${![9.81, 1.62, 3.71, 24.79].includes(Number(initP.g)) ? `<option value="${initP.g}" selected>⚙️ Tùy chỉnh (${initP.g} m/s²)</option>` : ''}
             </select>
           </div>
         `;
@@ -583,8 +620,8 @@
             </select>
           </div>
           <div class="control-group">
-            <div class="control-label-row"><label>${isCarnot ? 'Nguồn nóng T₁' : 'Nhiệt độ T'}</label><span class="control-val" id="val-temperature">${initP.temperature} K</span></div>
-            <input type="range" id="ctrl-temperature" min="120" max="700" step="10" value="${initP.temperature}" />
+            <div class="control-label-row"><label for="ctrl-temperature">${isCarnot ? 'Nguồn nóng T₁' : initP.process === 'adiabatic' ? 'Nhiệt độ T (tự đổi)' : 'Nhiệt độ T'}</label><span class="control-val" id="val-temperature">${initP.temperature} K</span></div>
+            <input type="range" id="ctrl-temperature" min="120" max="700" step="10" value="${initP.temperature}" ${initP.process === 'adiabatic' ? 'disabled' : ''} />
           </div>
           ${!isIsobaric ? `
             <div class="control-group">
@@ -692,14 +729,18 @@
             </div>` : ''}
           ${m === 'lorentz' ? `
             <div class="control-group">
-              <div class="control-label-row"><label>Loại hạt</label></div>
+              <div class="control-label-row"><label for="ctrl-chargeQ">Loại hạt</label></div>
               <select class="form-select" id="ctrl-chargeQ">
                 <option value="-1" ${initP.chargeQ < 0 ? 'selected' : ''}>🔵 Electron (q < 0)</option>
                 <option value="1" ${initP.chargeQ > 0 ? 'selected' : ''}>🟠 Proton (q > 0)</option>
               </select>
             </div>
+            <div class="control-group">
+              <div class="control-label-row"><label for="ctrl-speedV">Tốc độ hạt (v)</label><span class="control-val" id="val-speedV">${initP.speedV || 6} ×10⁶ m/s</span></div>
+              <input type="range" id="ctrl-speedV" min="2" max="12" step="0.5" value="${initP.speedV || 6}" />
+            </div>
             <div class="control-group ctrl-full">
-              <div class="control-label-row"><label>Góc nâng xoắn ốc</label><span class="control-val" id="val-pitchAngle">${initP.pitchAngle}°</span></div>
+              <div class="control-label-row"><label for="ctrl-pitchAngle">Góc nâng xoắn ốc</label><span class="control-val" id="val-pitchAngle">${initP.pitchAngle}°</span></div>
               <input type="range" id="ctrl-pitchAngle" min="0" max="55" step="5" value="${initP.pitchAngle}" />
             </div>` : ''}
         `;
@@ -717,6 +758,7 @@
         bindRange('fieldB', 'fieldB', ' T');
         bindRange('currentI', 'currentI', ' A');
         bindRange('turnsN', 'turnsN', ' vòng');
+        bindRange('speedV', 'speedV', ' ×10⁶ m/s');
         bindRange('pitchAngle', 'pitchAngle', '°');
       } else if (type === 'optics') {
         controlsBody.innerHTML = `
@@ -838,12 +880,18 @@
       }
       activeType = type;
       activeExampleObj = exampleObj;
+      lastSchematicSvg = '';
+      try { localStorage.setItem('physicssim_lab3d_visited', '1'); } catch {}
 
       const meta = SIM_META[type] || SIM_META.projectile;
       titleEl.textContent = exampleObj ? exampleObj.title : meta.title;
       if (projectorTitleEl) projectorTitleEl.textContent = titleEl.textContent;
       renderLatexSafe(formulaBox, KATEX_FORMULAS[type], (exampleObj?.formulaText) || meta.formula);
       playBtn.textContent = '⏸ Tạm dừng';
+      const isStaticSim = type === 'optics';
+      playBtn.style.display = isStaticSim ? 'none' : 'inline-flex';
+      document.getElementById('btn-sim-step').style.display = isStaticSim ? 'none' : 'inline-flex';
+      speedSelect.style.display = isStaticSim ? 'none' : 'inline-flex';
       pinGhostBtn.style.display = type === 'projectile' ? 'inline-flex' : 'none';
       clearGhostBtn.style.display = 'none';
 
@@ -852,13 +900,20 @@
         if (activeSim) refreshRightPanel(activeSim.getParams(), tel, false);
       };
 
-      if (type === 'projectile') activeSim = createProjectileSim(canvasHost, overrideParams, onUpdate);
-      else if (type === 'fbd') activeSim = createFbdSim(canvasHost, overrideParams, onUpdate);
-      else if (type === 'thermo') activeSim = createThermoSim(canvasHost, overrideParams, onUpdate);
-      else if (type === 'circuit') activeSim = createCircuitSim(canvasHost, overrideParams, onUpdate);
-      else if (type === 'magnetism') activeSim = createMagnetismSim(canvasHost, overrideParams, onUpdate);
-      else if (type === 'optics') activeSim = createOpticsSim(canvasHost, overrideParams, onUpdate);
-      else if (type === 'waves') activeSim = createWavesSim(canvasHost, overrideParams, onUpdate);
+      try {
+        if (type === 'projectile') activeSim = createProjectileSim(canvasHost, overrideParams, onUpdate);
+        else if (type === 'fbd') activeSim = createFbdSim(canvasHost, overrideParams, onUpdate);
+        else if (type === 'thermo') activeSim = createThermoSim(canvasHost, overrideParams, onUpdate);
+        else if (type === 'circuit') activeSim = createCircuitSim(canvasHost, overrideParams, onUpdate);
+        else if (type === 'magnetism') activeSim = createMagnetismSim(canvasHost, overrideParams, onUpdate);
+        else if (type === 'optics') activeSim = createOpticsSim(canvasHost, overrideParams, onUpdate);
+        else if (type === 'waves') activeSim = createWavesSim(canvasHost, overrideParams, onUpdate);
+      } catch (err) {
+        console.error('[simulation mount]', err);
+        hudStatus.textContent = 'WebGL không khả dụng trên thiết bị này';
+        canvasHost.innerHTML = `<div style="height:100%; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center; color:#cbd5e1;"><div><div style="font-size:2rem;">⚠️</div><strong>Không thể khởi tạo khung vẽ WebGL 3D</strong><p class="text-xs mt-2">Hãy bật tăng tốc phần cứng (Hardware Acceleration) hoặc thử trình duyệt khác.</p></div></div>`;
+        return;
+      }
 
       activeSim?.setTimeScale?.(Number(speedSelect.value) || 1);
       const curP = activeSim.getParams();
@@ -876,7 +931,9 @@
       renderNavigation();
       mountSimulation(simObj.type, simObj.defaultParams || {}, simObj);
       if (trackRun) {
-        await api.update('simulations', simObj.id, { runsCount: (simObj.runsCount || 0) + 1 });
+        const nextCount = (simObj.runsCount || 0) + 1;
+        simObj.runsCount = nextCount;
+        api.update('simulations', simObj.id, { runsCount: nextCount }).catch(() => {});
       }
     }
 
@@ -967,6 +1024,7 @@
     });
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && document.body.classList.contains('projector-mode')) {
+        if (document.getElementById('toolkit-drawer')?.classList.contains('open')) return;
         setProjectorMode(false);
       }
     });

@@ -11,6 +11,7 @@
   <header id="app-navbar"></header>
 
   <main class="container" style="padding-bottom:32px;">
+    <h1 class="sr-only" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0);">Luyện tập Flashcards 3D, Vẽ FBD và Trắc nghiệm nhanh</h1>
     <div class="studio-bar">
       <div class="studio-bar-tabs">
         <button class="tab-btn active" data-practice-tab="flashcards">🃏 Thẻ ghi nhớ 3D (Flashcards)</button>
@@ -46,9 +47,11 @@
       quiz: document.getElementById('panel-quiz')
     };
 
-    initFlashcardsWidget(panels.flashcards, flashcards);
+    const fcHandle = initFlashcardsWidget(panels.flashcards, flashcards);
     initFbdExerciseWidget(panels.fbd);
     initQuickQuizWidget(panels.quiz, questions);
+
+    window.addEventListener('pagehide', () => fcHandle?.destroy?.());
 
     function activateTab(tabName) {
       const target = panels[tabName] ? tabName : 'flashcards';

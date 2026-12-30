@@ -67,11 +67,13 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, applyTheme, getTheme, getCurrentRole, showToast } from '../js/main.js';
+    import { initApp, applyTheme, getTheme, getCurrentRole, getCurrentUser, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { validateForm, rules } from '../js/validation.js';
 
-    await initApp();
+    if (!(await initApp({ allowedRoles: ['admin'] }))) {
+      throw new Error('Unauthorized');
+    }
 
     if (getCurrentRole() === 'admin') {
       const adminLink = document.getElementById('admin-config-link');
@@ -89,11 +91,13 @@
       });
     }
     syncThemeButtons();
+    window.addEventListener('physicssim:theme', syncThemeButtons);
 
     themeBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         applyTheme(btn.dataset.setTheme);
         syncThemeButtons();
+    window.addEventListener('physicssim:theme', syncThemeButtons);
         showToast(`Đã chuyển sang giao diện ${btn.dataset.setTheme === 'dark' ? 'Tối' : 'Sáng'}.`, 'success');
       });
     });
@@ -116,16 +120,27 @@
     urlInput.value = localStorage.getItem('physicssim_api_url') || 'http://localhost:3001';
 
     const apiForm = document.getElementById('api-url-form');
-    apiForm.addEventListener('submit', (e) => {
+    apiForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const { valid, data } = validateForm(apiForm, {
         apiUrl: [
           rules.required('Vui lòng nhập URL.'),
-          (v) => /^https?:\/\/.+/i.test(String(v).trim()) ? null : 'URL phải bắt đầu bằng http:// hoặc https://'
+          (v) => {
+            try {
+              const u = new URL(String(v).trim());
+              return (u.protocol === 'http:' || u.protocol === 'https:') ? null : 'URL phải dùng giao thức http:// hoặc https://';
+            } catch {
+              return 'URL không hợp lệ (VD: http://localhost:3001).';
+            }
+          }
         ]
       });
       if (!valid) return;
-      localStorage.setItem('physicssim_api_url', data.apiUrl);
+      const cleanUrl = data.apiUrl.replace(/\/+$/, '');
+      localStorage.setItem('physicssim_api_url', cleanUrl);
+      urlInput.value = cleanUrl;
+      const actor = getCurrentUser()?.name || 'Admin';
+      await api.logActivity(actor, `Cập nhật địa chỉ Mock API: ${cleanUrl}`, 'system').catch(() => {});
       showToast('Đã lưu địa chỉ Mock API. Tải lại trang để áp dụng.', 'success');
     });
 
@@ -136,7 +151,14 @@
       resetBtn.disabled = true;
       resetBtn.textContent = 'Đang khôi phục...';
       try {
-        await api.resetDatabase();
+        const res = await api.resetDatabase();
+        if (res && res.mode === 'json-server' && !res.reset) {
+          showToast('Đang chạy JSON Server trực tiếp: hãy khôi phục file db.json trên máy chủ và khởi động lại json-server.', 'warning', 4800);
+          return;
+        }
+        document.getElementById('current-api-mode').textContent = 'LocalStorage (Chế độ tĩnh)';
+        const actor = getCurrentUser()?.name || 'Admin';
+        await api.logActivity(actor, 'Khôi phục dữ liệu mẫu từ db.json', 'system').catch(() => {});
         showToast('Đã khôi phục dữ liệu mẫu db.json thành công!', 'success');
       } catch (err) {
         console.error('[settings reset]', err);

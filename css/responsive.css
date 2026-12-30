@@ -44,6 +44,10 @@
     display: flex !important;
   }
 
+  #btn-rail-toggle {
+    display: none;
+  }
+
   .studio-strip-track {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -81,8 +85,9 @@
     overflow-y: visible;
   }
 
-  body.projector-mode .sim-workspace {
+  body.projector-mode .studio-shell {
     grid-template-columns: 1fr;
+    height: auto;
   }
 
   body.projector-mode .sim-controls-card {
@@ -231,11 +236,18 @@
   .grid-3,
   .grid-4,
   .grid-5,
+  .fbd-split-grid,
+  .step-viz-grid,
   .example-strip,
   .poe-options-grid,
   .form-row,
   #class-kpis.grid-3 {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .topic-bar-row {
+    grid-template-columns: 105px 1fr 42px;
+    gap: 8px;
   }
 
   .sim-canvas-wrap,

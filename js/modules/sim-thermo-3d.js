@@ -17,6 +17,7 @@ import {
   addInkOutline,
   addCreaseLines,
   createContactShadow,
+  disposeSceneResources,
   attachStudioRig
 } from './sim-style-3d.js';
 
@@ -238,13 +239,12 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
     const gas = getGas();
     const tHot = Math.max(params.temperature, params.coldTemp + 40);
     const tCold = Math.min(params.coldTemp, tHot - 40);
+    // Đảm bảo V3/V2 = V4/V1 = (T1/T2)^(1/(γ−1)) CHÍNH XÁC để chu trình Carnot khép kín tuyệt đối
     const ratio = Math.pow(tHot / Math.max(80, tCold), 1 / (gas.gamma - 1));
-    // Chọn V1, V2 sao cho cả 4 đỉnh đều nằm gọn trong [4, 20] L
-    const maxV2 = Math.min(18, 20 / Math.max(1.01, ratio));
-    const V1 = Math.max(4, Math.min(params.volume * 0.65, maxV2 * 0.62));
-    const V2 = Math.max(V1 + 1.2, Math.min(20 / Math.max(1.01, ratio), V1 * 1.65));
-    const V3 = Math.min(20, V2 * ratio);
-    const V4 = Math.max(4, Math.min(V3 - 0.8, V1 * ratio));
+    const V1 = 4.0;
+    const V2 = Math.max(V1 + 1.2, Math.min(7.5, V1 * 1.45));
+    const V3 = V2 * ratio;
+    const V4 = V1 * ratio;
     return { tHot, tCold, V1, V2, V3, V4, gamma: gas.gamma };
   }
 
@@ -282,7 +282,7 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
       } else if (stage === 1) {
         // Giãn đoạn nhiệt (T·V^(γ-1) = const)
         activeV = cv.V2 + (cv.V3 - cv.V2) * u;
-        activeT = Math.max(cv.tCold, Math.min(cv.tHot, cv.tHot * Math.pow(cv.V2 / Math.max(1, activeV), cv.gamma - 1)));
+        activeT = cv.tHot * Math.pow(cv.V2 / Math.max(0.1, activeV), cv.gamma - 1);
         carnotStage = '2→3: Giãn đoạn nhiệt (Q=0)';
       } else if (stage === 2) {
         // Nén đẳng nhiệt (T = T2)
@@ -292,13 +292,13 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
       } else {
         // Nén đoạn nhiệt (T·V^(γ-1) = const)
         activeV = cv.V4 + (cv.V1 - cv.V4) * u;
-        activeT = Math.max(cv.tCold, Math.min(cv.tHot, cv.tCold * Math.pow(cv.V4 / Math.max(1, activeV), cv.gamma - 1)));
+        activeT = cv.tCold * Math.pow(cv.V4 / Math.max(0.1, activeV), cv.gamma - 1);
         carnotStage = '4→1: Nén đoạn nhiệt (Q=0)';
       }
     } else if (params.process === 'isobaric') {
-      // Định luật Charles: V / T = const (giữ áp suất chuẩn ~ 450 kPa khi n = 1.5 mol)
+      // Định luật Charles: V / T = const (giữ chính xác p = 450 kPa trong vật lý; chỉ kẹp visual piston)
       activeT = params.temperature;
-      activeV = Math.max(4, Math.min(20, (params.moles * R_GAS * activeT) / 450));
+      activeV = Math.max(0.5, (params.moles * R_GAS * activeT) / 450);
     } else if (params.process === 'adiabatic') {
       // Quá trình đoạn nhiệt: T · V^(γ - 1) = const (nén nóng lên, giãn lạnh đi)
       activeV = Math.max(4, Math.min(20, params.volume));
@@ -309,8 +309,9 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
       activeV = params.volume;
     }
 
-    // Chuyển đổi thể tích V (4..20 L) sang chiều cao piston (1.1..4.8 m trong scene)
-    const volRatio = (activeV - 4) / 16;
+    // Chuyển đổi thể tích V sang chiều cao piston hiển thị [1.05..4.8]
+    const vVisualMax = params.process === 'carnot' ? Math.max(20, getCarnotVertices().V3) : 20;
+    const volRatio = Math.max(0, Math.min(1, (activeV - 4) / Math.max(1, vVisualMax - 4)));
     const chamberHeight = 1.05 + volRatio * 3.75;
     pistonY = BASE_TOP_Y + chamberHeight;
     pistonGroup.position.y = pistonY + 0.14;
@@ -380,8 +381,10 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
     syncThermodynamics(dt);
 
     if (isPlaying) {
-      // Tốc độ chuyển động phân tử trong 3D tỷ lệ với căn bậc hai của nhiệt độ T
-      const speed3D = 0.9 + Math.sqrt(Math.max(50, activeT)) * 0.22;
+      // Tốc độ phân tử 3D tỷ lệ với √(T/M) nên khí He (M=4) chuyển động nhanh hơn rõ rệt so với N₂ (M=28)
+      const gas = getGas();
+      const massFactor = Math.min(2.1, Math.sqrt(0.028 / gas.molarMass));
+      const speed3D = (0.85 + Math.sqrt(Math.max(50, activeT)) * 0.2) * massFactor;
       const stepDt = dt * timeScale;
       const minY = BASE_TOP_Y + 0.22;
       const maxY = pistonY - 0.16;
@@ -451,7 +454,9 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
   resizeObserver.observe(container);
 
   function stepMolecules(stepDt) {
-    const speed3D = 0.9 + Math.sqrt(Math.max(50, activeT)) * 0.22;
+    const gas = getGas();
+    const massFactor = Math.min(2.1, Math.sqrt(0.028 / gas.molarMass));
+    const speed3D = (0.85 + Math.sqrt(Math.max(50, activeT)) * 0.2) * massFactor;
     const minY = BASE_TOP_Y + 0.22;
     const maxY = pistonY - 0.16;
     for (let i = 0; i < molecules.length; i++) {
@@ -477,19 +482,16 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
         adiabaticRefT = params.temperature;
         adiabaticRefV = Math.max(4, Math.min(20, params.volume));
       }
-      onBenchThemeSync = () => syncThermodynamics(0);
-  syncThermodynamics(0);
+      syncThermodynamics(0);
     },
     getParams: () => ({ ...params }),
     getTelemetry: () => ({ ...lastTelemetry }),
     setTimeScale: (scale) => { timeScale = Math.max(0.1, Number(scale) || 1); },
     step: (dtSec = 0.05) => {
-      isPlaying = false;
-      const prevPlaying = isPlaying;
       isPlaying = true;
       syncThermodynamics(dtSec);
       stepMolecules(dtSec);
-      isPlaying = prevPlaying;
+      isPlaying = false;
     },
     getCanvas: () => renderer.domElement,
     play: () => { isPlaying = true; },
@@ -500,8 +502,7 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
       adiabaticRefT = params.temperature;
       adiabaticRefV = params.volume;
       isPlaying = true;
-      onBenchThemeSync = () => syncThermodynamics(0);
-  syncThermodynamics(0);
+      syncThermodynamics(0);
     },
     resetCamera: () => rig.resetCamera(),
     dispose: () => {
@@ -509,7 +510,7 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
       resizeObserver.disconnect();
       rig.dispose();
       controls.dispose();
-      renderer.dispose();
+      disposeSceneResources(scene, renderer);
     }
   };
 }

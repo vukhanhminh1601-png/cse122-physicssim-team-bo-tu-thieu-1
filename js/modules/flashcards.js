@@ -4,20 +4,33 @@
  * Sử dụng hiệu ứng lật 3D CSS (perspective + transform-style: preserve-3d).
  */
 
-import { escapeHtml, formatPhysicsHtml, getTopicBadge, showToast } from '../main.js';
+import { escapeHtml, formatPhysicsHtml, isQuestionCorrect, getCurrentUser, getTopicBadge, showToast } from '../main.js';
 
-const MASTERED_KEY = 'physicssim_mastered_cards';
+function getMasteredKey() {
+  const user = getCurrentUser();
+  return `physicssim_mastered_cards_${user?.id || 'guest-local'}`;
+}
 
 function getMasteredSet() {
   try {
-    return new Set(JSON.parse(localStorage.getItem(MASTERED_KEY) || '[]'));
+    return new Set(JSON.parse(localStorage.getItem(getMasteredKey()) || '[]'));
   } catch {
     return new Set();
   }
 }
 
 function saveMasteredSet(set) {
-  localStorage.setItem(MASTERED_KEY, JSON.stringify([...set]));
+  try {
+    localStorage.setItem(getMasteredKey(), JSON.stringify([...set]));
+  } catch {}
+}
+
+function shuffleInPlace(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
 }
 
 /**
@@ -215,7 +228,7 @@ export function initFlashcardsWidget(container, allCards = []) {
     });
 
     container.querySelector('#fc-shuffle')?.addEventListener('click', () => {
-      cards.sort(() => Math.random() - 0.5);
+      shuffleInPlace(cards);
       currentIndex = 0;
       isFlipped = false;
       showToast('Đã xáo trộn bộ thẻ ghi nhớ.', 'info');
@@ -231,8 +244,9 @@ export function initFlashcardsWidget(container, allCards = []) {
     });
   }
 
-  // Hỗ trợ phím tắt Space / Mũi tên khi đang xem Flashcards
+  // Hỗ trợ phím tắt Space / Mũi tên khi đang xem Flashcards (không chặn tổ hợp Alt/Ctrl/Meta của trình duyệt)
   const keyHandler = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (!document.body.contains(container) || container.offsetParent === null) return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
     const list = getFiltered();
@@ -270,12 +284,15 @@ export function initQuickQuizWidget(container, allQuestions = []) {
   let finished = false;
   let results = [];
 
+  let answeredNumeric = null;
+
   function startQuiz(selectedTopic = topic) {
     topic = selectedTopic;
     const pool = topic === 'all' ? [...allQuestions] : allQuestions.filter(q => q.topicId === topic);
-    quizSet = pool.sort(() => Math.random() - 0.5).slice(0, 6);
+    quizSet = shuffleInPlace(pool).slice(0, 6);
     qIndex = 0;
     selectedOption = null;
+    answeredNumeric = null;
     score = 0;
     finished = false;
     results = new Array(quizSet.length).fill(null);
@@ -373,6 +390,9 @@ export function initQuickQuizWidget(container, allQuestions = []) {
 
     const q = quizSet[qIndex];
     const badge = getTopicBadge(q.topicId);
+    const isNumeric = q.type === 'numeric';
+    const isAnswered = isNumeric ? answeredNumeric !== null : selectedOption !== null;
+    const wasRight = isAnswered && isQuestionCorrect(q, isNumeric ? answeredNumeric : selectedOption);
 
     container.innerHTML = `
       ${headerHtml}
@@ -385,14 +405,26 @@ export function initQuickQuizWidget(container, allQuestions = []) {
           <h3 style="font-size:1.12rem; margin-bottom:18px;">${formatPhysicsHtml(q.question)}</h3>
 
           <div>
-            ${q.options.map((opt, idx) => {
+            ${isNumeric ? `
+              <div class="card" style="padding:14px; background:var(--bg-surface-2);">
+                <label class="form-label" for="qz-numeric-input">Nhập đáp án số ${q.unit ? `(đơn vị: <strong>${escapeHtml(q.unit)}</strong>)` : ''}</label>
+                <div class="flex gap-2 flex-wrap" style="align-items:center;">
+                  <input type="number" step="any" id="qz-numeric-input" class="form-control mono" style="max-width:200px;"
+                    value="${answeredNumeric !== null ? escapeHtml(answeredNumeric) : ''}" placeholder="VD: 12.5" ${isAnswered ? 'disabled' : ''} />
+                  <span class="badge badge-blue">${escapeHtml(q.unit || 'SI')}</span>
+                  <span class="text-xs text-muted">Sai số ±${q.tolerancePct ?? 3}%</span>
+                  ${!isAnswered ? `<button type="button" class="btn btn-primary btn-sm" id="qz-check-numeric">Kiểm tra</button>` : ''}
+                </div>
+                ${isAnswered ? `<div class="text-xs text-muted mt-2">Đáp án chuẩn: <strong>${escapeHtml(q.numericAnswer)} ${escapeHtml(q.unit || '')}</strong></div>` : ''}
+              </div>
+            ` : (q.options || []).map((opt, idx) => {
               let cls = '';
-              if (selectedOption !== null) {
+              if (isAnswered) {
                 if (idx === q.correctIndex) cls = 'correct';
                 else if (idx === selectedOption) cls = 'wrong';
               }
               return `
-                <button type="button" class="option-item ${cls}" data-opt="${idx}" style="width:100%; text-align:left;" ${selectedOption !== null ? 'disabled' : ''}>
+                <button type="button" class="option-item ${cls}" data-opt="${idx}" style="width:100%; text-align:left;" ${isAnswered ? 'disabled' : ''}>
                   <span class="badge badge-gray">${String.fromCharCode(65 + idx)}</span>
                   <span>${formatPhysicsHtml(opt)}</span>
                 </button>
@@ -400,10 +432,10 @@ export function initQuickQuizWidget(container, allQuestions = []) {
             }).join('')}
           </div>
 
-          ${selectedOption !== null ? `
+          ${isAnswered ? `
             <div class="formula-box mt-4">
-              <strong>${selectedOption === q.correctIndex ? '✅ Chính xác!' : '❌ Chưa chính xác.'}</strong>
-              ${formatPhysicsHtml(q.explanation)}
+              <strong>${wasRight ? '✅ Chính xác!' : '❌ Chưa chính xác.'}</strong>
+              ${formatPhysicsHtml(q.explanation || '')}
               ${q.simId ? `<div class="mt-2"><a class="btn btn-outline btn-sm" href="./simulation.html?id=${encodeURIComponent(q.simId)}">🔬 Kiểm chứng bằng Lab 3D</a></div>` : ''}
             </div>
             <div class="flex-between mt-4">
@@ -422,17 +454,31 @@ export function initQuickQuizWidget(container, allQuestions = []) {
     container.querySelectorAll('[data-opt]').forEach(btn => {
       btn.addEventListener('click', () => {
         selectedOption = Number(btn.dataset.opt);
-        const isCorrect = selectedOption === q.correctIndex;
+        const isCorrect = isQuestionCorrect(q, selectedOption);
         if (isCorrect) score++;
         results[qIndex] = isCorrect ? 'correct' : 'wrong';
         render();
       });
     });
 
+    container.querySelector('#qz-check-numeric')?.addEventListener('click', () => {
+      const raw = container.querySelector('#qz-numeric-input')?.value.trim() ?? '';
+      if (raw === '' || !Number.isFinite(Number(raw))) {
+        showToast('Vui lòng nhập một giá trị số hợp lệ.', 'warning');
+        return;
+      }
+      answeredNumeric = raw;
+      const isCorrect = isQuestionCorrect(q, raw);
+      if (isCorrect) score++;
+      results[qIndex] = isCorrect ? 'correct' : 'wrong';
+      render();
+    });
+
     container.querySelector('#qz-next')?.addEventListener('click', () => {
       if (qIndex + 1 < quizSet.length) {
         qIndex++;
         selectedOption = null;
+        answeredNumeric = null;
       } else {
         finished = true;
       }

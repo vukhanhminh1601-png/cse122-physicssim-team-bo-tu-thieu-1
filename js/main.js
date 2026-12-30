@@ -85,6 +85,92 @@ export function escapeHtml(str = '') {
 }
 
 /**
+ * Kiểm tra mã màu hex an toàn khi đưa vào thuộc tính style nội tuyến.
+ */
+export function isSafeHexColor(val, fallback = '#0284c7') {
+  return typeof val === 'string' && /^#[0-9a-f]{3,8}$/i.test(val.trim()) ? val.trim() : fallback;
+}
+
+/**
+ * Làm sạch HTML rich-text theo allowlist bằng DOMParser (không bao giờ thực thi event handler khi parse).
+ */
+export function sanitizeRichHtml(raw = '') {
+  const ALLOWED_TAGS = new Set([
+    'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup',
+    'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'blockquote', 'pre',
+    'code', 'span', 'div', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr'
+  ]);
+  const DROP_CONTENT_TAGS = new Set([
+    'script', 'style', 'iframe', 'object', 'embed', 'svg', 'math',
+    'form', 'base', 'meta', 'link', 'template', 'noscript', 'textarea'
+  ]);
+  const ALLOWED_ATTRS = new Set(['class', 'title', 'colspan', 'rowspan', 'href', 'target', 'rel']);
+
+  const doc = new DOMParser().parseFromString(String(raw || ''), 'text/html');
+
+  function cleanNode(node) {
+    const children = Array.from(node.childNodes);
+    for (const child of children) {
+      if (child.nodeType === Node.COMMENT_NODE) {
+        child.remove();
+        continue;
+      }
+      if (child.nodeType !== Node.ELEMENT_NODE) continue;
+      const tag = child.tagName.toLowerCase();
+      if (DROP_CONTENT_TAGS.has(tag)) {
+        child.remove();
+        continue;
+      }
+      if (!ALLOWED_TAGS.has(tag)) {
+        cleanNode(child);
+        const parent = child.parentNode;
+        while (child.firstChild) parent.insertBefore(child.firstChild, child);
+        child.remove();
+        continue;
+      }
+
+      for (const attr of Array.from(child.attributes)) {
+        const name = attr.name.toLowerCase();
+        if (name.startsWith('on') || !ALLOWED_ATTRS.has(name)) {
+          child.removeAttribute(attr.name);
+          continue;
+        }
+        if (name === 'href') {
+          const val = attr.value.trim();
+          const safe = /^(https?:|mailto:|#|\.\.?\/|\/)/i.test(val);
+          if (!safe) {
+            child.removeAttribute('href');
+          } else if (/^https?:/i.test(val)) {
+            child.setAttribute('rel', 'noopener noreferrer');
+          }
+        }
+      }
+      cleanNode(child);
+    }
+  }
+
+  cleanNode(doc.body);
+  return doc.body.innerHTML;
+}
+
+/**
+ * Kiểm tra đáp án câu hỏi dùng chung (hỗ trợ cả trắc nghiệm MCQ và tự nhập số numeric).
+ */
+export function isQuestionCorrect(q, picked) {
+  if (!q) return false;
+  if (q.type === 'numeric') {
+    if (picked === undefined || picked === null || String(picked).trim() === '') return false;
+    const userVal = Number(picked);
+    const expected = Number(q.numericAnswer);
+    if (!Number.isFinite(userVal) || !Number.isFinite(expected)) return false;
+    const pct = q.tolerancePct ?? 3;
+    const tol = Math.max(1e-6, Math.abs(expected) * (Number(pct) / 100));
+    return Math.abs(userVal - expected) <= tol;
+  }
+  return Number(picked) === Number(q.correctIndex);
+}
+
+/**
  * Chuyển các ký hiệu Vật lý dạng gạch dưới (k_B, N_A, H_max, v_x, R_đèn, μ_k...)
  * và ký hiệu mũ/khoa học (1.381e-23, ^(γ−1)) sang thẻ <sub>/<sup> an toàn (đã escape HTML).
  */
@@ -125,16 +211,20 @@ export function formatDate(isoStr) {
 }
 
 /**
- * Lấy chữ cái đầu làm avatar.
+ * Lấy chữ cái đầu làm avatar (đã escape an toàn).
  */
 export function getInitials(name = 'PS') {
   const parts = String(name).trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  const raw = parts.length === 1
+    ? parts[0].slice(0, 2).toUpperCase()
+    : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return escapeHtml(raw);
 }
 
+let cachedTopicsMap = {};
+
 /**
- * Ánh xạ thông tin hiển thị cho 6 chuyên đề Vật lý.
+ * Ánh xạ thông tin hiển thị cho các chuyên đề Vật lý (tự cập nhật với chủ đề mới từ DB).
  */
 export function getTopicBadge(topicId) {
   const map = {
@@ -145,7 +235,16 @@ export function getTopicBadge(topicId) {
     't-optics': { label: 'Quang học', cls: 'badge-purple', icon: '🌈' },
     't-waves': { label: 'Sóng', cls: 'badge-cyan', icon: '🌊' }
   };
-  return map[topicId] || { label: 'Vật lý', cls: 'badge-gray', icon: '⚛️' };
+  if (map[topicId]) return map[topicId];
+  const custom = cachedTopicsMap[topicId];
+  if (custom) {
+    return {
+      label: custom.name || 'Vật lý',
+      cls: 'badge-blue',
+      icon: escapeHtml(custom.icon || '⚛️')
+    };
+  }
+  return { label: 'Vật lý', cls: 'badge-gray', icon: '⚛️' };
 }
 
 /* ==========================================================================
@@ -194,7 +293,9 @@ export function setCurrentUser(user) {
   if (!user) {
     localStorage.removeItem(AUTH_KEY);
   } else {
-    localStorage.setItem(AUTH_KEY, JSON.stringify(user));
+    // Không bao giờ lưu mật khẩu plaintext vào localStorage
+    const { password, ...safeUser } = user;
+    localStorage.setItem(AUTH_KEY, JSON.stringify(safeUser));
   }
 }
 
@@ -415,7 +516,7 @@ function renderNavbar() {
 
         ${authHtml}
 
-        <button class="hamburger" id="nav-hamburger" aria-label="Mở menu">☰</button>
+        <button class="hamburger" id="nav-hamburger" aria-label="Mở menu" aria-expanded="false" aria-controls="nav-links-list">☰</button>
       </div>
     </div>
   `;
@@ -465,9 +566,31 @@ function renderNavbar() {
 
   const hamburger = document.getElementById('nav-hamburger');
   const navList = document.getElementById('nav-links-list');
-  hamburger?.addEventListener('click', () => {
-    navList?.classList.toggle('open');
+  hamburger?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = navList?.classList.toggle('open');
+    hamburger.setAttribute('aria-expanded', String(Boolean(isOpen)));
   });
+  if (!window.__physicssimMobileNavBound) {
+    window.__physicssimMobileNavBound = true;
+    document.addEventListener('click', (e) => {
+      const nl = document.getElementById('nav-links-list');
+      const hb = document.getElementById('nav-hamburger');
+      if (nl?.classList.contains('open') && !nl.contains(e.target) && !hb?.contains(e.target)) {
+        nl.classList.remove('open');
+        hb?.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const nl = document.getElementById('nav-links-list');
+        if (nl?.classList.contains('open')) {
+          nl.classList.remove('open');
+          document.getElementById('nav-hamburger')?.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+  }
 
   renderMaintenanceBanner();
 }
@@ -480,16 +603,19 @@ function renderMaintenanceBanner() {
     existing?.remove();
     return;
   }
-  const msg = `🛠️ ${escapeHtml(cfg.siteName || 'PhysicsSim')} đang ở chế độ bảo trì — Quản trị viên vẫn có thể cấu hình và kiểm tra dữ liệu.`;
+  const plainMsg = `🛠️ ${cfg.siteName || 'PhysicsSim'} đang ở chế độ bảo trì — Quản trị viên vẫn có thể cấu hình và kiểm tra dữ liệu.`;
   if (existing) {
-    existing.querySelector('.container').textContent = msg;
+    existing.querySelector('.container').textContent = plainMsg;
     return;
   }
   const banner = document.createElement('div');
   banner.id = 'maintenance-banner';
   banner.className = 'maintenance-banner';
   banner.setAttribute('role', 'status');
-  banner.innerHTML = `<div class="container">${msg}</div>`;
+  const inner = document.createElement('div');
+  inner.className = 'container';
+  inner.textContent = plainMsg;
+  banner.appendChild(inner);
   header.insertAdjacentElement('afterend', banner);
 }
 
@@ -586,14 +712,40 @@ function renderFooter() {
  * Hàm khởi tạo chuẩn được gọi ở đầu mọi trang HTML.
  */
 export async function initApp({ allowedRoles = null } = {}) {
-  if (Array.isArray(allowedRoles) && allowedRoles.length > 0) {
-    if (!requireRole(allowedRoles)) return false;
-  }
-
   const savedFont = localStorage.getItem('physicssim_fontsize');
   if (savedFont) document.documentElement.style.fontSize = savedFont;
   applyTheme(getTheme());
   await api.init();
+
+  // Tải cache chủ đề để getTopicBadge() hỗ trợ cả chủ đề mới tạo
+  try {
+    const topics = await api.getAll('topics');
+    cachedTopicsMap = Object.fromEntries((topics || []).map(t => [t.id, t]));
+  } catch {
+    cachedTopicsMap = {};
+  }
+
+  // Xác thực lại phiên đăng nhập hiện tại với DB (chặn tài khoản bị khóa/đổi quyền)
+  const localUser = getCurrentUser();
+  if (localUser && localUser.id) {
+    try {
+      const dbUser = await api.getById('users', localUser.id);
+      if (!dbUser || dbUser.status !== 'active') {
+        setCurrentUser(null);
+        if (dbUser && dbUser.status !== 'active') {
+          showToast('Tài khoản của bạn đã bị khóa hoặc không còn hoạt động.', 'error');
+        }
+      } else {
+        setCurrentUser(dbUser);
+      }
+    } catch {
+      // Giữ phiên nếu lỗi tạm thời
+    }
+  }
+
+  if (Array.isArray(allowedRoles) && allowedRoles.length > 0) {
+    if (!requireRole(allowedRoles)) return false;
+  }
 
   renderNavbar();
   renderFooter();

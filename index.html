@@ -119,21 +119,33 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, escapeHtml, getTopicBadge, switchDemoRole } from './js/main.js';
+    import { initApp, escapeHtml, formatPhysicsHtml, getTopicBadge, switchDemoRole } from './js/main.js';
     import { api } from './js/api.js';
-    import { createHeroSim } from './js/modules/sim-hero-3d.js';
 
     await initApp();
 
-    // Khởi chạy mô hình 3D trang chủ (Nguyên tử / Con lắc Newton)
+    // Khởi chạy mô hình 3D trang chủ bằng dynamic import để không làm trắng trang khi mất mạng / chặn CDN
     const heroContainer = document.getElementById('hero-3d-container');
-    const heroSim = createHeroSim(heroContainer, 'atom');
+    let heroSim = null;
+    try {
+      const { createHeroSim } = await import('./js/modules/sim-hero-3d.js');
+      heroSim = createHeroSim(heroContainer, 'atom');
+    } catch (err) {
+      console.warn('[PhysicsSim] Không thể khởi tạo Hero 3D:', err);
+      heroContainer.innerHTML = `
+        <div style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; color:#cbd5e1;">
+          <div style="font-size:2.4rem; margin-bottom:10px;">⚛️</div>
+          <strong>Mô phỏng 3D cần kết nối Internet / WebGL</strong>
+          <p class="text-xs mt-2" style="color:#94a3b8;">Bạn vẫn có thể duyệt khóa học, bài giảng, flashcards và làm bài tập bình thường.</p>
+        </div>
+      `;
+    }
 
     document.querySelectorAll('[data-hero-mode]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('[data-hero-mode]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        heroSim.setMode(btn.dataset.heroMode);
+        heroSim?.setMode(btn.dataset.heroMode);
       });
     });
 
@@ -165,16 +177,14 @@
             <p class="text-secondary text-sm mb-4">${escapeHtml(t.description)}</p>
           </div>
           <a class="btn btn-ghost btn-sm" href="./pages/simulation.html?topic=${encodeURIComponent(t.id)}" style="padding-left:0; color:var(--primary);">
-            Mở 5 ví dụ 3D →
+            Mở ${simCount} ví dụ 3D →
           </a>
         </article>
       `;
     }).join('');
 
-    // Chọn 1 ví dụ tiêu biểu cho mỗi chương trong 5 chương + 1 ví dụ bổ sung = 6 thẻ cân đối
-    const repByTopic = topics.map(t => sims.find(s => s.topicId === t.id)).filter(Boolean);
-    const extraSim = sims.find(s => !repByTopic.some(r => r.id === s.id));
-    const featuredSims = extraSim ? [...repByTopic, extraSim] : repByTopic;
+    // Chọn 1 ví dụ tiêu biểu cho mỗi chương (6 thẻ cân đối trên lưới 2 cột)
+    const featuredSims = topics.map(t => sims.find(s => s.topicId === t.id)).filter(Boolean).slice(0, 6);
     const simsGrid = document.getElementById('home-sims-grid');
     simsGrid.innerHTML = featuredSims.map(s => {
       const badge = getTopicBadge(s.topicId);
@@ -187,7 +197,7 @@
             </div>
             <h3 style="margin-bottom:8px;">${escapeHtml(s.title)}</h3>
             <p class="text-secondary text-sm mb-3">${escapeHtml(s.description)}</p>
-            <div class="formula-box">${escapeHtml(s.formulaText || '')}</div>
+            <div class="formula-box">${formatPhysicsHtml(s.formulaText || '')}</div>
           </div>
           <div class="flex-between">
             <span class="badge badge-gray">Độ khó: ${escapeHtml(s.difficulty || 'Cơ bản')}</span>

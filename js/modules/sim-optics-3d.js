@@ -18,6 +18,7 @@ import {
   addInkOutline,
   addCreaseLines,
   createContactShadow,
+  disposeSceneResources,
   attachStudioRig
 } from './sim-style-3d.js';
 
@@ -66,6 +67,8 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
     whiteLight: false,  // Bật chế độ tán sắc ánh sáng trắng 7 màu
     ...initialParams
   };
+
+  const defaultParams = { ...params };
 
   // 1. Khởi tạo Scene, Camera, Renderer
   const scene = new THREE.Scene();
@@ -227,7 +230,9 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
     }
     if (prismMesh) {
       scene.remove(prismMesh);
-      prismMesh.geometry.dispose();
+      prismMesh.geometry?.dispose?.();
+      prismMesh.material?.dispose?.();
+      prismMesh = null;
     }
 
     // Tam giác cân đại diện tiết diện lăng kính trong mặt phẳng XZ:
@@ -322,7 +327,7 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
     const n2Out = { x: edge2.z / len2, z: -edge2.x / len2 };
     if (n2Out.x < 0) { n2Out.x *= -1; n2Out.z *= -1; }
 
-    let primaryMetrics = { r1: 0, r2: 0, i2: 0, deviation: 0, tir: false };
+    let primaryMetrics = { r1: 0, r2: 0, i2: 0, deviation: 0, tir: false, criticalAngle: 0, nEff: params.ior };
 
     raysToTrace.forEach((ray, idx) => {
       // Công thức tán sắc Cauchy: bước sóng ngắn (tím) có chiết suất lớn hơn bước sóng dài (đỏ)
@@ -350,24 +355,24 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
       const pI2 = new THREE.Vector3(hit.x, BEAM_Y, hit.z);
       addBeamSegment(pI1, pI2, ray.color, params.whiteLight ? 0.032 : 0.044, params.whiteLight ? 0.8 : 0.95);
 
+      const faceNormalOut = hitRightFace ? n2Out : { x: 0, z: 1 };
       if (idx === Math.floor(raysToTrace.length / 2)) {
-        addNormalLine(hit, hitRightFace ? n2Out : { x: 0, z: 1 });
+        addNormalLine(hit, faceNormalOut);
       }
 
-      // 2. Tính góc tới tại mặt 2: r2 = A - r1 (nếu chạm mặt bên phải)
+      // 2. Tính góc tới thực tại mặt chạm thứ 2 theo tích vô hướng với pháp tuyến
       const A_rad = (params.apexAngle * Math.PI) / 180;
-      const r2Rad = A_rad - r1Rad;
-      const sinI2 = nGlass * Math.sin(r2Rad);
+      const dot = ref1Dir.x * faceNormalOut.x + ref1Dir.z * faceNormalOut.z;
+      const cosFace = Math.max(-1, Math.min(1, Math.abs(dot)));
+      const r2Rad = hitRightFace ? (A_rad - r1Rad) : Math.acos(cosFace);
+      const sinI2 = nGlass * Math.sin(Math.abs(r2Rad));
 
       let isTIR = false;
       let i2Rad = 0;
       let outDir = { x: 1, z: 0 };
 
-      const faceNormalOut = hitRightFace ? n2Out : { x: 0, z: 1 };
-      const dot = ref1Dir.x * faceNormalOut.x + ref1Dir.z * faceNormalOut.z;
-
-      if (!hitRightFace || Math.abs(sinI2) > 1) {
-        // PHẢN XẠ TOÀN PHẦN tại mặt 2 — tính tiếp giao điểm tia phản xạ với mặt đáy / mặt trái
+      if (sinI2 > 1) {
+        // PHẢN XẠ TOÀN PHẦN tại mặt 2 — tính tiếp giao điểm tia phản xạ với mặt còn lại
         isTIR = true;
         const reflDir = {
           x: ref1Dir.x - 2 * dot * faceNormalOut.x,
@@ -376,7 +381,6 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
         const rLen = Math.hypot(reflDir.x, reflDir.z) || 1;
         reflDir.x /= rLen; reflDir.z /= rLen;
 
-        // Xét giao điểm với hai mặt còn lại để truy vết tia thứ cấp chính xác bên trong lăng kính
         const candFaces = hitRightFace
           ? [
               { a: V1, b: V2, outN: { x: 0, z: 1 } },
@@ -404,49 +408,61 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
             addNormalLine(hit2, hit2Normal);
           }
 
-          // Áp dụng Định luật Snell tại mặt ló thứ 2 (từ thủy tinh ra không khí)
-          const cosIn = reflDir.x * hit2Normal.x + reflDir.z * hit2Normal.z; // > 0 vì reflDir đi từ trong ra ngoài
+          const cosIn = reflDir.x * hit2Normal.x + reflDir.z * hit2Normal.z;
           const sinIn = Math.sqrt(Math.max(0, 1 - cosIn * cosIn));
           const sinOut = nGlass * sinIn;
 
-          let exitDir2;
           if (sinOut <= 1 && cosIn > 0) {
             const cosOut = Math.sqrt(1 - sinOut * sinOut);
-            // Thành phần tiếp tuyến nhân n_glass, thành phần pháp tuyến hướng ra ngoài (+hit2Normal)
             const tRef = {
               x: nGlass * (reflDir.x - cosIn * hit2Normal.x),
               z: nGlass * (reflDir.z - cosIn * hit2Normal.z)
             };
-            exitDir2 = {
+            let exitDir2 = {
               x: tRef.x + cosOut * hit2Normal.x,
               z: tRef.z + cosOut * hit2Normal.z
             };
+            const eLen = Math.hypot(exitDir2.x, exitDir2.z) || 1;
+            exitDir2.x /= eLen; exitDir2.z /= eLen;
+            const pEnd2 = new THREE.Vector3(hit2.x + exitDir2.x * 5.2, BEAM_Y, hit2.z + exitDir2.z * 5.2);
+            addBeamSegment(pI3, pEnd2, ray.color, params.whiteLight ? 0.032 : 0.044);
+            outDir = exitDir2;
           } else {
-            // Tiếp tục phản xạ toàn phần trong lăng kính (như lăng kính phản xạ toàn phần)
+            // Tiếp tục phản xạ toàn phần trong lăng kính: giới hạn đoạn phản xạ bên trong mặt thứ 3
             const d2 = reflDir.x * hit2Normal.x + reflDir.z * hit2Normal.z;
-            exitDir2 = {
+            const refl2 = {
               x: reflDir.x - 2 * d2 * hit2Normal.x,
               z: reflDir.z - 2 * d2 * hit2Normal.z
             };
+            const r2Len = Math.hypot(refl2.x, refl2.z) || 1;
+            refl2.x /= r2Len; refl2.z /= r2Len;
+            const allFaces = [
+              { a: V0, b: V1 },
+              { a: V1, b: V2 },
+              { a: V0, b: V2 }
+            ];
+            let hit3 = null;
+            for (const f of allFaces) {
+              const t3 = intersectRaySegment2D(hit2.x, hit2.z, refl2.x, refl2.z, f.a.x, f.a.z, f.b.x, f.b.z);
+              if (t3 && t3.t > 0.05 && (!hit3 || t3.t < hit3.t)) hit3 = t3;
+            }
+            const endLen = hit3 ? hit3.t : 2.2;
+            const pEnd2 = new THREE.Vector3(hit2.x + refl2.x * endLen, BEAM_Y, hit2.z + refl2.z * endLen);
+            addBeamSegment(pI3, pEnd2, ray.color, params.whiteLight ? 0.03 : 0.04, 0.75);
+            outDir = refl2;
           }
-          const eLen = Math.hypot(exitDir2.x, exitDir2.z) || 1;
-          exitDir2.x /= eLen; exitDir2.z /= eLen;
-          const pEnd2 = new THREE.Vector3(hit2.x + exitDir2.x * 5.2, BEAM_Y, hit2.z + exitDir2.z * 5.2);
-          addBeamSegment(pI3, pEnd2, ray.color, params.whiteLight ? 0.032 : 0.044);
-          outDir = exitDir2;
         } else {
           outDir = reflDir;
           const pEnd = new THREE.Vector3(hit.x + outDir.x * 5.5, BEAM_Y, hit.z + outDir.z * 5.5);
           addBeamSegment(pI2, pEnd, ray.color, params.whiteLight ? 0.034 : 0.046);
         }
-      } else {
-        // Khúc xạ ló ra không khí theo Snell: sin(i2) = nGlass * sin(r2)
-        i2Rad = Math.asin(sinI2);
+      } else if (hitRightFace) {
+        // Khúc xạ ló ra không khí qua mặt bên phải theo Snell: sin(i2) = nGlass * sin(r2)
+        i2Rad = Math.asin(Math.max(-1, Math.min(1, nGlass * Math.sin(r2Rad))));
         const outBaseAngle = Math.atan2(n2Out.z, n2Out.x);
         const exitAngle = outBaseAngle + i2Rad;
         outDir = { x: Math.cos(exitAngle), z: Math.sin(exitAngle) };
 
-        // Tính điểm kết thúc tia ló (cắt màn hứng tại x = 6.7 nếu hướng sang phải)
         let rayLen = 6.5;
         if (outDir.x > 0.05) {
           rayLen = Math.min(8, (6.7 - hit.x) / outDir.x);
@@ -454,7 +470,6 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
         const pEnd = new THREE.Vector3(hit.x + outDir.x * rayLen, BEAM_Y, hit.z + outDir.z * rayLen);
         addBeamSegment(pI2, pEnd, ray.color, params.whiteLight ? 0.034 : 0.046);
 
-        // Điểm sáng trên màn hứng
         if (outDir.x > 0.05 && Math.abs(pEnd.x - 6.7) < 0.2) {
           const spot = new THREE.Mesh(
             new THREE.SphereGeometry(params.whiteLight ? 0.09 : 0.13, 12, 12),
@@ -463,6 +478,21 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
           spot.position.copy(pEnd);
           rayGroup.add(spot);
         }
+      } else {
+        // Khúc xạ ló ra không khí qua mặt đáy (V1-V2) theo định luật Snell tổng quát
+        const cosIn = dot;
+        const sinIn = Math.sqrt(Math.max(0, 1 - cosIn * cosIn));
+        const sinOut = Math.min(1, nGlass * sinIn);
+        const cosOut = Math.sqrt(Math.max(0, 1 - sinOut * sinOut));
+        i2Rad = Math.asin(sinOut);
+        outDir = {
+          x: nGlass * (ref1Dir.x - cosIn * faceNormalOut.x) + cosOut * faceNormalOut.x,
+          z: nGlass * (ref1Dir.z - cosIn * faceNormalOut.z) + cosOut * faceNormalOut.z
+        };
+        const oLen = Math.hypot(outDir.x, outDir.z) || 1;
+        outDir.x /= oLen; outDir.z /= oLen;
+        const pEnd = new THREE.Vector3(hit.x + outDir.x * 5.2, BEAM_Y, hit.z + outDir.z * 5.2);
+        addBeamSegment(pI2, pEnd, ray.color, params.whiteLight ? 0.034 : 0.046);
       }
 
       if (idx === Math.floor(raysToTrace.length / 2)) {
@@ -471,16 +501,18 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
           r1: toDeg(r1Rad),
           r2: toDeg(r2Rad),
           i2: isTIR ? 0 : toDeg(i2Rad),
-          deviation: isTIR ? 0 : params.incidence + toDeg(i2Rad) - params.apexAngle,
+          deviation: isTIR || !hitRightFace ? 0 : params.incidence + toDeg(i2Rad) - params.apexAngle,
           tir: isTIR,
-          criticalAngle: toDeg(Math.asin(Math.min(1, 1 / nGlass)))
+          criticalAngle: toDeg(Math.asin(Math.min(1, 1 / nGlass))),
+          nEff: nGlass
         };
       }
     });
 
-    // Góc lệch cực tiểu lý thuyết: sin((A + D_min)/2) = n * sin(A/2)
+    // Dùng đúng chiết suất hiệu dụng nEff để đồng bộ 100% giữa D, D_min, đồ thị D(i1) và Tab Toán học
+    const nEff = primaryMetrics.nEff || params.ior;
     const A_deg = params.apexAngle;
-    const sinHalf = params.ior * Math.sin((A_deg * Math.PI) / 360);
+    const sinHalf = nEff * Math.sin((A_deg * Math.PI) / 360);
     const minDev = sinHalf <= 1 ? (2 * Math.asin(sinHalf) * 180) / Math.PI - A_deg : null;
     const i1MinDev = minDev !== null ? (A_deg + minDev) / 2 : null;
 
@@ -493,13 +525,14 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
       deviationNum: primaryMetrics.tir ? null : primaryMetrics.deviation,
       minDeviation: minDev !== null ? minDev.toFixed(1) : '—',
       i1MinDev: i1MinDev !== null ? i1MinDev.toFixed(1) : '—',
+      nEff: Number(nEff.toFixed(4)),
       tir: primaryMetrics.tir,
       criticalAngle: primaryMetrics.criticalAngle.toFixed(1),
       status: params.whiteLight
         ? 'Tán sắc ánh sáng trắng (7 màu)'
         : primaryMetrics.tir
           ? 'Xảy ra Phản xạ toàn phần!'
-          : `Khúc xạ đơn sắc (λ = ${params.wavelength} nm)`
+          : `Khúc xạ đơn sắc (λ = ${params.wavelength} nm, n_eff = ${nEff.toFixed(3)})`
     };
 
     if (onTelemetry) onTelemetry(lastTelemetry);
@@ -563,11 +596,7 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
     pause: () => {},
     togglePlay: () => true,
     reset: () => {
-      params.incidence = 42;
-      params.ior = 1.52;
-      params.apexAngle = 60;
-      params.wavelength = 532;
-      params.whiteLight = false;
+      Object.assign(params, defaultParams);
       rebuildOptics();
     },
     resetCamera: () => rig.resetCamera(),
@@ -576,7 +605,7 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
       resizeObserver.disconnect();
       rig.dispose();
       controls.dispose();
-      renderer.dispose();
+      disposeSceneResources(scene, renderer);
     }
   };
 }

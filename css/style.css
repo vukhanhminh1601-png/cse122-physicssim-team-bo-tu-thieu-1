@@ -674,6 +674,16 @@ h1, h2, h3, h4, .section-title, .page-title, .hero-title, .kpi-value, .nav-brand
 .btn-success {
   background: var(--success);
   color: #fff;
+  border-color: var(--success);
+}
+
+.btn-success:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .btn-danger {
@@ -709,11 +719,14 @@ h1, h2, h3, h4, .section-title, .page-title, .hero-title, .kpi-value, .nav-brand
   white-space: nowrap;
 }
 
-.badge-blue { background: rgba(59, 130, 246, 0.14); color: #3b82f6; }
-.badge-orange { background: rgba(249, 115, 22, 0.14); color: #f97316; }
-.badge-yellow { background: rgba(234, 179, 8, 0.18); color: #ca8a04; }
+.badge-blue { background: rgba(59, 130, 246, 0.14); color: #1d4ed8; }
+[data-theme="dark"] .badge-blue { color: #60a5fa; }
+.badge-orange { background: rgba(249, 115, 22, 0.14); color: #c2410c; }
+[data-theme="dark"] .badge-orange { color: #fb923c; }
+.badge-yellow { background: rgba(234, 179, 8, 0.18); color: #92400e; }
 [data-theme="dark"] .badge-yellow { color: #facc15; }
-.badge-purple { background: rgba(168, 85, 247, 0.14); color: #a855f7; }
+.badge-purple { background: rgba(168, 85, 247, 0.14); color: #6d28d9; }
+[data-theme="dark"] .badge-purple { color: #c084fc; }
 .badge-teal { background: rgba(20, 184, 166, 0.15); color: #0d9488; }
 [data-theme="dark"] .badge-teal { color: #2dd4bf; }
 .badge-cyan { background: rgba(6, 182, 212, 0.15); color: #0891b2; }
@@ -1588,7 +1601,7 @@ input[type="range"] {
   position: fixed;
   bottom: 20px;
   right: 20px;
-  z-index: 500;
+  z-index: 1500;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -2133,13 +2146,33 @@ body.projector-mode .telemetry-value {
   display: none;
 }
 
-.btn-success {
-  background: var(--success);
-  color: #fff;
-  border-color: var(--success);
+.fbd-split-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 20px;
+  align-items: start;
 }
-.btn-success:hover:not(:disabled) {
-  filter: brightness(0.92);
+
+.step-viz-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 16px;
+  align-items: center;
+}
+
+.lesson-progress-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 10px;
+  max-height: 360px;
+  padding-right: 4px;
+}
+
+.topic-bar-row {
+  display: grid;
+  grid-template-columns: 145px 1fr 48px;
+  align-items: center;
+  gap: 12px;
 }
 
 .kpi-mini-strip {
@@ -2668,6 +2701,7 @@ body.projector-mode .telemetry-value {
   border-bottom: 1px solid var(--border-color);
   background: var(--bg-surface);
   flex-shrink: 0;
+  overflow-x: auto;
 }
 .e101-tab {
   appearance: none;

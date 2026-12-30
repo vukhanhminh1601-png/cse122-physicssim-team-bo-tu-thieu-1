@@ -215,7 +215,6 @@
             ${editBtn}
           `;
         }
-        const next = u.status === 'active' ? 'locked' : 'active';
         const lockLabel = u.status === 'active' ? 'Khóa' : 'Mở khóa';
         return `
           ${editBtn}
@@ -257,7 +256,7 @@
         const roleCls = { admin: 'badge-purple', teacher: 'badge-blue', student: 'badge-green' };
 
         tbody.innerHTML = filtered.map(u => {
-          const st = STATUS_META[u.status] || { label: u.status, cls: 'badge-gray' };
+          const st = STATUS_META[u.status] || { label: escapeHtml(u.status || 'Không rõ'), cls: 'badge-gray' };
           const isSelf = String(u.id) === String(adminUser?.id);
           return `
             <tr>
@@ -291,8 +290,13 @@
           btn.addEventListener('click', async () => {
             const target = users.find(x => String(x.id) === btn.dataset.uid);
             if (!target) return;
+            if (btn.dataset.statusTo !== 'active' && !confirm(`Xác nhận ${btn.dataset.verb.toLowerCase()} tài khoản ${target.email}?`)) return;
             btn.disabled = true;
-            await changeUserStatus(target, btn.dataset.statusTo, btn.dataset.verb, btn.dataset.statusTo === 'active' ? 'success' : 'warning');
+            try {
+              await changeUserStatus(target, btn.dataset.statusTo, btn.dataset.verb, btn.dataset.statusTo === 'active' ? 'success' : 'warning');
+            } finally {
+              btn.disabled = false;
+            }
           });
         });
 
@@ -305,8 +309,20 @@
               return;
             }
             const next = target.status === 'active' ? 'locked' : 'active';
+            if (next === 'locked' && target.role === 'admin') {
+              const otherAdmins = users.filter(x => x.role === 'admin' && x.status === 'active' && String(x.id) !== String(target.id));
+              if (otherAdmins.length === 0) {
+                showToast('Không thể khóa Quản trị viên duy nhất đang hoạt động!', 'error');
+                return;
+              }
+            }
+            if (!confirm(`Xác nhận ${next === 'locked' ? 'khóa' : 'mở khóa'} tài khoản ${target.email}?`)) return;
             btn.disabled = true;
-            await changeUserStatus(target, next, next === 'locked' ? 'Khóa' : 'Mở khóa', 'info');
+            try {
+              await changeUserStatus(target, next, next === 'locked' ? 'Khóa' : 'Mở khóa', 'info');
+            } finally {
+              btn.disabled = false;
+            }
           });
         });
       }
@@ -347,9 +363,26 @@
           return;
         }
 
-        if (data.id && String(data.id) === String(adminUser?.id) && data.status !== 'active') {
-          showToast('Không thể chuyển tài khoản đang đăng nhập sang trạng thái không hoạt động.', 'warning');
-          return;
+        if (data.id && String(data.id) === String(adminUser?.id)) {
+          if (data.status !== 'active') {
+            showToast('Không thể chuyển tài khoản đang đăng nhập sang trạng thái không hoạt động.', 'warning');
+            return;
+          }
+          if (data.role !== 'admin') {
+            showToast('Không thể tự hạ quyền Quản trị viên của chính bạn.', 'warning');
+            return;
+          }
+        }
+        const existingUser = data.id ? users.find(u => String(u.id) === String(data.id)) : null;
+        if (existingUser && existingUser.role === 'admin' && (data.role !== 'admin' || data.status !== 'active')) {
+          const otherAdmins = users.filter(x => x.role === 'admin' && x.status === 'active' && String(x.id) !== String(existingUser.id));
+          if (otherAdmins.length === 0) {
+            showToast('Không thể hạ quyền hoặc khóa Quản trị viên duy nhất của hệ thống!', 'error');
+            return;
+          }
+        }
+        if (data.role === 'admin' && (!existingUser || existingUser.role !== 'admin')) {
+          if (!confirm(`Bạn đang cấp quyền QUẢN TRỊ VIÊN cho "${data.email}". Tiếp tục?`)) return;
         }
 
         const originalText = saveBtn.textContent;
@@ -357,13 +390,17 @@
         saveBtn.textContent = 'Đang lưu...';
         try {
           if (data.id) {
-            await api.update('users', data.id, {
+            const updated = await api.update('users', data.id, {
               name: data.name,
               email: data.email,
               role: data.role,
               status: data.status,
               department: data.department
             });
+            if (String(data.id) === String(adminUser?.id) && updated) {
+              const { setCurrentUser } = await import('../js/main.js');
+              setCurrentUser(updated);
+            }
             await api.logActivity(adminUser?.name || 'Admin', `Cập nhật tài khoản ${data.email} (${ROLE_LABELS[data.role] || data.role}, ${STATUS_META[data.status]?.label || data.status})`, 'user');
             showToast('Đã cập nhật thông tin người dùng!', 'success');
           } else {
@@ -393,6 +430,8 @@
       document.getElementById('btn-add-user').addEventListener('click', () => openModal(null));
       document.getElementById('btn-close-modal').addEventListener('click', closeModal);
       document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+      window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
       searchEl.addEventListener('input', renderTable);
       roleFilter.addEventListener('change', renderTable);
       statusFilter.addEventListener('change', renderTable);

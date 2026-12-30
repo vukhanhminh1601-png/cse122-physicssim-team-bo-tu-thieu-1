@@ -20,7 +20,8 @@ import {
   createGlowHalo,
   createDraftingBench,
   createCalloutLayer,
-  createViewbar
+  createViewbar,
+  disposeSceneResources
 } from './sim-style-3d.js';
 
 function createBatteryLabelTexture(voltage) {
@@ -118,7 +119,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
     ...initialParams
   };
 
-  // 1. Scene, Camera góc 3/4 gọn gàng kiểu drafting bench, Renderer
+  const defaultParams = { ...params };
   const scene = new THREE.Scene();
   const w = container.clientWidth || 720;
   const h = container.clientHeight || 500;
@@ -178,7 +179,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
     new THREE.Vector3(3.9, 0.36, -2.9),
     new THREE.Vector3(3.9, 0.46, -1.0)
   ], false, 'catmullrom', 0.14);
-  addInsulatedWire(scene, midWireCurve, 0xf59e0b);
+  const midWireSeries = addInsulatedWire(scene, midWireCurve, 0xf59e0b);
 
   const greenWireRight = new THREE.CatmullRomCurve3([
     new THREE.Vector3(3.9, 0.46, 1.0),
@@ -194,14 +195,26 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
   ], false, 'catmullrom', 0.14);
   addInsulatedWire(scene, greenWireLeft, 0x15803d);
 
-  // Nhánh dây song song (màu xanh ngọc)
+  // Nhánh dây song song chuẩn: nối hai thanh bus trái (-3.9) & phải (+3.9) tại z = -0.35 (tránh cắt qua pin và thân biến trở)
   const parallelGroup = new THREE.Group();
-  const parCurve = new THREE.CatmullRomCurve3([
+  const parWireLeft = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-3.9, 0.36, -1.8),
     new THREE.Vector3(-3.9, 0.36, -0.35),
-    new THREE.Vector3(0, 0.36, -0.35),
-    new THREE.Vector3(3.9, 0.36, -0.35)
+    new THREE.Vector3(-1.45, 0.36, -0.35)
   ]);
-  addInsulatedWire(parallelGroup, parCurve, 0x0284c7, 0.072);
+  const parWireRight = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(1.45, 0.36, -0.35),
+    new THREE.Vector3(3.9, 0.36, -0.35),
+    new THREE.Vector3(3.9, 0.36, -1.8)
+  ]);
+  const parWireRightDown = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.95, 0.36, -2.9),
+    new THREE.Vector3(3.9, 0.36, -2.9),
+    new THREE.Vector3(3.9, 0.36, 1.0)
+  ], false, 'catmullrom', 0.14);
+  addInsulatedWire(parallelGroup, parWireLeft, 0x0284c7, 0.072);
+  addInsulatedWire(parallelGroup, parWireRight, 0x0284c7, 0.072);
+  addInsulatedWire(parallelGroup, parWireRightDown, 0xf59e0b, 0.088);
   const parLoopCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-3.9, 0.36, 2.5),
     new THREE.Vector3(-3.9, 0.36, -0.35),
@@ -362,9 +375,10 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
     const tens = Math.floor(val / 10);
     const ones = val % 10;
     if (val < 10) {
+      // Chuẩn IEC 60062: R < 10Ω dùng vạch nhân Gold (×0.1, #d97706) thay vì Yellow (×10⁴)
       resistorBands[0].material.color.setHex(IEC_COLORS[ones]);
       resistorBands[1].material.color.setHex(IEC_COLORS[0]);
-      resistorBands[2].material.color.setHex(0xfacc15);
+      resistorBands[2].material.color.setHex(0xd97706);
     } else {
       resistorBands[0].material.color.setHex(IEC_COLORS[tens]);
       resistorBands[1].material.color.setHex(IEC_COLORS[ones]);
@@ -501,6 +515,16 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
     circuitState = { I, Ibulb, Ires, Rext, Rtotal, Uout, Uinternal, Pbulb, Ubulb, Ures, Ptotal };
 
     parallelGroup.visible = isPar;
+    midWireSeries.visible = !isPar;
+    if (isPar) {
+      resistorGroup.position.set(0, 0, -0.35);
+      resistorGroup.rotation.y = Math.PI / 2;
+      tagPos.resistor.set(0, 1.85, -0.35);
+    } else {
+      resistorGroup.position.set(3.9, 0, 0);
+      resistorGroup.rotation.y = 0;
+      tagPos.resistor.set(3.9, 1.85, 0);
+    }
     syncResistorColorBands(R);
     syncBatteryTexture(params.voltage);
 
@@ -639,11 +663,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
     pause: () => { isPlaying = false; },
     togglePlay: () => { isPlaying = !isPlaying; return isPlaying; },
     reset: () => {
-      params.voltage = 12;
-      params.resistance = 8;
-      params.bulbResistance = 6;
-      params.internalR = 0;
-      params.switchClosed = true;
+      Object.assign(params, defaultParams);
       isPlaying = true;
       updateCircuitPhysics();
     },
@@ -663,7 +683,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       viewbar.dispose();
       bench.dispose();
       controls.dispose();
-      renderer.dispose();
+      disposeSceneResources(scene, renderer);
     }
   };
 }

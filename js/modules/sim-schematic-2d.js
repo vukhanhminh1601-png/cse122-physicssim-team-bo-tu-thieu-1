@@ -164,7 +164,8 @@ function drawProjectile2D(p, t, c) {
   const trace = (dragVal) => {
     let x = 0, y = h0, vx = v0 * Math.cos(rad), vy = v0 * Math.sin(rad);
     const pts = [{ x, y }];
-    const dt = 0.04;
+    const tEst = (v0 * Math.sin(rad) + Math.sqrt((v0 * Math.sin(rad)) ** 2 + 2 * g * h0)) / g;
+    const dt = Math.max(0.04, (tEst * 1.15) / 280);
     for (let i = 0; i < 400; i++) {
       const spd = Math.hypot(vx, vy);
       vx += -dragVal * spd * vx * dt;
@@ -363,58 +364,110 @@ function drawMagnetism2D(p, t, c) {
 }
 
 function drawOptics2D(p, t, c) {
-  const halfA = ((p.apexAngle / 2) * Math.PI) / 180;
+  const apexDeg = Number(p.apexAngle) || 60;
+  const nEff = Number(t?.nEff || p.ior) || 1.52;
+  const i1Deg = Number(p.incidence) || 42;
+  const i1Rad = (i1Deg * Math.PI) / 180;
+  const halfA = ((apexDeg / 2) * Math.PI) / 180;
   const h = 104;
   const halfBase = Math.min(92, h * Math.tan(halfA));
   const vx = 180, vy = 32;
   const lx = vx - halfBase, ly = vy + h;
   const rx = vx + halfBase, ry = vy + h;
+
+  // Điểm tới I1 trên cạnh trái + pháp tuyến mặt trái
   const i1x = (vx + lx) / 2, i1y = (vy + ly) / 2;
-  const i2x = (vx + rx) / 2, i2y = (vy + ry) / 2 + 8;
+  const e1x = lx - vx, e1y = ly - vy;
+  const l1 = Math.hypot(e1x, e1y) || 1;
+  let n1x = e1y / l1, n1y = -e1x / l1;
+  if (n1x > 0) { n1x = -n1x; n1y = -n1y; }
+  const n1InAng = Math.atan2(-n1y, -n1x);
+
+  const incAng = n1InAng - i1Rad;
+  const incX = Math.max(24, i1x - Math.cos(incAng) * 115);
+  const incY = Math.max(20, Math.min(165, i1y - Math.sin(incAng) * 115));
+
+  // Tia khúc xạ r1 bên trong lăng kính
+  const r1Rad = Math.asin(Math.max(-1, Math.min(1, Math.sin(i1Rad) / nEff)));
+  const refAng = n1InAng - r1Rad;
+  const rdx = Math.cos(refAng), rdy = Math.sin(refAng);
+  const sx = rx - vx, sy = ry - vy;
+  const denom = rdx * sy - rdy * sx;
+  const tHit = Math.abs(denom) > 1e-5 ? ((vx - i1x) * sy - (vy - i1y) * sx) / denom : 60;
+  const i2x = Math.max(lx + 4, Math.min(rx, i1x + tHit * rdx));
+  const i2y = Math.max(vy + 4, Math.min(ry, i1y + tHit * rdy));
+
+  // Pháp tuyến mặt phải
+  let n2x = -sy / (Math.hypot(sx, sy) || 1), n2y = sx / (Math.hypot(sx, sy) || 1);
+  if (n2x < 0) { n2x = -n2x; n2y = -n2y; }
+  const n2OutAng = Math.atan2(n2y, n2x);
+  const r2Rad = (apexDeg * Math.PI) / 180 - r1Rad;
+  const sinI2 = nEff * Math.sin(r2Rad);
 
   const incColor = p.whiteLight ? c.ink : c.wire;
-  const outBeams = p.whiteLight
-    ? ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7']
-        .map((col, idx) => `<line x1="${i2x.toFixed(1)}" y1="${i2y.toFixed(1)}" x2="328" y2="${(84 + idx * 12).toFixed(1)}" stroke="${col}" stroke-width="2.1"/>`)
-        .join('')
-    : t?.tir
-      ? `<line x1="${i2x.toFixed(1)}" y1="${i2y.toFixed(1)}" x2="${(rx - 28).toFixed(1)}" y2="${ry}" stroke="${c.orange}" stroke-width="2.4" marker-end="url(#arw-orange)"/>`
-      : `<line x1="${i2x.toFixed(1)}" y1="${i2y.toFixed(1)}" x2="322" y2="${Math.min(165, i2y + 38).toFixed(1)}" stroke="${c.green}" stroke-width="2.5" marker-end="url(#arw-green)"/>`;
+  let outBeams = '';
+  if (p.whiteLight) {
+    const cols = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7'];
+    outBeams = cols.map((col, idx) => {
+      const nRay = nEff + (idx - 3) * 0.045;
+      const r1R = Math.asin(Math.min(1, Math.sin(i1Rad) / nRay));
+      const r2R = (apexDeg * Math.PI) / 180 - r1R;
+      const s2 = nRay * Math.sin(r2R);
+      if (Math.abs(s2) > 1) return '';
+      const exitA = n2OutAng + Math.asin(s2);
+      const len = Math.max(40, (328 - i2x) / Math.max(0.2, Math.cos(exitA)));
+      const ey = Math.max(38, Math.min(165, i2y + Math.sin(exitA) * len));
+      return `<line x1="${i2x.toFixed(1)}" y1="${i2y.toFixed(1)}" x2="328" y2="${ey.toFixed(1)}" stroke="${col}" stroke-width="2.0"/>`;
+    }).join('');
+  } else if (t?.tir || Math.abs(sinI2) > 1) {
+    const dot = rdx * n2x + rdy * n2y;
+    const fx = rdx - 2 * dot * n2x, fy = rdy - 2 * dot * n2y;
+    outBeams = `<line x1="${i2x.toFixed(1)}" y1="${i2y.toFixed(1)}" x2="${(i2x + fx * 64).toFixed(1)}" y2="${Math.min(ry, i2y + fy * 64).toFixed(1)}" stroke="${c.orange}" stroke-width="2.4" marker-end="url(#arw-orange)"/>`;
+  } else {
+    const exitA = n2OutAng + Math.asin(sinI2);
+    const len = Math.max(30, Math.min(160, (326 - i2x) / Math.max(0.2, Math.cos(exitA))));
+    const ex = Math.min(326, i2x + Math.cos(exitA) * len);
+    const ey = Math.max(34, Math.min(166, i2y + Math.sin(exitA) * len));
+    outBeams = `<line x1="${i2x.toFixed(1)}" y1="${i2y.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${c.green}" stroke-width="2.5" marker-end="url(#arw-green)"/>`;
+  }
 
   return svgFrame(`
     ${arrowMarkerDefs(c)}
     <polygon points="${vx},${vy} ${lx.toFixed(1)},${ly} ${rx.toFixed(1)},${ry}" fill="rgba(56,189,248,0.18)" stroke="${c.ink}" stroke-width="2.2" stroke-linejoin="round"/>
-    <line x1="36" y1="114" x2="${i1x.toFixed(1)}" y2="${i1y.toFixed(1)}" stroke="${incColor}" stroke-width="2.5" marker-end="url(#arw-ink)"/>
+    <line x1="${incX.toFixed(1)}" y1="${incY.toFixed(1)}" x2="${i1x.toFixed(1)}" y2="${i1y.toFixed(1)}" stroke="${incColor}" stroke-width="2.5" marker-end="url(#arw-ink)"/>
     <line x1="${i1x.toFixed(1)}" y1="${i1y.toFixed(1)}" x2="${i2x.toFixed(1)}" y2="${i2y.toFixed(1)}" stroke="${c.wire}" stroke-width="2.2"/>
     ${outBeams}
-    <line x1="${(i1x - 24).toFixed(1)}" y1="${(i1y - 14).toFixed(1)}" x2="${(i1x + 24).toFixed(1)}" y2="${(i1y + 14).toFixed(1)}" stroke="${c.muted}" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <line x1="${(i1x + n1x * 28).toFixed(1)}" y1="${(i1y + n1y * 28).toFixed(1)}" x2="${(i1x - n1x * 28).toFixed(1)}" y2="${(i1y - n1y * 28).toFixed(1)}" stroke="${c.muted}" stroke-width="1.2" stroke-dasharray="4 3"/>
     <line x1="330" y1="42" x2="330" y2="162" stroke="${c.ink}" stroke-width="4"/>
-    <text x="${vx}" y="22" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">A=${p.apexAngle}° · n=${p.ior}</text>
-    <text x="64" y="102" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">i₁=${p.incidence}°</text>
+    <text x="${vx}" y="22" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">A=${apexDeg}° · n=${nEff.toFixed(2)}</text>
+    <text x="42" y="102" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">i₁=${i1Deg}°</text>
     <text x="180" y="176" text-anchor="middle" font-size="10" font-weight="600" fill="${t?.tir ? c.red : c.muted}">${t?.tir ? 'Phản xạ toàn phần!' : `r₁=${t?.r1 ?? '—'}° · i₂=${t?.i2 ?? '—'} · D=${t?.deviation ?? '—'}`}</text>
   `, c, 'aria-label="Sơ đồ khúc xạ lăng kính 2D"');
 }
 
 function drawWaves2D(p, t, c) {
   if (p.mode === 'interference') {
-    const s1x = 128, s2x = 232, sy = 104;
-    const rings = [22, 42, 62, 82].map(r =>
-      `<circle cx="${s1x}" cy="${sy}" r="${r}" fill="none" stroke="${c.wire}" stroke-width="1.2" opacity="0.55"/>
-       <circle cx="${s2x}" cy="${sy}" r="${r}" fill="none" stroke="${c.teal}" stroke-width="1.2" opacity="0.55"/>`
+    const halfPx = Math.max(24, Math.min(84, (Number(p.sourceDist) || 4.5) * 12));
+    const s1x = 180 - halfPx, s2x = 180 + halfPx, sy = 96;
+    const stepR = Math.max(12, Math.min(34, (Number(p.wavelength) || 4) * 6));
+    const rings = [stepR, stepR * 2, stepR * 3, stepR * 4].map(r =>
+      `<circle cx="${s1x.toFixed(1)}" cy="${sy}" r="${r.toFixed(1)}" fill="none" stroke="${c.wire}" stroke-width="1.15" opacity="0.5"/>
+       <circle cx="${s2x.toFixed(1)}" cy="${sy}" r="${r.toFixed(1)}" fill="none" stroke="${c.teal}" stroke-width="1.15" opacity="0.5"/>`
     ).join('');
-    const mx = Math.max(40, Math.min(320, 180 + (Number(p.probeX) || 1.2) * 16));
-    const my = Math.max(30, Math.min(148, sy - (Number(p.probeZ) || 2.5) * 14));
+    // Đồng bộ trục +Z hướng xuống giống góc nhìn từ trên xuống của Three.js
+    const mx = Math.max(36, Math.min(324, 180 + (Number(p.probeX) || 1.2) * 14));
+    const my = Math.max(26, Math.min(154, sy + (Number(p.probeZ) || 2.5) * 11));
     return svgFrame(`
       ${rings}
-      <line x1="${s1x}" y1="${sy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="${c.amber}" stroke-width="1.8" stroke-dasharray="4 3"/>
-      <line x1="${s2x}" y1="${sy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="${c.purple}" stroke-width="1.8" stroke-dasharray="4 3"/>
-      <circle cx="${s1x}" cy="${sy}" r="6" fill="${c.amber}" stroke="${c.ink}" stroke-width="1.6"/>
-      <circle cx="${s2x}" cy="${sy}" r="6" fill="${p.phaseDiff === 180 ? c.red : c.amber}" stroke="${c.ink}" stroke-width="1.6"/>
+      <line x1="${s1x.toFixed(1)}" y1="${sy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="${c.amber}" stroke-width="1.8" stroke-dasharray="4 3"/>
+      <line x1="${s2x.toFixed(1)}" y1="${sy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="${c.purple}" stroke-width="1.8" stroke-dasharray="4 3"/>
+      <circle cx="${s1x.toFixed(1)}" cy="${sy}" r="6" fill="${c.amber}" stroke="${c.ink}" stroke-width="1.6"/>
+      <circle cx="${s2x.toFixed(1)}" cy="${sy}" r="6" fill="${p.phaseDiff === 180 ? c.red : c.amber}" stroke="${c.ink}" stroke-width="1.6"/>
       <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="5.5" fill="#ec4899" stroke="${c.ink}" stroke-width="1.6"/>
-      <text x="${s1x}" y="${sy + 18}" text-anchor="middle" font-size="10" font-weight="700" fill="${c.ink}">S₁</text>
-      <text x="${s2x}" y="${sy + 18}" text-anchor="middle" font-size="10" font-weight="700" fill="${c.ink}">S₂</text>
+      <text x="${s1x.toFixed(1)}" y="${sy + 18}" text-anchor="middle" font-size="10" font-weight="700" fill="${c.ink}">S₁</text>
+      <text x="${s2x.toFixed(1)}" y="${sy + 18}" text-anchor="middle" font-size="10" font-weight="700" fill="${c.ink}">S₂</text>
       <text x="${(mx + 8).toFixed(1)}" y="${(my - 4).toFixed(1)}" font-size="10" font-weight="700" fill="${c.ink}">M</text>
-      <text x="180" y="178" text-anchor="middle" font-size="10" font-weight="600" fill="${c.muted}">Δd = ${t?.probeInfo?.deltaD ?? '—'} m · ${esc(t?.probeInfo?.nodeType || 'Giao thoa')}</text>
+      <text x="180" y="178" text-anchor="middle" font-size="10" font-weight="600" fill="${c.muted}">d=${p.sourceDist}m · Δd = ${t?.probeInfo?.deltaD ?? '—'} m · ${esc(t?.probeInfo?.nodeType || 'Giao thoa')}</text>
     `, c, 'aria-label="Sơ đồ giao thoa sóng 2D"');
   }
 
@@ -462,22 +515,28 @@ function drawWaves2D(p, t, c) {
     `, c, 'aria-label="Sơ đồ sóng dọc 2D"');
   }
 
+  const lamVal = Math.max(1, Number(p.wavelength) || 4);
+  const cycles = 12 / lamVal;
+  const ampPx = Math.max(14, Math.min(46, (Number(p.amplitude) || 1.2) * 20));
+  const lamPx = Math.max(24, Math.min(240, 296 / cycles));
   const pts = [];
-  for (let i = 0; i <= 70; i++) {
-    const u = i / 70;
+  for (let i = 0; i <= 90; i++) {
+    const u = i / 90;
     const x = 32 + u * 296;
-    const y = 92 - 36 * Math.sin(u * Math.PI * 4);
+    const y = 92 - ampPx * Math.sin(u * Math.PI * 2 * cycles);
     pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`);
   }
+  const arrowStart = 32 + lamPx * 0.25;
+  const arrowEnd = Math.min(328, arrowStart + lamPx);
   return svgFrame(`
     ${arrowMarkerDefs(c)}
     <line x1="28" y1="92" x2="334" y2="92" stroke="${c.muted}" stroke-width="1.2" stroke-dasharray="4 3"/>
     <path d="${pts.join(' ')}" fill="none" stroke="${c.wire}" stroke-width="2.6"/>
-    <line x1="69" y1="36" x2="217" y2="36" stroke="${c.teal}" stroke-width="1.8" marker-start="url(#arw-teal)" marker-end="url(#arw-teal)"/>
-    <text x="143" y="29" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.teal}">λ = ${p.wavelength} m</text>
-    <circle cx="106" cy="92" r="5" fill="${c.orange}" stroke="${c.ink}" stroke-width="1.5"/>
-    <line x1="106" y1="86" x2="106" y2="58" stroke="${c.orange}" stroke-width="2" marker-end="url(#arw-orange)"/>
-    <text x="180" y="176" text-anchor="middle" font-size="10" font-weight="600" fill="${c.muted}">Sóng ngang · Dao động ⊥ phương truyền · v = ${t?.v ?? '—'} m/s</text>
+    <line x1="${arrowStart.toFixed(1)}" y1="36" x2="${arrowEnd.toFixed(1)}" y2="36" stroke="${c.teal}" stroke-width="1.8" marker-start="url(#arw-teal)" marker-end="url(#arw-teal)"/>
+    <text x="${((arrowStart + arrowEnd) / 2).toFixed(1)}" y="29" text-anchor="middle" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.teal}">λ = ${lamVal} m</text>
+    <circle cx="${arrowStart.toFixed(1)}" cy="92" r="5" fill="${c.orange}" stroke="${c.ink}" stroke-width="1.5"/>
+    <line x1="${arrowStart.toFixed(1)}" y1="86" x2="${arrowStart.toFixed(1)}" y2="${(92 - ampPx).toFixed(1)}" stroke="${c.orange}" stroke-width="2" marker-end="url(#arw-orange)"/>
+    <text x="180" y="176" text-anchor="middle" font-size="10" font-weight="600" fill="${c.muted}">Sóng ngang · A = ${p.amplitude} · v = ${t?.v ?? '—'} m/s</text>
   `, c, 'aria-label="Sơ đồ sóng ngang 2D"');
 }
 
@@ -700,8 +759,9 @@ export function renderMathTab(type, p = {}, t = {}) {
     ];
   } else if (type === 'optics') {
     const crit = (n) => `${((Math.asin(1 / n) * 180) / Math.PI).toFixed(1)}°`;
+    const nEff = Number(t?.nEff || p.ior) || 1.52;
     caption = 'Chiết suất n và góc giới hạn phản xạ toàn phần i<sub>gh</sub> = arcsin(1/n):';
-    calcLine = `sin(r₁) = sin(${p.incidence}°) ÷ ${p.ior} → r₁ = ${t.r1 ?? '—'}°`;
+    calcLine = `sin(r₁) = sin(${p.incidence}°) ÷ ${nEff.toFixed(3)} → r₁ = ${t.r1 ?? '—'}°`;
     headers = ['Vật liệu', 'n', 'i<sub>gh</sub>'];
     rows = [
       ['Nước', '1.33', crit(1.33), Math.abs(p.ior - 1.33) < 0.05],
@@ -745,7 +805,7 @@ export function renderMathTab(type, p = {}, t = {}) {
           ${rows.map((r) => {
             const active = r[r.length - 1] === true;
             const cells = r.slice(0, -1);
-            return `<tr class="${active ? 'is-active' : ''}">${cells.map((v, i) => `<td class="${i > 0 ? 'mono e101-num' : ''}">${esc(v)}</td>`).join('')}</tr>`;
+            return `<tr class="${active ? 'is-active' : ''}">${cells.map((v, i) => `<td class="${i > 0 ? 'mono e101-num' : ''}">${esc(v).replace(/\^\(([^)]+)\)/g, '<sup>$1</sup>')}</td>`).join('')}</tr>`;
           }).join('')}
         </tbody>
       </table>

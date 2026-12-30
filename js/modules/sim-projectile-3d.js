@@ -14,6 +14,7 @@ import {
   addInkOutline,
   addCreaseLines,
   createContactShadow,
+  disposeSceneResources,
   attachStudioRig
 } from './sim-style-3d.js';
 
@@ -185,8 +186,8 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
       };
     };
 
-    // Tích phân số Runge-Kutta bậc 4 (RK4) — bảo toàn cơ năng chính xác khi drag = 0
-    while (t < 25) {
+    // Tích phân số Runge-Kutta bậc 4 (RK4) — mở rộng tới 120s để không cắt cụt quỹ đạo trên Mặt Trăng
+    while (t < 120) {
       const k1 = deriv(vx, vy);
       const k2 = deriv(vx + 0.5 * dt * k1.dvx, vy + 0.5 * dt * k1.dvy);
       const k3 = deriv(vx + 0.5 * dt * k2.dvx, vy + 0.5 * dt * k2.dvy);
@@ -228,7 +229,7 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
       const s = samples[i];
       pts.push(new THREE.Vector3(s.x * SCALE, s.y * SCALE + 0.25, 0));
     }
-    pts.push(new THREE.Vector3(last.x * SCALE, 0.25, 0));
+    pts.push(new THREE.Vector3(last.x * SCALE, last.y * SCALE + 0.25, 0));
     const curve = new THREE.CatmullRomCurve3(pts);
     const geo = new THREE.TubeGeometry(curve, 96, radius, 8, false);
     const mat = new THREE.MeshStandardMaterial({
@@ -289,12 +290,20 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
    */
   function updateBallAtTime(tNow) {
     if (!trajectorySamples.length) return;
-    const clampedT = Math.min(tNow, totalFlightTime);
-    const idx = Math.min(
-      trajectorySamples.length - 1,
-      Math.floor((clampedT / Math.max(0.001, totalFlightTime)) * (trajectorySamples.length - 1))
-    );
-    const s = trajectorySamples[idx];
+    const clampedT = Math.max(0, Math.min(tNow, totalFlightTime));
+    const fIdx = (clampedT / Math.max(0.001, totalFlightTime)) * (trajectorySamples.length - 1);
+    const i0 = Math.min(trajectorySamples.length - 1, Math.floor(fIdx));
+    const i1 = Math.min(trajectorySamples.length - 1, i0 + 1);
+    const alpha = fIdx - i0;
+    const a = trajectorySamples[i0];
+    const b = trajectorySamples[i1];
+    const s = {
+      t: a.t + (b.t - a.t) * alpha,
+      x: a.x + (b.x - a.x) * alpha,
+      y: a.y + (b.y - a.y) * alpha,
+      vx: a.vx + (b.vx - a.vx) * alpha,
+      vy: a.vy + (b.vy - a.vy) * alpha
+    };
     const pos = new THREE.Vector3(s.x * SCALE, s.y * SCALE + 0.25, 0);
     ball.position.copy(pos);
 
@@ -465,7 +474,7 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
       resizeObserver.disconnect();
       rig.dispose();
       controls.dispose();
-      renderer.dispose();
+      disposeSceneResources(scene, renderer);
     }
   };
 }

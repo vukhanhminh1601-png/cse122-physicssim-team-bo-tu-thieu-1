@@ -16,6 +16,7 @@ import {
   createToonMat,
   addCreaseLines,
   createContactShadow,
+  disposeSceneResources,
   attachStudioRig
 } from './sim-style-3d.js';
 
@@ -357,7 +358,10 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
       Object.assign(params, next);
       if ('muStatic' in next) {
         params.mu = params.muStatic;
-        if (params.muKinetic > params.muStatic) params.muKinetic = params.muStatic;
+      }
+      // Luôn giữ μ_k ≤ μ_s dù kéo thanh trượt nào
+      if (params.muKinetic > params.muStatic) {
+        params.muKinetic = params.muStatic;
       }
       slideDist = 0;
       velocity = 0;
@@ -404,7 +408,7 @@ export function createFbdSim(container, initialParams = {}, onTelemetry = null) 
       resizeObserver.disconnect();
       rig.dispose();
       controls.dispose();
-      renderer.dispose();
+      disposeSceneResources(scene, renderer);
     }
   };
 }

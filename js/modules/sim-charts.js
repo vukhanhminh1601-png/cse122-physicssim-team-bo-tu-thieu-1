@@ -171,7 +171,11 @@ export function createSimChartWidget(canvasEl) {
     drawSubText(ctx, 'Đồ thị vận tốc đứng v_y(t)', gx, 18, 'left');
 
     const Tmax = Math.max(0.5, Number(tel.flightTime || 1));
-    const maxVy = Math.max(5, params.v0 * 1.05);
+    const maxVy = Math.max(
+      5,
+      params.v0,
+      ...(samples.length ? samples.map(s => Math.abs(s.vy || 0)) : [0])
+    ) * 1.1;
     const zeroY = gy + gh / 2;
 
     // Đường v_y = 0 (đỉnh quỹ đạo)
@@ -223,8 +227,22 @@ export function createSimChartWidget(canvasEl) {
     ctx.textAlign = 'left';
     ctx.fillText(`Giản đồ p–V (${tel.gasLabel || 'N₂'})`, gx, 16);
 
-    const Vmin = 3.5, Vmax = 20.5;
-    const Pmax = 1200;
+    const curV = Number(tel.pvPoint?.V ?? tel.V ?? params.volume);
+    const curP = Number(tel.pvPoint?.P ?? tel.P ?? 400);
+    let dynVmax = Math.max(20.5, curV * 1.08);
+    let dynPmax = Math.max(1200, curP * 1.15);
+    if (params.process === 'carnot' && tel.carnotVertices) {
+      const { tHot, V1, V3 } = tel.carnotVertices;
+      dynVmax = Math.max(dynVmax, V3 * 1.08);
+      dynPmax = Math.max(dynPmax, ((n * R * tHot) / Math.max(1, V1)) * 1.12);
+    } else if (params.process === 'isothermal') {
+      dynPmax = Math.max(dynPmax, ((n * R * params.temperature) / 4) * 1.1);
+    } else if (params.process === 'adiabatic' && tel.adiabaticRef) {
+      const tAt4 = tel.adiabaticRef.T * Math.pow(tel.adiabaticRef.V / 4, gamma - 1);
+      dynPmax = Math.max(dynPmax, ((n * R * tAt4) / 4) * 1.05);
+    }
+    const Vmin = 3.5, Vmax = dynVmax;
+    const Pmax = dynPmax;
     const mapX = (v) => gx + ((v - Vmin) / (Vmax - Vmin)) * gw;
     const mapY = (p) => gy + gh - Math.min(1, Math.max(0, p / Pmax)) * gh;
 
@@ -304,20 +322,20 @@ export function createSimChartWidget(canvasEl) {
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(mapX(4), mapY(450));
-      ctx.lineTo(mapX(20), mapY(450));
+      ctx.lineTo(mapX(Math.max(20, curV)), mapY(450));
       ctx.stroke();
     } else if (params.process === 'isochoric') {
+      const pLow = (n * R * 120) / Math.max(1, params.volume);
+      const pHigh = Math.max(curP * 1.08, (n * R * 700) / Math.max(1, params.volume));
       ctx.strokeStyle = c.orange;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(mapX(params.volume), mapY(60));
-      ctx.lineTo(mapX(params.volume), mapY(1120));
+      ctx.moveTo(mapX(params.volume), mapY(pLow));
+      ctx.lineTo(mapX(params.volume), mapY(pHigh));
       ctx.stroke();
     }
 
     // Điểm trạng thái hiện tại (V, p)
-    const curV = Number(tel.pvPoint?.V ?? tel.V ?? params.volume);
-    const curP = Number(tel.pvPoint?.P ?? tel.P ?? 400);
     ctx.fillStyle = c.danger;
     ctx.beginPath();
     ctx.arc(mapX(curV), mapY(curP), 6, 0, Math.PI * 2);
@@ -375,11 +393,14 @@ export function createSimChartWidget(canvasEl) {
     ctx.textAlign = 'left';
     ctx.fillText('Đặc tuyến I(R)', gx, 16);
 
-    const maxI = Math.max(2, U / Math.max(1, isPar ? 1.2 : Rb + r) * 1.1);
+    const rMinExt = isPar ? (1 * Rb) / (1 + Rb) : 1 + Rb;
+    const maxI = Math.max(2, (U / Math.max(0.5, rMinExt + r)) * 1.1);
     drawAxes(gx, gy, gw, gh, c, 'R (Ω)', 'I (A)');
 
-    ctx.strokeStyle = c.primary;
+    ctx.save();
+    ctx.strokeStyle = params.switchClosed ? c.primary : c.muted;
     ctx.lineWidth = 2.2;
+    if (!params.switchClosed) ctx.setLineDash([5, 4]);
     ctx.beginPath();
     for (let R = 1; R <= 40; R += 1) {
       const Rext = isPar ? (R * Rb) / (R + Rb) : R + Rb;
@@ -390,6 +411,12 @@ export function createSimChartWidget(canvasEl) {
       else ctx.lineTo(px, py);
     }
     ctx.stroke();
+    ctx.restore();
+    if (!params.switchClosed) {
+      ctx.fillStyle = c.danger;
+      ctx.font = '700 10px "Be Vietnam Pro", sans-serif';
+      ctx.fillText('Mạch hở (I = 0 A)', gx + 8, gy + 26);
+    }
 
     const curI = Number(tel.I || 0);
     const dotX = gx + ((Math.max(1, Math.min(40, params.resistance)) - 1) / 39) * gw;
@@ -424,38 +451,48 @@ export function createSimChartWidget(canvasEl) {
 
   function drawOptics(w, h, c, params, tel) {
     const gx = 48, gy = 28, gw = w - gx - 24, gh = h - 60;
-    const n = params.ior;
+    const n = Number(tel.nEff || params.ior);
     const A = (params.apexAngle * Math.PI) / 180;
     ctx.fillStyle = c.text;
     ctx.font = '700 11px "Be Vietnam Pro", sans-serif';
-    drawSubText(ctx, `Góc lệch D(i₁) — Góc lệch cực tiểu D_min = ${tel.minDeviation}° (tại i₁ = ${tel.i1MinDev}°)`, gx, 16, 'left');
+    drawSubText(ctx, `Góc lệch D(i₁) — n_eff = ${n.toFixed(3)} · D_min = ${tel.minDeviation}° (tại i₁ = ${tel.i1MinDev}°)`, gx, 16, 'left');
     drawAxes(gx, gy, gw, gh, c, 'i₁ (°)', 'D (°)');
+
+    const pts = [];
+    let maxD = 85;
+    for (let deg = 10; deg <= 80; deg += 1) {
+      const i1 = (deg * Math.PI) / 180;
+      const sinR1 = Math.sin(i1) / n;
+      if (Math.abs(sinR1) > 1) { pts.push(null); continue; }
+      const r1 = Math.asin(sinR1);
+      const r2 = A - r1;
+      const sinI2 = n * Math.sin(r2);
+      if (Math.abs(sinI2) <= 1) {
+        const i2 = Math.asin(sinI2);
+        const D = deg + (i2 * 180) / Math.PI - params.apexAngle;
+        if (D > maxD) maxD = Math.ceil(D / 10) * 10;
+        pts.push({ deg, D });
+      } else {
+        pts.push(null);
+      }
+    }
 
     ctx.strokeStyle = c.accent;
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     let started = false;
-    for (let deg = 10; deg <= 80; deg += 1) {
-      const i1 = (deg * Math.PI) / 180;
-      const r1 = Math.asin(Math.min(1, Math.sin(i1) / n));
-      const r2 = A - r1;
-      const sinI2 = n * Math.sin(r2);
-      if (Math.abs(sinI2) <= 1 && r2 >= 0) {
-        const i2 = Math.asin(sinI2);
-        const D = deg + (i2 * 180) / Math.PI - params.apexAngle;
-        const px = gx + ((deg - 10) / 70) * gw;
-        const py = gy + gh - Math.max(0, Math.min(1, D / 85)) * gh;
-        if (!started) { ctx.moveTo(px, py); started = true; }
-        else ctx.lineTo(px, py);
-      } else {
-        started = false;
-      }
+    for (const pt of pts) {
+      if (!pt) { started = false; continue; }
+      const px = gx + ((pt.deg - 10) / 70) * gw;
+      const py = gy + gh - Math.max(0, Math.min(1, pt.D / maxD)) * gh;
+      if (!started) { ctx.moveTo(px, py); started = true; }
+      else ctx.lineTo(px, py);
     }
     ctx.stroke();
 
     if (tel.deviationNum !== null && tel.deviationNum !== undefined) {
       const px = gx + ((params.incidence - 10) / 70) * gw;
-      const py = gy + gh - Math.max(0, Math.min(1, tel.deviationNum / 85)) * gh;
+      const py = gy + gh - Math.max(0, Math.min(1, tel.deviationNum / maxD)) * gh;
       ctx.fillStyle = c.good;
       ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
     } else if (tel.tir) {
@@ -508,19 +545,20 @@ export function createSimChartWidget(canvasEl) {
     ctx.beginPath(); ctx.moveTo(gx, midY); ctx.lineTo(gx + gw, midY); ctx.stroke();
 
     const lam = Math.max(0.5, Number(tel.lambda) || params.wavelength);
+    const ampScale = Math.max(0.15, Math.min(1, (Number(params.amplitude) || 1.2) / 2.2));
     ctx.strokeStyle = c.primary;
     ctx.lineWidth = 2.4;
     ctx.beginPath();
-    const tNow = performance.now() / 1000;
+    const tNow = Number(tel.simTime ?? 0);
     const omega = 2 * Math.PI * (params.frequency || 1);
     for (let i = 0; i <= 120; i++) {
       const u = i / 120;
       const x = u * 12;
       const yVal = params.mode === 'standing'
-        ? Math.sin((params.harmonic * Math.PI * x) / 12) * Math.cos(omega * tNow * 0.4)
-        : Math.sin((2 * Math.PI * x) / lam - omega * tNow * 0.4);
+        ? Math.sin((params.harmonic * Math.PI * x) / 12) * Math.cos(omega * params.harmonic * tNow * 0.5)
+        : Math.sin((2 * Math.PI * x) / lam - omega * tNow);
       const px = gx + u * gw;
-      const py = midY - yVal * (gh * 0.42);
+      const py = midY - yVal * ampScale * (gh * 0.44);
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
@@ -528,33 +566,62 @@ export function createSimChartWidget(canvasEl) {
   }
 
   function drawMagnetism(w, h, c, params, tel) {
-    const gx = 50, gy = 28, gw = w - gx - 24, gh = h - 60;
+    const gx = 56, gy = 28, gw = w - gx - 24, gh = h - 60;
     if (params.mode === 'lorentz') {
-      ctx.fillStyle = c.text;
-      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('Bán kính quỹ đạo Cyclotron R(B) = mv⊥ / (|q|B)', gx, 16);
-      drawAxes(gx, gy, gw, gh, c, 'B (T)', 'R (m)');
+      const isProton = (params.chargeQ ?? -1) >= 0;
+      const E_CHARGE = 1.602176634e-19;
+      const mass = isProton ? 1.6726219e-27 : 9.1093837e-31;
+      const unitScale = isProton ? 100 : 1e6; // cm cho proton, μm cho electron
+      const unitLabel = isProton ? 'cm' : 'μm';
       const vPerp = (params.speedV || 6) * Math.cos(((params.pitchAngle || 0) * Math.PI) / 180);
+      const rAt = (bVal) => ((mass * vPerp * 1e6) / (E_CHARGE * Math.max(0.4, bVal))) * unitScale;
+      const maxR = rAt(0.4) * 1.1;
+
+      ctx.fillStyle = c.text;
+      ctx.font = '700 11px "Be Vietnam Pro", sans-serif';
+      drawSubText(ctx, `Bán kính Cyclotron R(B) = mv⊥/(|q|B) — ${isProton ? 'Proton' : 'Electron'} (${unitLabel})`, gx, 16, 'left');
+      drawAxes(gx, gy, gw, gh, c, 'B (T)', `R (${unitLabel})`);
       ctx.strokeStyle = c.primary;
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       for (let b = 0.4; b <= 2.5; b += 0.05) {
-        const R = Math.min(4.0, (0.55 * vPerp) / b);
         const px = gx + ((b - 0.4) / 2.1) * gw;
-        const py = gy + gh - (R / 4.2) * gh;
+        const py = gy + gh - Math.min(1, rAt(b) / maxR) * gh;
         if (b === 0.4) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
       ctx.stroke();
-      const curR = Math.min(4.0, (0.55 * vPerp) / Math.max(0.4, params.fieldB));
+      const curR = rAt(params.fieldB);
       ctx.fillStyle = c.warn;
       ctx.beginPath();
-      ctx.arc(gx + ((params.fieldB - 0.4) / 2.1) * gw, gy + gh - (curR / 4.2) * gh, 5.5, 0, Math.PI * 2);
+      ctx.arc(gx + ((Math.max(0.4, Math.min(2.5, params.fieldB)) - 0.4) / 2.1) * gw, gy + gh - Math.min(1, curR / maxR) * gh, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (params.mode === 'bar') {
+      // Nam châm vĩnh cửu: cảm ứng từ dọc trục giảm theo lập phương khoảng cách r (~ 1/r³)
+      const B0 = params.fieldB || 1.2;
+      ctx.fillStyle = c.text;
+      ctx.font = '700 11px "Be Vietnam Pro", sans-serif';
+      ctx.fillText('Suy giảm từ trường lưỡng cực dọc trục B(r) ∝ 1/r³', gx, 16);
+      drawAxes(gx, gy, gw, gh, c, 'r (cm)', 'B (T)');
+      ctx.strokeStyle = c.accent;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let rCm = 2; rCm <= 12; rCm += 0.25) {
+        const bVal = B0 * Math.pow(2 / rCm, 3);
+        const px = gx + ((rCm - 2) / 10) * gw;
+        const py = gy + gh - Math.min(1, bVal / (B0 * 1.1)) * gh;
+        if (rCm === 2) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.fillStyle = c.warn;
+      ctx.beginPath();
+      ctx.arc(gx, gy + gh - (B0 / (B0 * 1.1)) * gh, 5.5, 0, Math.PI * 2);
       ctx.fill();
     } else {
       ctx.fillStyle = c.text;
       ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('Cảm ứng từ trong lòng Solenoid B(I) = μ₀·(N/L)·I', gx, 16);
+      ctx.fillText('Cảm ứng từ Solenoid B(I) = μ₀·(N/L)·I (L = 0.20 m)', gx, 16);
       drawAxes(gx, gy, gw, gh, c, 'I (A)', 'B (mT)');
       const mu0 = 4 * Math.PI * 1e-7;
       const turns = params.turnsN || 12;

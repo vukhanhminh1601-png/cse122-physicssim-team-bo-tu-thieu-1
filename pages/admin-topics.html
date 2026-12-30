@@ -198,7 +198,7 @@
                     <td>
                       <div class="flex gap-2">
                         <a class="btn btn-secondary btn-sm" href="./lesson-view.html?lesson=${encodeURIComponent(l.id)}">Xem</a>
-                        <a class="btn btn-ghost btn-sm" href="./lesson-editor.html">Sửa</a>
+                        <a class="btn btn-ghost btn-sm" href="./lesson-editor.html?lesson=${encodeURIComponent(l.id)}">Sửa</a>
                       </div>
                     </td>
                   </tr>
@@ -209,11 +209,15 @@
         `;
       }
 
+      let isReordering = false;
       async function moveTopic(topicId, delta) {
+        if (isReordering) return;
         const idx = topics.findIndex(t => String(t.id) === String(topicId));
         const targetIdx = idx + delta;
         if (idx === -1 || targetIdx < 0 || targetIdx >= topics.length) return;
 
+        isReordering = true;
+        tbody.querySelectorAll('[data-move-up], [data-move-down]').forEach(b => { b.disabled = true; });
         const currentName = topics[idx].name;
         const reordered = [...topics];
         const [moved] = reordered.splice(idx, 1);
@@ -232,6 +236,9 @@
         } catch (err) {
           console.error('[admin-topics reorder]', err);
           showToast('Không thể đổi thứ tự chuyên đề. Vui lòng thử lại.', 'error');
+        } finally {
+          isReordering = false;
+          renderTable();
         }
       }
 
@@ -286,7 +293,7 @@
               </td>
               <td>
                 <span class="flex" style="align-items:center; gap:6px;">
-                  <span style="width:14px; height:14px; border-radius:4px; background:${escapeHtml(t.color)}; display:inline-block;"></span>
+                  <span style="width:14px; height:14px; border-radius:4px; background:${/^#[0-9a-f]{3,8}$/i.test(String(t.color || '').trim()) ? escapeHtml(t.color.trim()) : '#0284c7'}; display:inline-block;"></span>
                   <span class="mono text-xs">${escapeHtml(t.color)}</span>
                 </span>
               </td>
@@ -336,6 +343,7 @@
             const item = topics.find(x => String(x.id) === btn.dataset.archive);
             if (!item) return;
             const next = item.status === 'active' ? 'archived' : 'active';
+            if (!confirm(`Xác nhận ${next === 'archived' ? 'lưu trữ' : 'kích hoạt lại'} chuyên đề "${item.name}"?`)) return;
             btn.disabled = true;
             try {
               await api.update('topics', item.id, { status: next });
@@ -345,6 +353,8 @@
             } catch (err) {
               console.error('[admin-topics archive]', err);
               showToast('Không thể cập nhật trạng thái chủ đề.', 'error');
+            } finally {
+              btn.disabled = false;
             }
           });
         });
@@ -383,7 +393,7 @@
         const payload = {
           name: data.name,
           shortName: data.name.split(' ')[0],
-          slug: data.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-'),
+          slug: data.name.toLowerCase().replace(/[đĐ]/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
           icon: data.icon,
           color: data.color,
           status: data.status,

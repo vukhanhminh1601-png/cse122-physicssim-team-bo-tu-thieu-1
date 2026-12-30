@@ -12,6 +12,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   createToonMat,
   addInkOutline,
+  disposeSceneResources,
   attachStudioRig
 } from './sim-style-3d.js';
 
@@ -316,10 +317,12 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
         const p = particles[i];
         const phase = k * p.x0 - omega * t;
         p.mesh.position.x = p.x0 + dispAmp * Math.sin(phase);
-        // Độ nén tỷ lệ với -∂u/∂x ~ -cos(phase): vàng cam khi nén chặt, xanh dương khi dãn thưa
-        const comp = Math.max(0, Math.min(1, 0.5 - 0.5 * Math.cos(phase)));
-        p.mat.color.setHSL(0.58 - comp * 0.5, 0.9, rig.isDark() ? 0.55 : 0.45);
-        p.mat.emissive?.setHSL?.(0.58 - comp * 0.5, 0.9, 0.25);
+        // Cập nhật màu vật liệu 1 lần cho mỗi cột (5 hạt dùng chung 1 material)
+        if (i % 5 === 0) {
+          const comp = Math.max(0, Math.min(1, 0.5 - 0.5 * Math.cos(phase)));
+          p.mat.color.setHSL(0.58 - comp * 0.5, 0.9, rig.isDark() ? 0.55 : 0.45);
+          p.mat.emissive?.setHSL?.(0.58 - comp * 0.5, 0.9, 0.25);
+        }
       }
 
       detail = 'Miền nén (Cam) / Dãn (Xanh)';
@@ -327,9 +330,13 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
     } else if (runtime.kind === 'standing') {
       const { beads, lineGeo, L, n } = runtime;
       const posArr = lineGeo.attributes.position.array;
+      // Trên cùng một dây cố định L = 12 m: tốc độ truyền sóng v = √(T/μ) không đổi, tần số cộng hưởng f_n = n·f₁ tăng theo n
+      const f1 = Math.max(0.2, Number(params.frequency) || 1.0);
+      const fn = n * f1;
+      const omegaN = 2 * Math.PI * fn;
       lambdaEff = (2 * L) / n;
-      waveSpeed = lambdaEff * params.frequency;
-      const timeFactor = Math.cos(omega * t);
+      waveSpeed = lambdaEff * fn; // = 2·L·f₁ (hằng số không đổi theo n!)
+      const timeFactor = Math.cos(omegaN * t * 0.5);
 
       for (let i = 0; i < beads.length; i++) {
         const b = beads[i];
@@ -340,8 +347,8 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
       }
       lineGeo.attributes.position.needsUpdate = true;
 
-      detail = `${n} bụng / ${n + 1} nút sóng`;
-      statusText = `Sóng dừng bậc ${n} • L = ${n}·(λ/2) • λ = ${lambdaEff.toFixed(2)} m`;
+      detail = `${n} bụng / ${n + 1} nút · fₙ=${fn.toFixed(1)} Hz`;
+      statusText = `Sóng dừng bậc ${n} (L=${L} m) • v = ${waveSpeed.toFixed(1)} m/s • fₙ = ${fn.toFixed(1)} Hz`;
     } else if (runtime.kind === 'interference') {
       const { planeGeo, src1, src2, probeMarker, rayLine1, rayLine2 } = runtime;
       const posAttr = planeGeo.attributes.position;
@@ -421,9 +428,10 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
 
     lastTelemetry = {
       v: waveSpeed.toFixed(2),
-      T: period.toFixed(2),
+      T: (params.mode === 'standing' ? 1 / (Math.max(1, Math.round(params.harmonic)) * Math.max(0.1, params.frequency)) : period).toFixed(2),
       lambda: lambdaEff.toFixed(2),
-      omega: omega.toFixed(2),
+      omega: (params.mode === 'standing' ? 2 * Math.PI * Math.max(1, Math.round(params.harmonic)) * params.frequency : omega).toFixed(2),
+      simTime: t,
       detail,
       probeInfo,
       status: statusText
@@ -552,17 +560,17 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
     reset: () => {
       simTime = 0;
       isPlaying = true;
-      onBenchThemeSync = () => rebuildWaveScene();
-  rebuildWaveScene();
+      rebuildWaveScene();
     },
     resetCamera: () => rig.resetCamera(),
     dispose: () => {
       cancelAnimationFrame(animId);
       renderer.domElement.removeEventListener('click', handleCanvasClick);
       resizeObserver.disconnect();
+      clearWorld();
       rig.dispose();
       controls.dispose();
-      renderer.dispose();
+      disposeSceneResources(scene, renderer);
     }
   };
 }
