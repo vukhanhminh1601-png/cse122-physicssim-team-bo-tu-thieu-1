@@ -8,7 +8,7 @@
  *       và lưu mọi thao tác Thêm / Sửa / Xóa vào localStorage.
  */
 
-const STORAGE_KEY = 'physicssim_db_v7';
+const STORAGE_KEY = 'physicssim_db_v8';
 const DEFAULT_PORT_URL = 'http://localhost:3000';
 const LEGACY_PORT_URL = 'http://localhost:3001';
 const PROBE_TIMEOUT_MS = 800;

@@ -901,8 +901,8 @@ export function renderMathTab(type, p = {}, t = {}) {
     headers = ['Vật liệu', 'n', 'i<sub>gh</sub>'];
     rows = [
       ['Nước', '1.33', crit(1.33), Math.abs(p.ior - 1.33) < 0.05],
-      ['Crown', '1.52', crit(1.52), Math.abs(p.ior - 1.52) < 0.05],
-      ['Flint', '1.66', crit(1.66), Math.abs(p.ior - 1.66) < 0.05],
+      ['Thủy tinh Crown', '1.52', crit(1.52), Math.abs(p.ior - 1.52) < 0.05],
+      ['Thủy tinh chì', '1.66', crit(1.66), Math.abs(p.ior - 1.66) < 0.05],
       ['Kim cương', '2.42', crit(2.42), Math.abs(p.ior - 2.42) < 0.05]
     ];
   } else if (type === 'magnetism') {

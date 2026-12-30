@@ -98,6 +98,14 @@ const ELEC_UPGRADES = {
     description: 'Máy phát xoay chiều AC làm 2 LED ngược chiều nhấp nháy luân phiên như đèn cảnh báo, kèm màn hình sóng sin 3D.',
     formulaText: 'u(t) = U₀·sin(2π·f·t)',
     defaultParams: { mode: 'ac-dc', sourceType: 'ac', acFreq: 1.0, switchClosed: true }
+  },
+  'sim-opt-1': {
+    title: 'VD 1: Tia Laser Xanh lục (532nm) qua Lăng kính Thủy tinh Crown',
+    description: 'Kiểm chứng định luật Snell và đo góc lệch D khi chiếu tia laser đơn sắc qua lăng kính thủy tinh Crown (n = 1.52).'
+  },
+  'sim-opt-2': {
+    title: 'VD 2: Tán sắc ánh sáng trắng 7 màu qua Thủy tinh chì',
+    description: 'Chiếu chùm sáng trắng qua lăng kính thủy tinh chì (n = 1.66) để tách thành 7 tia màu cầu vồng trên màn hứng quang phổ.'
   }
 };
 const simulations = (existingDb.simulations || []).map(s => ELEC_UPGRADES[s.id] ? { ...s, ...ELEC_UPGRADES[s.id] } : s);
