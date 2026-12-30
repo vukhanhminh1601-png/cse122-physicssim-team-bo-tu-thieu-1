@@ -108,7 +108,17 @@ function createBatteryLabelTexture(labelText, isAA = false) {
   return tex;
 }
 
-function addInsulatedWire(parent, curve, colorHex, radius = 0.088) {
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const tmpTan = new THREE.Vector3();
+
+function addFlowWire(parent, curve, colorHex, {
+  radius = 0.088,
+  flowList = null,
+  branch = 'main',
+  flowSign = 1,
+  spacing = 0.72,
+  dashMat = null
+} = {}) {
   const geo = new THREE.TubeGeometry(curve, 56, radius, 12, false);
   const mesh = new THREE.Mesh(geo, createToonMat(colorHex));
   parent.add(mesh);
@@ -120,7 +130,50 @@ function addInsulatedWire(parent, curve, colorHex, radius = 0.088) {
     new THREE.MeshBasicMaterial({ color: INK_COLOR, side: THREE.BackSide })
   );
   parent.add(outline);
+
+  if (flowList && dashMat) {
+    const len = Math.max(0.25, curve.getLength());
+    const count = Math.max(2, Math.round(len / spacing));
+    const dashGeo = new THREE.CapsuleGeometry(radius * 1.16, 0.22, 4, 10);
+    const dashes = [];
+    for (let i = 0; i < count; i++) {
+      const dm = new THREE.Mesh(dashGeo, dashMat);
+      const u = (i + 0.5) / count;
+      dm.position.copy(curve.getPointAt(u));
+      dm.quaternion.setFromUnitVectors(Y_AXIS, curve.getTangentAt(u, tmpTan).normalize());
+      parent.add(dm);
+      dashes.push({ mesh: dm, u });
+    }
+    flowList.push({ curve, len, branch, flowSign, dashes });
+  }
   return mesh;
+}
+
+function addJunctionDot(parent, x, y, z, color = 0x334155) {
+  const dot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.135, 14, 14),
+    createToonMat(color)
+  );
+  dot.position.set(x, y, z);
+  addInkOutline(dot, 1.16, INK_COLOR);
+  parent.add(dot);
+  return dot;
+}
+
+function stepFlow(flowList, dt, getBranchSpeed) {
+  if (!flowList) return;
+  for (const seg of flowList) {
+    const spd = getBranchSpeed(seg);
+    const active = Math.abs(spd) > 0.001;
+    const du = (spd * seg.flowSign * dt) / seg.len;
+    for (const d of seg.dashes) {
+      d.mesh.visible = active;
+      if (!active) continue;
+      d.u = (d.u + du + 10) % 1;
+      d.mesh.position.copy(seg.curve.getPointAt(d.u));
+      d.mesh.quaternion.setFromUnitVectors(Y_AXIS, seg.curve.getTangentAt(d.u, tmpTan).normalize());
+    }
+  }
 }
 
 function makeWoodBase(w, h, d, color = 0xc28a52) {
@@ -416,19 +469,6 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
   const scopeSamples = [];
   let targetBladeAngle = 0;
 
-  function makeChargeParticles(count = 28, colorHex = 0x06b6d4) {
-    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
-    const geo = new THREE.SphereGeometry(0.14, 12, 12);
-    const list = [];
-    for (let i = 0; i < count; i++) {
-      const m = new THREE.Mesh(geo, mat);
-      addInkOutline(m, 1.18, INK_COLOR);
-      modeRoot.add(m);
-      list.push({ mesh: m, u: i / count });
-    }
-    return { list, mat };
-  }
-
   /* ==========================================================================
      Dựng hình 3D theo từng chế độ
      ========================================================================== */
@@ -437,37 +477,36 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
     rt = { mode };
     builtMode = mode;
 
+    const flowList = [];
+    const dashMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
     if (mode === 'ohm') {
-      const loopCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-3.9, 0.36, 2.5), new THREE.Vector3(-3.9, 0.36, 0),
-        new THREE.Vector3(-3.9, 0.36, -2.9), new THREE.Vector3(0, 0.36, -2.9),
-        new THREE.Vector3(3.9, 0.36, -2.9), new THREE.Vector3(3.9, 0.36, 0),
-        new THREE.Vector3(3.9, 0.36, 2.5), new THREE.Vector3(0, 0.36, 2.5)
-      ], true, 'catmullrom', 0.14);
-
-      const parLoopCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-3.9, 0.36, 2.5), new THREE.Vector3(-3.9, 0.36, -0.35),
-        new THREE.Vector3(0, 0.36, -0.35), new THREE.Vector3(3.9, 0.36, -0.35),
-        new THREE.Vector3(3.9, 0.36, 2.5), new THREE.Vector3(0, 0.36, 2.5)
-      ], true, 'catmullrom', 0.14);
-
-      addInsulatedWire(modeRoot, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-3.9, 0.42, -1.25), new THREE.Vector3(-3.9, 0.36, -2.9), new THREE.Vector3(-0.95, 0.36, -2.9)
-      ], false, 'catmullrom', 0.14), 0xef4444);
-      addInsulatedWire(modeRoot, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.95, 0.36, -2.9), new THREE.Vector3(3.9, 0.36, -2.9), new THREE.Vector3(3.9, 0.46, -1.0)
-      ], false, 'catmullrom', 0.14), 0xf59e0b);
-      addInsulatedWire(modeRoot, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(3.9, 0.46, 1.0), new THREE.Vector3(3.9, 0.36, 2.5), new THREE.Vector3(0.95, 0.36, 2.5)
-      ], false, 'catmullrom', 0.14), 0x15803d);
-      addInsulatedWire(modeRoot, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.95, 0.36, 2.5), new THREE.Vector3(-3.9, 0.36, 2.5), new THREE.Vector3(-3.9, 0.42, 1.25)
-      ], false, 'catmullrom', 0.14), 0x15803d);
+      addFlowWire(modeRoot, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-3.9, 0.64, -1.28), new THREE.Vector3(-3.9, 0.36, -2.9),
+        new THREE.Vector3(-2.4, 0.36, -2.9), new THREE.Vector3(-0.92, 0.46, -2.9)
+      ], false, 'catmullrom', 0.08), 0xef4444, { flowList, branch: 'main', dashMat });
+      addFlowWire(modeRoot, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.92, 0.46, -2.9), new THREE.Vector3(2.5, 0.36, -2.9),
+        new THREE.Vector3(3.9, 0.36, -2.9), new THREE.Vector3(3.9, 0.46, -1.05)
+      ], false, 'catmullrom', 0.08), 0xf59e0b, { flowList, branch: 'main', dashMat });
+      addFlowWire(modeRoot, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(3.9, 0.46, 1.05), new THREE.Vector3(3.9, 0.36, 2.5),
+        new THREE.Vector3(2.3, 0.36, 2.5), new THREE.Vector3(0.78, 0.48, 2.5)
+      ], false, 'catmullrom', 0.08), 0x15803d, { flowList, branch: 'main', dashMat });
+      addFlowWire(modeRoot, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.78, 0.48, 2.5), new THREE.Vector3(-2.4, 0.36, 2.5),
+        new THREE.Vector3(-3.9, 0.36, 2.5), new THREE.Vector3(-3.9, 0.52, 1.85),
+        new THREE.Vector3(-3.9, 0.64, 1.18)
+      ], false, 'catmullrom', 0.08), 0x15803d, { flowList, branch: 'main', dashMat });
 
       const parallelGroup = new THREE.Group();
-      addInsulatedWire(parallelGroup, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-3.9, 0.36, -0.35), new THREE.Vector3(0, 0.36, -0.35), new THREE.Vector3(3.9, 0.36, -0.35)
-      ]), 0x0284c7, 0.072);
+      addFlowWire(parallelGroup, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-2.5, 0.36, -2.9), new THREE.Vector3(-2.5, 0.36, -0.35),
+        new THREE.Vector3(0, 0.36, -0.35), new THREE.Vector3(2.5, 0.36, -0.35),
+        new THREE.Vector3(2.5, 0.36, -2.9)
+      ], false, 'catmullrom', 0.08), 0x0284c7, { radius: 0.072, flowList, branch: 'par-shunt', dashMat });
+      addJunctionDot(parallelGroup, -2.5, 0.36, -2.9, 0x334155);
+      addJunctionDot(parallelGroup, 2.5, 0.36, -2.9, 0x334155);
       modeRoot.add(parallelGroup);
 
       const bat = buildBatteryUnit(`${params.voltage} V`);
@@ -490,29 +529,27 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       sw.group.position.set(0, 0, 2.5);
       modeRoot.add(sw.group);
 
-      const charges = makeChargeParticles(32);
       rt = {
-        mode, loopCurve, parLoopCurve, parallelGroup, bat, bulb, res, sw,
-        charges, lastBatVolt: params.voltage
+        mode, parallelGroup, bat, bulb, res, sw,
+        flowList, dashMat, lastBatVolt: params.voltage
       };
       targetBladeAngle = params.switchClosed ? 0 : 0.68;
       sw.bladePivot.rotation.z = targetBladeAngle;
     } else if (mode === 'conductor') {
-      const loopCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-3.6, 0.36, 2.1), new THREE.Vector3(-3.6, 0.36, -2.4),
-        new THREE.Vector3(0, 0.36, -2.4), new THREE.Vector3(3.2, 0.36, -2.4),
-        new THREE.Vector3(3.2, 0.36, 2.1), new THREE.Vector3(0, 0.36, 2.1)
-      ], true, 'catmullrom', 0.16);
-
-      addInsulatedWire(modeRoot, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-3.6, 0.42, -1.2), new THREE.Vector3(-3.6, 0.36, -2.4), new THREE.Vector3(-0.95, 0.36, -2.4)
-      ]), 0xef4444);
-      addInsulatedWire(modeRoot, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.95, 0.36, -2.4), new THREE.Vector3(3.2, 0.36, -2.4), new THREE.Vector3(3.2, 0.36, 2.1), new THREE.Vector3(1.1, 0.36, 2.1)
-      ]), 0x15803d);
-      addInsulatedWire(modeRoot, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-1.1, 0.36, 2.1), new THREE.Vector3(-3.6, 0.36, 2.1), new THREE.Vector3(-3.6, 0.42, 1.2)
-      ]), 0x15803d);
+      addFlowWire(modeRoot, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-3.6, 0.64, -1.28), new THREE.Vector3(-3.6, 0.36, -2.4),
+        new THREE.Vector3(-2.3, 0.36, -2.4), new THREE.Vector3(-0.92, 0.46, -2.4)
+      ], false, 'catmullrom', 0.08), 0xef4444, { flowList, branch: 'main', dashMat });
+      addFlowWire(modeRoot, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.92, 0.46, -2.4), new THREE.Vector3(3.2, 0.36, -2.4),
+        new THREE.Vector3(3.2, 0.36, 0), new THREE.Vector3(3.2, 0.36, 2.1),
+        new THREE.Vector3(2.2, 0.36, 2.1), new THREE.Vector3(1.1, 0.48, 2.1)
+      ], false, 'catmullrom', 0.08), 0x15803d, { flowList, branch: 'main', dashMat });
+      addFlowWire(modeRoot, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-1.1, 0.48, 2.1), new THREE.Vector3(-2.4, 0.36, 2.1),
+        new THREE.Vector3(-3.6, 0.36, 2.1), new THREE.Vector3(-3.6, 0.52, 1.65),
+        new THREE.Vector3(-3.6, 0.64, 1.18)
+      ], false, 'catmullrom', 0.08), 0x15803d, { flowList, branch: 'main', dashMat });
 
       const bat = buildBatteryUnit('3 V');
       bat.group.position.set(-3.6, 0, 0);
@@ -546,21 +583,8 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       gapGroup.add(hit);
       modeRoot.add(gapGroup);
 
-      const charges = makeChargeParticles(26, 0x06b6d4);
-      rt = { mode, loopCurve, bat, bulb, gapGroup, sampleMesh, sampleMat, charges };
+      rt = { mode, bat, bulb, gapGroup, sampleMesh, sampleMat, flowList, dashMat };
     } else if (mode === 'dual-bulb') {
-      const loopCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-4.0, 0.36, 2.5), new THREE.Vector3(-4.0, 0.36, -2.5),
-        new THREE.Vector3(0, 0.36, -2.5), new THREE.Vector3(4.0, 0.36, -2.5),
-        new THREE.Vector3(4.0, 0.36, 2.5), new THREE.Vector3(0, 0.36, 2.5)
-      ], true, 'catmullrom', 0.14);
-
-      const parLoopCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-4.0, 0.36, 2.5), new THREE.Vector3(-4.0, 0.36, -0.2),
-        new THREE.Vector3(0, 0.36, -0.2), new THREE.Vector3(4.0, 0.36, -0.2),
-        new THREE.Vector3(4.0, 0.36, 2.5), new THREE.Vector3(0, 0.36, 2.5)
-      ], true, 'catmullrom', 0.14);
-
       const bat = buildBatteryUnit(`${params.voltage} V`);
       bat.group.position.set(-4.0, 0, 0);
       bat.group.add(createContactShadow(2.2, 3.6, 0.22));
@@ -572,56 +596,81 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       sw.group.position.set(0, 0, 2.5);
 
       const seriesWires = new THREE.Group();
-      addInsulatedWire(seriesWires, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-4.0, 0.42, -1.2), new THREE.Vector3(-4.0, 0.36, -2.5), new THREE.Vector3(-2.7, 0.36, -2.5)
-      ]), 0xef4444);
-      addInsulatedWire(seriesWires, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.9, 0.36, -2.5), new THREE.Vector3(0.9, 0.36, -2.5)
-      ]), 0xf59e0b);
-      addInsulatedWire(seriesWires, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(2.7, 0.36, -2.5), new THREE.Vector3(4.0, 0.36, -2.5), new THREE.Vector3(4.0, 0.36, 2.5), new THREE.Vector3(0.85, 0.36, 2.5)
-      ]), 0x15803d);
+      addFlowWire(seriesWires, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-4.0, 0.64, -1.28), new THREE.Vector3(-4.0, 0.36, -2.5),
+        new THREE.Vector3(-2.72, 0.46, -2.5)
+      ], false, 'catmullrom', 0.08), 0xef4444, { flowList, branch: 'series', dashMat });
+      addFlowWire(seriesWires, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.88, 0.46, -2.5), new THREE.Vector3(0, 0.36, -2.5),
+        new THREE.Vector3(0.88, 0.46, -2.5)
+      ], false, 'catmullrom', 0.08), 0xf59e0b, { flowList, branch: 'series', dashMat });
+      addFlowWire(seriesWires, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(2.72, 0.46, -2.5), new THREE.Vector3(4.0, 0.36, -2.5),
+        new THREE.Vector3(4.0, 0.36, 0), new THREE.Vector3(4.0, 0.36, 2.5),
+        new THREE.Vector3(2.2, 0.36, 2.5), new THREE.Vector3(0.78, 0.48, 2.5)
+      ], false, 'catmullrom', 0.08), 0x15803d, { flowList, branch: 'series', dashMat });
 
       const parallelWires = new THREE.Group();
-      addInsulatedWire(parallelWires, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-4.0, 0.42, -1.2), new THREE.Vector3(-4.0, 0.36, -2.5), new THREE.Vector3(-0.95, 0.36, -2.5)
-      ]), 0xef4444);
-      addInsulatedWire(parallelWires, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-4.0, 0.36, -2.5), new THREE.Vector3(-4.0, 0.36, -0.2), new THREE.Vector3(-0.95, 0.36, -0.2)
-      ]), 0xef4444);
-      addInsulatedWire(parallelWires, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.95, 0.36, -2.5), new THREE.Vector3(4.0, 0.36, -2.5), new THREE.Vector3(4.0, 0.36, 2.5), new THREE.Vector3(0.85, 0.36, 2.5)
-      ]), 0x15803d);
-      addInsulatedWire(parallelWires, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.95, 0.36, -0.2), new THREE.Vector3(4.0, 0.36, -0.2)
-      ]), 0x0284c7);
+      // Nút chia trái L = (-2.35, 0.36, -2.5) và nút gộp phải R = (3.65, 0.36, -1.35)
+      addFlowWire(parallelWires, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-4.0, 0.64, -1.28), new THREE.Vector3(-4.0, 0.36, -2.5),
+        new THREE.Vector3(-2.35, 0.36, -2.5)
+      ], false, 'catmullrom', 0.08), 0xef4444, { flowList, branch: 'par-trunk', dashMat });
+      addFlowWire(parallelWires, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-2.35, 0.36, -2.5), new THREE.Vector3(-1.6, 0.36, -2.5),
+        new THREE.Vector3(-0.92, 0.46, -2.5)
+      ], false, 'catmullrom', 0.08), 0xef4444, { flowList, branch: 'par-b1', dashMat });
+      addFlowWire(parallelWires, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-2.35, 0.36, -2.5), new THREE.Vector3(-2.35, 0.36, -1.35),
+        new THREE.Vector3(-2.35, 0.36, -0.2), new THREE.Vector3(-1.6, 0.36, -0.2),
+        new THREE.Vector3(-0.92, 0.46, -0.2)
+      ], false, 'catmullrom', 0.08), 0xef4444, { flowList, branch: 'par-b2', dashMat });
+      addFlowWire(parallelWires, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.92, 0.46, -2.5), new THREE.Vector3(2.5, 0.36, -2.5),
+        new THREE.Vector3(3.65, 0.36, -2.5), new THREE.Vector3(3.65, 0.36, -1.35)
+      ], false, 'catmullrom', 0.08), 0x15803d, { flowList, branch: 'par-b1', dashMat });
+      addFlowWire(parallelWires, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.92, 0.46, -0.2), new THREE.Vector3(2.5, 0.36, -0.2),
+        new THREE.Vector3(3.65, 0.36, -0.2), new THREE.Vector3(3.65, 0.36, -1.35)
+      ], false, 'catmullrom', 0.08), 0x0284c7, { flowList, branch: 'par-b2', dashMat });
+      addFlowWire(parallelWires, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(3.65, 0.36, -1.35), new THREE.Vector3(3.65, 0.36, 1.0),
+        new THREE.Vector3(3.65, 0.36, 2.5), new THREE.Vector3(2.2, 0.36, 2.5),
+        new THREE.Vector3(0.78, 0.48, 2.5)
+      ], false, 'catmullrom', 0.08), 0x15803d, { flowList, branch: 'par-trunk', dashMat });
+      addJunctionDot(parallelWires, -2.35, 0.36, -2.5, 0x334155);
+      addJunctionDot(parallelWires, 3.65, 0.36, -1.35, 0x334155);
 
-      // Dây về bên trái chung
-      addInsulatedWire(modeRoot, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.85, 0.36, 2.5), new THREE.Vector3(-4.0, 0.36, 2.5), new THREE.Vector3(-4.0, 0.42, 1.2)
-      ]), 0x15803d);
+      // Dây về cực âm chung phía trái
+      addFlowWire(modeRoot, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.78, 0.48, 2.5), new THREE.Vector3(-2.5, 0.36, 2.5),
+        new THREE.Vector3(-4.0, 0.36, 2.5), new THREE.Vector3(-4.0, 0.52, 1.85),
+        new THREE.Vector3(-4.0, 0.64, 1.18)
+      ], false, 'catmullrom', 0.08), 0x15803d, { flowList, branch: 'trunk', dashMat });
 
       modeRoot.add(bulb1.group, bulb2.group, sw.group, seriesWires, parallelWires);
-      const charges = makeChargeParticles(30);
       rt = {
-        mode, loopCurve, parLoopCurve, bat, bulb1, bulb2, sw,
-        seriesWires, parallelWires, charges, lastBatVolt: params.voltage
+        mode, bat, bulb1, bulb2, sw,
+        seriesWires, parallelWires, flowList, dashMat, lastBatVolt: params.voltage
       };
       targetBladeAngle = params.switchClosed ? 0 : 0.68;
       sw.bladePivot.rotation.z = targetBladeAngle;
     } else if (mode === 'cells') {
-      const loopCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-2.8, 0.36, 2.2), new THREE.Vector3(-2.8, 0.36, -2.2),
-        new THREE.Vector3(2.8, 0.36, -2.2), new THREE.Vector3(2.8, 0.36, 2.2)
-      ], true, 'catmullrom', 0.16);
-
       const cellsGroup = new THREE.Group();
       cellsGroup.position.set(-2.3, 0, 0.35);
       modeRoot.add(cellsGroup);
 
-      // 3 cấu hình Pin AA 1.5V (single / series / parallel)
+      // 3 cấu hình Pin AA 1.5V (single / series / parallel) nối tới 2 nút chung ngoài cùng:
+      // Thế giới: (+) (-2.3, 0.44, -2.45)  /  (-) (-2.3, 0.44, +2.65)
+      // Cục bộ cellsGroup: (+) (0, 0.44, -2.80)  /  (-) (0, 0.44, +2.30)
       const singleHolder = new THREE.Group();
       const sBat = buildBatteryUnit('1.5 V', { radius: 0.56, length: 2.35, isAA: true });
+      addFlowWire(singleHolder, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.62, -1.33), new THREE.Vector3(0, 0.52, -2.05), new THREE.Vector3(0, 0.44, -2.80)
+      ], false, 'catmullrom', 0.08), 0xef4444, { flowList, branch: 'single', dashMat });
+      addFlowWire(singleHolder, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.44, 2.30), new THREE.Vector3(0, 0.52, 1.75), new THREE.Vector3(0, 0.62, 1.18)
+      ], false, 'catmullrom', 0.08), 0x15803d, { flowList, branch: 'single', dashMat });
       singleHolder.add(createContactShadow(2.0, 3.3, 0.22), sBat.group);
 
       const seriesHolder = new THREE.Group();
@@ -629,6 +678,12 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       ser1.group.position.set(0, 0, -1.16);
       const ser2 = buildBatteryUnit('1.5 V', { radius: 0.52, length: 2.1, isAA: true });
       ser2.group.position.set(0, 0, 1.16);
+      addFlowWire(seriesHolder, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.58, -2.35), new THREE.Vector3(0, 0.50, -2.58), new THREE.Vector3(0, 0.44, -2.80)
+      ], false, 'catmullrom', 0.08), 0xef4444, { flowList, branch: 'series', spacing: 0.45, dashMat });
+      addFlowWire(seriesHolder, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.44, 2.30), new THREE.Vector3(0, 0.56, 2.24), new THREE.Vector3(0, 0.58, 2.18)
+      ], false, 'catmullrom', 0.08), 0x15803d, { flowList, branch: 'series', spacing: 0.45, dashMat });
       seriesHolder.add(createContactShadow(2.0, 5.2, 0.22), ser1.group, ser2.group);
 
       const parallelHolder = new THREE.Group();
@@ -636,13 +691,21 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       par1.group.position.set(-0.78, 0, 0);
       const par2 = buildBatteryUnit('1.5 V', { radius: 0.54, length: 2.35, isAA: true });
       par2.group.position.set(0.78, 0, 0);
-      // Cầu nối chung cực + (đỏ) và cực − (xanh lá)
-      addInsulatedWire(parallelHolder, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.78, 0.55, -1.45), new THREE.Vector3(0, 0.55, -1.7), new THREE.Vector3(0.78, 0.55, -1.45)
-      ]), 0xef4444, 0.08);
-      addInsulatedWire(parallelHolder, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.78, 0.55, 1.45), new THREE.Vector3(0, 0.55, 1.7), new THREE.Vector3(0.78, 0.55, 1.45)
-      ]), 0x15803d, 0.08);
+      // 2 nhánh dây tách rời đi từ mỗi pin tới nút (+) và nút (−) — dòng chia đôi qua từng pin!
+      addFlowWire(parallelHolder, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.78, 0.60, -1.32), new THREE.Vector3(-0.78, 0.50, -2.15), new THREE.Vector3(0, 0.44, -2.80)
+      ], false, 'catmullrom', 0.08), 0xef4444, { radius: 0.08, flowList, branch: 'parallel', spacing: 0.62, dashMat });
+      addFlowWire(parallelHolder, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.78, 0.60, -1.32), new THREE.Vector3(0.78, 0.50, -2.15), new THREE.Vector3(0, 0.44, -2.80)
+      ], false, 'catmullrom', 0.08), 0xef4444, { radius: 0.08, flowList, branch: 'parallel', spacing: 0.62, dashMat });
+      addFlowWire(parallelHolder, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.44, 2.30), new THREE.Vector3(-0.78, 0.50, 1.85), new THREE.Vector3(-0.78, 0.60, 1.18)
+      ], false, 'catmullrom', 0.08), 0x15803d, { radius: 0.08, flowList, branch: 'parallel', spacing: 0.62, dashMat });
+      addFlowWire(parallelHolder, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.44, 2.30), new THREE.Vector3(0.78, 0.50, 1.85), new THREE.Vector3(0.78, 0.60, 1.18)
+      ], false, 'catmullrom', 0.08), 0x15803d, { radius: 0.08, flowList, branch: 'parallel', spacing: 0.62, dashMat });
+      addJunctionDot(parallelHolder, 0, 0.44, -2.80, 0x334155);
+      addJunctionDot(parallelHolder, 0, 0.44, 2.30, 0x334155);
       parallelHolder.add(createContactShadow(3.6, 3.6, 0.22), par1.group, par2.group);
 
       const hit = new THREE.Mesh(
@@ -657,45 +720,73 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       bulb.group.rotation.y = Math.PI / 2;
       modeRoot.add(bulb.group);
 
-      addInsulatedWire(modeRoot, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-2.3, 0.52, -1.45), new THREE.Vector3(-2.3, 0.36, -2.5), new THREE.Vector3(2.4, 0.36, -2.5), new THREE.Vector3(2.4, 0.45, -2.1)
-      ]), 0xef4444);
-      addInsulatedWire(modeRoot, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(2.4, 0.45, -0.3), new THREE.Vector3(2.4, 0.36, 2.35), new THREE.Vector3(-2.3, 0.36, 2.35), new THREE.Vector3(-2.3, 0.52, 1.95)
-      ]), 0x15803d);
+      addFlowWire(modeRoot, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-2.3, 0.44, -2.45), new THREE.Vector3(0, 0.36, -2.45),
+        new THREE.Vector3(2.4, 0.36, -2.45), new THREE.Vector3(2.4, 0.48, -2.17)
+      ], false, 'catmullrom', 0.08), 0xef4444, { flowList, branch: 'main', dashMat });
+      addFlowWire(modeRoot, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(2.4, 0.48, -0.33), new THREE.Vector3(2.4, 0.36, 1.3),
+        new THREE.Vector3(2.4, 0.36, 2.65), new THREE.Vector3(0, 0.36, 2.65),
+        new THREE.Vector3(-2.3, 0.44, 2.65)
+      ], false, 'catmullrom', 0.08), 0x15803d, { flowList, branch: 'main', dashMat });
 
-      const charges = makeChargeParticles(28, 0x06b6d4);
-      rt = { mode, loopCurve, cellsGroup, singleHolder, seriesHolder, parallelHolder, bulb, charges };
+      rt = { mode, cellsGroup, singleHolder, seriesHolder, parallelHolder, bulb, flowList, dashMat };
     } else if (mode === 'ac-dc') {
-      // MÔ HÌNH AC & DC: Máy phát nam châm xoay + Điện trở 220Ω + 2 LED Đỏ/Xanh + Dao động ký 3D
+      // MÔ HÌNH AC & DC: Máy phát nam châm thanh xoay NGANG + tay quay chữ L phía trên (giống Electronics 101 VD 6)
       const sourceGroup = new THREE.Group();
       sourceGroup.position.set(-3.3, 0, 0.6);
       sourceGroup.add(createContactShadow(3.0, 2.8, 0.22));
 
       // Bộ máy phát xoay chiều AC
       const acGenGroup = new THREE.Group();
-      const genBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.32, 1.7), createToonMat(0x334155));
-      genBase.position.y = 0.16;
+      const genBase = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.30, 1.75), createToonMat(0x334155));
+      genBase.position.y = 0.15;
       addCreaseLines(genBase);
       acGenGroup.add(genBase);
 
-      [-0.78, 0.78].forEach((ox) => {
-        const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.42, 20), createToonMat(0xd97706));
+      const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.28, 16), createToonMat(0x475569));
+      pedestal.position.set(0, 0.44, 0);
+      addInkOutline(pedestal, 1.08);
+      acGenGroup.add(pedestal);
+
+      [-0.88, 0.88].forEach((ox) => {
+        const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.44, 22), createToonMat(0xd97706));
         coil.rotation.z = Math.PI / 2;
-        coil.position.set(ox, 0.8, 0);
+        coil.position.set(ox, 0.88, 0);
         addInkOutline(coil, 1.07);
         acGenGroup.add(coil);
+
+        [-0.22, 0.22].forEach((df) => {
+          const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.06, 22), createToonMat(0x1e293b));
+          flange.rotation.z = Math.PI / 2;
+          flange.position.set(ox + df, 0.88, 0);
+          addInkOutline(flange, 1.06);
+          acGenGroup.add(flange);
+        });
+
+        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.16, 16), createToonMat(0x64748b));
+        core.rotation.z = Math.PI / 2;
+        core.position.set(ox + (ox < 0 ? 0.30 : -0.30), 0.88, 0);
+        addInkOutline(core, 1.07);
+        acGenGroup.add(core);
       });
 
       const rotorGroup = new THREE.Group();
-      rotorGroup.position.set(0, 0.8, 0);
-      const rNorth = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.48, 0.58), createToonMat(0xef4444));
-      rNorth.position.y = 0.24; addCreaseLines(rNorth);
-      const rSouth = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.48, 0.58), createToonMat(0x2563eb));
-      rSouth.position.y = -0.24; addCreaseLines(rSouth);
-      const crank = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 12), createToonMat(0x1e293b));
-      crank.position.set(0, 0.65, 0);
-      rotorGroup.add(rNorth, rSouth, crank);
+      rotorGroup.position.set(0, 0.88, 0);
+      const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1.15, 14), createToonMat(0x475569));
+      spindle.position.set(0, 0.22, 0);
+      addInkOutline(spindle, 1.08);
+      // Thanh nam châm nằm ngang theo trục X (Bắc Đỏ +X, Nam Xanh -X) xoay quanh trục đứng Y
+      const rNorth = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.38, 0.34), createToonMat(0xef4444));
+      rNorth.position.set(0.215, 0, 0); addCreaseLines(rNorth);
+      const rSouth = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.38, 0.34), createToonMat(0x2563eb));
+      rSouth.position.set(-0.215, 0, 0); addCreaseLines(rSouth);
+      // Tay quay chữ L gắn đỉnh trục
+      const crankArm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.09, 0.11), createToonMat(0x1e293b));
+      crankArm.position.set(0.28, 0.78, 0); addCreaseLines(crankArm);
+      const crankGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.42, 14), createToonMat(0xd97706));
+      crankGrip.position.set(0.56, 1.00, 0); addInkOutline(crankGrip, 1.08);
+      rotorGroup.add(spindle, rNorth, rSouth, crankArm, crankGrip);
       acGenGroup.add(rotorGroup);
 
       // Pin DC 3V (hiện khi chọn sourceType === 'dc')
@@ -703,10 +794,10 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       dcBat.group.position.set(0, 0, 0);
 
       const srcHit = new THREE.Mesh(
-        new THREE.BoxGeometry(2.8, 2.0, 2.2),
+        new THREE.BoxGeometry(2.8, 2.2, 2.2),
         new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
       );
-      srcHit.position.y = 0.9;
+      srcHit.position.y = 1.0;
       sourceGroup.add(acGenGroup, dcBat.group, srcHit);
       modeRoot.add(sourceGroup);
 
@@ -773,29 +864,28 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       scopeGroup.add(frame, screen);
       modeRoot.add(scopeGroup);
 
-      // Dây dẫn vòng mạch AC/DC
-      const loopCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-3.3, 0.42, -0.45), new THREE.Vector3(-3.3, 0.36, -1.55),
-        new THREE.Vector3(-0.2, 0.36, -1.55), new THREE.Vector3(2.9, 0.36, -1.55),
-        new THREE.Vector3(2.9, 0.36, 1.95), new THREE.Vector3(-3.3, 0.36, 1.95)
-      ], true, 'catmullrom', 0.16);
-      addInsulatedWire(modeRoot, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-3.3, 0.42, -0.45), new THREE.Vector3(-3.3, 0.36, -1.55), new THREE.Vector3(-1.35, 0.36, -1.55)
-      ]), 0xef4444);
-      addInsulatedWire(modeRoot, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.95, 0.36, -1.55), new THREE.Vector3(2.9, 0.36, -1.55), new THREE.Vector3(2.9, 0.36, -0.75)
-      ]), 0xf59e0b);
-      addInsulatedWire(modeRoot, new THREE.CatmullRomCurve3([
-        new THREE.Vector3(2.9, 0.36, 1.25), new THREE.Vector3(2.9, 0.36, 1.95), new THREE.Vector3(-3.3, 0.36, 1.95), new THREE.Vector3(-3.3, 0.42, 1.45)
-      ]), 0x1e293b);
+      // Dây dẫn mạch AC/DC khớp chính xác tới chân điện trở 220Ω và bo LED
+      addFlowWire(modeRoot, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-3.3, 0.56, -0.45), new THREE.Vector3(-3.3, 0.36, -1.55),
+        new THREE.Vector3(-1.9, 0.36, -1.55), new THREE.Vector3(-1.09, 0.62, -1.55)
+      ], false, 'catmullrom', 0.08), 0xef4444, { flowList, branch: 'main', dashMat });
+      addFlowWire(modeRoot, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.69, 0.62, -1.55), new THREE.Vector3(1.8, 0.36, -1.55),
+        new THREE.Vector3(2.9, 0.36, -1.55), new THREE.Vector3(2.9, 0.36, -0.82)
+      ], false, 'catmullrom', 0.08), 0xf59e0b, { flowList, branch: 'main', dashMat });
+      addFlowWire(modeRoot, new THREE.CatmullRomCurve3([
+        new THREE.Vector3(2.9, 0.36, 1.25), new THREE.Vector3(2.9, 0.36, 1.95),
+        new THREE.Vector3(0, 0.36, 1.95), new THREE.Vector3(-3.3, 0.36, 1.95),
+        new THREE.Vector3(-3.3, 0.56, 1.45)
+      ], false, 'catmullrom', 0.08), 0x1e293b, { flowList, branch: 'main', dashMat });
 
-      const charges = makeChargeParticles(26, 0x06b6d4);
       scopeSamples.length = 0;
       lastSourceType = null;
       lastAcFreq = null;
       rt = {
-        mode, loopCurve, sourceGroup, acGenGroup, dcBat, rotorGroup,
-        redLed, greenLed, scopeGroup, scopeCtx, scopeCanvas, scopeTex, charges
+        mode, sourceGroup, acGenGroup, dcBat, rotorGroup,
+        redLed, greenLed, scopeGroup, scopeCtx, scopeCanvas, scopeTex,
+        flowList, dashMat
       };
     }
   }
@@ -880,9 +970,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       bulbPointLight.intensity = params.switchClosed ? glowFactor * 4.5 : 0;
       bulbPointLight.position.set(0, 2.2, -2.9);
 
-      rt.charges.mat.color.setHex(params.showConventional ? 0xfde047 : 0x06b6d4);
-      const showDots = params.switchClosed && I > 0.001;
-      rt.charges.list.forEach(c => { c.mesh.visible = showDots; });
+      rt.dashMat.color.setHex(params.showConventional ? 0xfde047 : 0x38bdf8);
 
       circuitState = {
         mode: 'ohm',
@@ -908,7 +996,6 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       rt.bulb.setGlow(glow);
       bulbPointLight.intensity = glow * 3.5;
       bulbPointLight.position.set(0, 2.2, -2.4);
-      rt.charges.list.forEach(c => { c.mesh.visible = ImA > 5; });
 
       circuitState = {
         mode: 'conductor',
@@ -967,7 +1054,6 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       rt.bulb1.setGlow(g1);
       rt.bulb2.setGlow(g2);
       bulbPointLight.intensity = Math.max(g1, g2) * 3.8;
-      rt.charges.list.forEach(c => { c.mesh.visible = Itot > 0.01; });
 
       circuitState = {
         mode: 'dual-bulb',
@@ -1006,7 +1092,6 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       rt.bulb.setGlow(glow);
       bulbPointLight.intensity = glow * 3.8;
       bulbPointLight.position.set(2.4, 2.2, -1.25);
-      rt.charges.list.forEach(c => { c.mesh.visible = ImA > 0; });
 
       circuitState = {
         mode: 'cells',
@@ -1227,39 +1312,50 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       rt.sw.bladePivot.rotation.z += (targetBladeAngle - rt.sw.bladePivot.rotation.z) * Math.min(1, dt * 16);
       const I = Number(circuitState.I) || 0;
       const dir = params.showConventional ? 1 : -1;
-      const spd = params.switchClosed ? Math.min(0.85, I * 0.14) : 0;
+      const spd = params.switchClosed && I > 0.001 ? Math.min(4.2, 0.7 + I * 1.1) : 0;
       const isPar = params.topology === 'parallel';
-      rt.charges.list.forEach((item, idx) => {
-        const usePar = isPar && idx % 2 === 1;
-        item.u = (item.u + dir * spd * dt + 1) % 1;
-        item.mesh.position.copy((usePar ? rt.parLoopCurve : rt.loopCurve).getPointAt(item.u));
+      stepFlow(rt.flowList, dt, (seg) => {
+        if (seg.branch === 'par-shunt') return isPar ? dir * spd * 0.65 : 0;
+        return dir * spd;
       });
     } else if (rt.mode === 'conductor') {
-      const spd = circuitState.isInsulator ? 0 : Math.min(0.6, (circuitState.ImA || 0) * 0.0018);
-      rt.charges.list.forEach(item => {
-        item.u = (item.u - spd * dt + 1) % 1;
-        item.mesh.position.copy(rt.loopCurve.getPointAt(item.u));
-      });
+      const spd = circuitState.isInsulator ? 0 : Math.min(3.6, (circuitState.ImA || 0) * 0.011);
+      stepFlow(rt.flowList, dt, () => spd);
     } else if (rt.mode === 'dual-bulb' && rt.sw) {
       rt.sw.bladePivot.rotation.z += (targetBladeAngle - rt.sw.bladePivot.rotation.z) * Math.min(1, dt * 16);
-      const I = Number(circuitState.I) || 0;
-      const spd = params.switchClosed ? Math.min(0.75, I * 0.12) : 0;
+      const closed = Boolean(params.switchClosed);
+      const removed = Boolean(params.bulb1Removed);
       const isPar = params.topology === 'parallel';
-      rt.charges.list.forEach((item, idx) => {
-        const usePar = isPar && idx % 2 === 1;
-        item.u = (item.u - spd * dt + 1) % 1;
-        item.mesh.position.copy((usePar ? rt.parLoopCurve : rt.loopCurve).getPointAt(item.u));
+      const I = Number(circuitState.I) || 0;
+      const vMain = closed && I > 0.01 ? Math.min(4.2, 0.7 + I * 0.85) : 0;
+      stepFlow(rt.flowList, dt, (seg) => {
+        if (!closed) return 0;
+        if (isPar) {
+          if (seg.branch === 'series') return 0;
+          if (seg.branch === 'par-b1') return removed ? 0 : vMain * 0.55;
+          if (seg.branch === 'par-b2') return removed ? vMain : vMain * 0.55;
+          return vMain;
+        } else {
+          if (seg.branch.startsWith('par-')) return 0;
+          return removed ? 0 : vMain;
+        }
       });
     } else if (rt.mode === 'cells') {
-      const spd = params.switchClosed ? Math.min(0.75, (circuitState.ImA || 0) * 0.0022) : 0;
-      rt.charges.list.forEach(item => {
-        item.u = (item.u - spd * dt + 1) % 1;
-        item.mesh.position.copy(rt.loopCurve.getPointAt(item.u));
+      const cfg = params.cellConfig || 'parallel';
+      const vMain = params.switchClosed ? Math.min(3.4, (circuitState.ImA || 0) * 0.011) : 0;
+      stepFlow(rt.flowList, dt, (seg) => {
+        if (!params.switchClosed) return 0;
+        if (seg.branch === 'main') return vMain;
+        if (seg.branch === 'single') return cfg === 'single' ? vMain : 0;
+        if (seg.branch === 'series') return cfg === 'series' ? vMain : 0;
+        if (seg.branch === 'parallel') return cfg === 'parallel' ? vMain * 0.5 : 0;
+        return 0;
       });
     } else if (rt.mode === 'ac-dc') {
       const isAC = params.sourceType !== 'dc';
       const uNow = isAC ? 3.0 * Math.sin(2 * Math.PI * params.acFreq * simTime) : 3.0;
-      if (isAC) rt.rotorGroup.rotation.x = 2 * Math.PI * params.acFreq * simTime;
+      // Quay thanh nam châm và tay quay nằm NGANG quanh trục đứng Y
+      if (isAC) rt.rotorGroup.rotation.y = 2 * Math.PI * params.acFreq * simTime;
 
       const rOn = uNow > 0.3 ? Math.min(1, uNow / 3.0) : 0;
       const gOn = isAC && uNow < -0.3 ? Math.min(1, -uNow / 3.0) : 0;
@@ -1268,12 +1364,9 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       rt.greenLed.mat.emissiveIntensity = 0.08 + gOn * 1.4;
       rt.greenLed.halo.material.opacity = gOn * 0.85;
 
-      const vSpd = isAC ? 0.32 * Math.sin(2 * Math.PI * params.acFreq * simTime) : 0.28;
-      rt.charges.mat.color.setHex(isAC ? (uNow >= 0 ? 0xf87171 : 0x4ade80) : 0xfacc15);
-      rt.charges.list.forEach(item => {
-        item.u = (item.u + vSpd * dt + 1) % 1;
-        item.mesh.position.copy(rt.loopCurve.getPointAt(item.u));
-      });
+      const vSpd = isAC ? 3.2 * Math.sin(2 * Math.PI * params.acFreq * simTime) : 2.6;
+      rt.dashMat.color.setHex(isAC ? (uNow > 0.2 ? 0xf87171 : uNow < -0.2 ? 0x4ade80 : 0xfacc15) : 0xfacc15);
+      stepFlow(rt.flowList, dt, () => vSpd);
 
       const nowMs = performance.now();
       if (nowMs - lastScopeDraw > 40) {
