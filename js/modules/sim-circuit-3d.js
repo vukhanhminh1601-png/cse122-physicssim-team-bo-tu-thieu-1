@@ -185,19 +185,25 @@ function makeWoodBase(w, h, d, color = 0xc28a52) {
 
 function makePost(height = 0.55) {
   const g = new THREE.Group();
+  const flange = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.17, 0.08, 16),
+    createToonMat(0x64748b)
+  );
+  flange.position.y = 0.04;
+  addInkOutline(flange, 1.12, INK_COLOR);
   const stem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.085, 0.1, height, 14),
-    createToonMat(0xd4a047)
+    new THREE.CylinderGeometry(0.095, 0.105, height, 16),
+    createToonMat(0xcbd5e1)
   );
   stem.position.y = height / 2;
   addInkOutline(stem, 1.12, INK_COLOR);
   const nut = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.145, 0.145, 0.1, 14),
-    createToonMat(0x94a3b8)
+    new THREE.CylinderGeometry(0.155, 0.155, 0.11, 16),
+    createToonMat(0x64748b)
   );
   nut.position.y = height;
   addInkOutline(nut, 1.12, INK_COLOR);
-  g.add(stem, nut);
+  g.add(flange, stem, nut);
   return g;
 }
 
@@ -568,6 +574,17 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
 
       const pL = makePost(1.0); pL.position.set(-1.1, 0.34, 0); gapGroup.add(pL);
       const pR = makePost(1.0); pR.position.set(1.1, 0.34, 0); gapGroup.add(pR);
+
+      // Đệm tiếp xúc thép phay nằm trên đỉnh 2 trụ đỡ kim loại
+      [-1.1, 1.1].forEach((px) => {
+        const pad = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32, 0.08, 0.62),
+          createToonMat(0x94a3b8)
+        );
+        pad.position.set(px, 1.38, 0);
+        addCreaseLines(pad, 25, INK_COLOR, 0.85);
+        gapGroup.add(pad);
+      });
 
       const sampleMat = createToonMat(0xf48fb1);
       const sampleMesh = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.46, 0.88), sampleMat);
@@ -992,7 +1009,9 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       const glow = isIns ? 0 : Math.min(1, Pbulb / 0.9);
 
       rt.sampleMat.color.setHex(matInfo.color);
-      rt.sampleMesh.scale.set(1, isIns && params.material === 'rubber' ? 1.15 : 0.72, params.material === 'graphite' ? 0.35 : 0.95);
+      const sy = isIns && params.material === 'rubber' ? 1.15 : 0.72;
+      rt.sampleMesh.scale.set(1, sy, params.material === 'graphite' ? 0.35 : 0.95);
+      rt.sampleMesh.position.y = 1.42 + (0.46 * sy) / 2;
       rt.bulb.setGlow(glow);
       bulbPointLight.intensity = glow * 3.5;
       bulbPointLight.position.set(0, 2.2, -2.4);
