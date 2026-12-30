@@ -290,6 +290,7 @@
       const filterClassEl = document.getElementById('filter-class');
       const searchStuEl = document.getElementById('search-student');
       const noticeTargetEl = document.getElementById('cn-target');
+      const formatClassLabel = (cls) => (/^lớp\s+/i.test(cls) ? cls : `Lớp ${cls}`);
       const classes = [...new Set(allStudents.map(s => s.department).filter(Boolean))];
       classes.forEach(cls => {
         const opt1 = document.createElement('option');
@@ -299,7 +300,7 @@
 
         const opt2 = document.createElement('option');
         opt2.value = `class:${cls}`;
-        opt2.textContent = `Lớp ${cls}`;
+        opt2.textContent = formatClassLabel(cls);
         noticeTargetEl.appendChild(opt2);
       });
 
@@ -857,7 +858,7 @@
           for (const sv of targets) {
             const created = await api.create('notifications', {
               userId: sv.id,
-              title: `Thông báo lớp ${cls}`,
+              title: `Thông báo ${formatClassLabel(cls)}`,
               message,
               type: 'info',
               read: false,
