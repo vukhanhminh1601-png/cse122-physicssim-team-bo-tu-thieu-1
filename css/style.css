@@ -706,6 +706,7 @@ h1, h2, h3, h4, .section-title, .page-title, .hero-title, .kpi-value, .nav-brand
   font-size: 0.76rem;
   font-weight: 700;
   line-height: 1.2;
+  white-space: nowrap;
 }
 
 .badge-blue { background: rgba(59, 130, 246, 0.14); color: #3b82f6; }
@@ -782,6 +783,7 @@ h1, h2, h3, h4, .section-title, .page-title, .hero-title, .kpi-value, .nav-brand
   border-radius: var(--radius-lg);
   padding: 22px 24px;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
   transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
 }
 
@@ -1249,6 +1251,7 @@ input[type="range"] {
 
 .table-wrap {
   width: 100%;
+  min-width: 0;
   overflow-x: auto;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -1320,7 +1323,7 @@ input[type="range"] {
   align-items: center;
   justify-content: center;
   z-index: 300;
-  padding: 20px;
+  padding: 16px;
 }
 
 .modal-backdrop.open {
@@ -1330,12 +1333,22 @@ input[type="range"] {
 .modal {
   width: 100%;
   max-width: 580px;
-  max-height: 90vh;
-  overflow-y: auto;
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
+}
+
+.modal > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .modal-header {
@@ -1344,10 +1357,14 @@ input[type="range"] {
   justify-content: space-between;
   padding: 18px 22px;
   border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
 }
 
 .modal-body {
   padding: 22px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
 }
 
 .modal-footer {
@@ -1356,6 +1373,7 @@ input[type="range"] {
   gap: 10px;
   padding: 14px 22px;
   border-top: 1px solid var(--border-color);
+  flex-shrink: 0;
 }
 
 /* ==========================================================================
@@ -1516,10 +1534,18 @@ input[type="range"] {
 
 .bar-row {
   display: grid;
-  grid-template-columns: 132px 1fr 72px;
+  grid-template-columns: 140px 1fr 72px;
   align-items: center;
   gap: 12px;
   font-size: 0.86rem;
+}
+
+.bar-row > :first-child {
+  min-width: 0;
+}
+
+.bar-chart-wide .bar-row {
+  grid-template-columns: 185px 1fr 48px;
 }
 
 .bar-row > :last-child {
@@ -3426,7 +3452,7 @@ body.projector-mode .studio-projector-wrap {
 
 .inline-note-input {
   width: 100%;
-  min-width: 160px;
+  min-width: 120px;
   padding: 5px 8px;
   border-radius: 8px;
   border: 1px solid transparent;

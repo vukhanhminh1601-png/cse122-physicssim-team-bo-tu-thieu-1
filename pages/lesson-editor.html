@@ -501,6 +501,11 @@
       statusFilter.addEventListener('change', renderTable);
 
       await loadLessons();
+      const editLessonId = new URLSearchParams(window.location.search).get('lesson');
+      if (editLessonId) {
+        const targetLesson = lessons.find(x => String(x.id) === String(editLessonId));
+        if (targetLesson) fillForm(targetLesson);
+      }
     }
   </script>
 </body>

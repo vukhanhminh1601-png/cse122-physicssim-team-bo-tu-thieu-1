@@ -493,7 +493,7 @@ function renderMaintenanceBanner() {
   header.insertAdjacentElement('afterend', banner);
 }
 
-async function updateUnreadNotificationBadge() {
+export async function updateUnreadNotificationBadge() {
   const badge = document.getElementById('nav-noti-badge');
   if (!badge) return;
   try {
@@ -586,14 +586,14 @@ function renderFooter() {
  * Hàm khởi tạo chuẩn được gọi ở đầu mọi trang HTML.
  */
 export async function initApp({ allowedRoles = null } = {}) {
+  if (Array.isArray(allowedRoles) && allowedRoles.length > 0) {
+    if (!requireRole(allowedRoles)) return false;
+  }
+
   const savedFont = localStorage.getItem('physicssim_fontsize');
   if (savedFont) document.documentElement.style.fontSize = savedFont;
   applyTheme(getTheme());
   await api.init();
-
-  if (Array.isArray(allowedRoles) && allowedRoles.length > 0) {
-    if (!requireRole(allowedRoles)) return false;
-  }
 
   renderNavbar();
   renderFooter();
