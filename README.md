@@ -28,7 +28,7 @@
   - **Quang học:** Lăng kính khúc xạ theo định luật Snell, tán sắc ánh sáng trắng 7 màu (Cauchy), **truy vết tia thứ cấp phản xạ toàn phần (TIR)** và đồ thị góc lệch $D(i_1)$.
   - **Sóng:** Sóng ngang, sóng dọc âm học (miền nén/dãn), sóng dừng (đúng $\lambda = 2L/n$) và giao thoa mặt nước 3D có **đầu dò tương tác $M(x, z)$** đo trực tiếp $d_1, d_2, \Delta d$.
 - **Công cụ Sư phạm & Trực quan hóa:**
-  - Studio 3 cột với **4 tab tích hợp** (`Tổng quan` / `Sơ đồ 2D SVG` / `Số liệu` / `Toán học`), đồ thị 2D đồng bộ thời gian thực (`sim-charts.js`), công thức **KaTeX bất đồng bộ + thế số trực tiếp**.
+  - Studio 3 cột với **4 tab tích hợp** (`Tổng quan` / `Sơ đồ 2D SVG` / `Số liệu` / `Toán học`), đồ thị 2D đồng bộ thời gian thực (`sim-charts.js`), công thức **KaTeX bất đồng bộ + thế số trực tiếp** *(ghi chú: `poe-challenges.js` và Data Logger từng tích hợp ở bản trước nhưng đã được gỡ khỏi `simulation.html` ở commit `4c6ed25` khi chuyển sang giao diện Studio 4 tab)*.
   - Điều khiển tốc độ **`0.25x / 0.5x / 1x / 2x`**, tiến từng bước **`+0.05s`**, **Chế độ Giảng đường (`Projector Mode`)**, **chụp ảnh PNG kèm số liệu**.
   - **Luyện tập:** Flashcards 3D CSS (lọc thẻ chưa thuộc), **6 bài kéo-vẽ FBD tương tác** (ẩn gợi ý, chẩn đoán lỗi hiểu nhầm, nhắc tỉ lệ độ dài), Trắc nghiệm & Kiểm tra hỗ trợ câu hỏi **tự nhập số + đơn vị (± sai số %)** gắn nút **🔬 Kiểm chứng bằng Lab 3D**.
   - **Giảng viên & Sổ tay toàn cục:** Modal tạo câu hỏi mới (`MCQ`/`Numeric`), bảng **Misconception Analytics** kèm link 3D, và **Sổ tay Vật lý nhanh (`📐`)** mở từ Navbar trên cả 23 trang.
@@ -45,7 +45,8 @@
 ```text
 PhysicsSim/
 ├── index.html                        # Trang chủ + Hero 3D (Nguyên tử Bohr / Con lắc Newton)
-├── db.json                           # Dữ liệu mẫu (6 chương, 30 mô phỏng 3D, 10 bài giảng, 24 câu hỏi có simId & misconceptionTag, 24 flashcards, 6 đề thi, 8 bài nộp, thông báo)
+├── db.json                           # Dữ liệu mẫu (6 chương, 30 mô phỏng 3D, 10 bài giảng, 24 câu hỏi có simId & misconceptionTag, 24 flashcards, 6 đề thi, 40 tài khoản, 60 bài nộp, 16 thông báo)
+├── seed-db.js                        # Script Node.js sinh đồng bộ db.json & js/db-fallback.js và kiểm tra khóa ngoại
 ├── README.md                         # Tài liệu tổng quan, giải thích Figma/Code, hướng dẫn chạy & phân công
 ├── docs/                             # Tài liệu dự án BTL-04
 │   ├── project-proposal.md           # Đề xuất dự án (P1–P4, O1–O6)
@@ -56,10 +57,12 @@ PhysicsSim/
 │   └── figma-link.txt                # Liên kết Figma Design & Prototype
 ├── css/
 │   ├── style.css                     # Design tokens, Light/Dark mode, components, Projector mode, Toolkit drawer, 3D Flashcards
-│   └── responsive.css                # Responsive 3 breakpoints (Desktop / Tablet / Mobile)
+│   ├── responsive.css                # Responsive 3 breakpoints (Desktop / Tablet / Mobile)
+│   └── teacher.css                   # Stylesheet riêng cho 6 trang SV2 (không inline CSS, thẻ <progress>)
 ├── js/
 │   ├── main.js                       # Navbar động theo vai trò, Role Switcher, Theme, Route Guard, gắn nút Toolkit
-│   ├── api.js                        # CRUD wrapper (JSON Server + tự động fallback LocalStorage `physicssim_db_v5`)
+│   ├── api.js                        # CRUD wrapper (JSON Server trên localhost + tự fallback db.json/localStorage `physicssim_db_v8`)
+│   ├── db-fallback.js                # Dữ liệu dự phòng tự sinh bởi seed-db.js khi mở file:///
 │   ├── validation.js                 # Helper kiểm tra hợp lệ biểu mẫu
 │   └── modules/
 │       ├── sim-hero-3d.js            # Nguyên tử Bohr 3D & Con lắc Newton 3D (Trang chủ)
@@ -70,13 +73,18 @@ PhysicsSim/
 │       ├── sim-magnetism-3d.js       # Từ học 3D (Nam châm, Solenoid, Lorentz pN & xoắn ốc)
 │       ├── sim-optics-3d.js          # Quang học 3D (Snell, tán sắc Cauchy, TIR thứ cấp, D_min)
 │       ├── sim-waves-3d.js           # Sóng 3D (ngang, dọc, dừng, giao thoa + đầu dò M)
+│       ├── sim-schematic-2d.js       # Sơ đồ kỹ thuật 2D đồng bộ với mô phỏng 3D
+│       ├── sim-style-3d.js           # Style/helper dùng chung cho vật liệu & nhãn 3D
 │       ├── sim-charts.js             # Đồ thị 2D đồng bộ thời gian thực cho cả 7 động cơ 3D
-│       ├── poe-challenges.js         # Bộ câu hỏi dự đoán POE cho cả 6 chương
+│       ├── poe-challenges.js         # Bộ câu hỏi dự đoán POE cho cả 6 chương (module lưu giữ sau commit 4c6ed25)
 │       ├── realworld-apps.js         # Dữ liệu ứng dụng thực tế cho toàn bộ 30 thí nghiệm 3D
 │       ├── physics-toolkit.js        # Slide-over Sổ tay Hằng số SI, Đổi đơn vị & Công thức 6 chương
 │       ├── fbd-interactive.js        # 6 bài kéo-vẽ Biểu đồ lực FBD tương tác & chẩn đoán lỗi
 │       ├── step-visualizer.js        # Minh họa từng bước Tiến/Lùi trong bài giảng
-│       └── flashcards.js             # Flashcards 3D CSS (lọc thẻ chưa thuộc) & Quick Quiz gắn link 3D
+│       ├── flashcards.js             # Flashcards 3D CSS (lọc thẻ chưa thuộc) & Quick Quiz gắn link 3D
+│       ├── student-service.js        # Dịch vụ dữ liệu phân hệ Sinh viên
+│       ├── teacher-service.js        # Dịch vụ dữ liệu phân hệ Giảng viên
+│       └── admin-service.js          # Dịch vụ dữ liệu phân hệ Quản trị viên
 └── pages/ (22 trang con + index.html = 23 màn hình)
     ├── Khách: courses.html, sim-library.html
     ├── Sinh viên: lesson-view.html, simulation.html, practice.html, exam-taking.html, my-progress.html
@@ -131,9 +139,9 @@ Mở trình duyệt tại `http://localhost:8080`.
 
 ### Cách 3: Kết nối JSON Server thật *(Tùy chọn)*
 ```bash
-npx json-server --watch db.json --port 3001
+npx json-server --watch db.json --port 3000
 ```
-Nếu không chạy `json-server`, `js/api.js` tự động nạp `db.json` vào `localStorage` (`physicssim_db_v5`) để toàn bộ thao tác CRUD (thêm câu hỏi, tạo đề, chấm điểm, nhận xét, ghi chú Data Logger) hoạt động mượt mà offline.
+*(Hỗ trợ cả cổng `3001` khi chạy cục bộ.)* Nếu không chạy `json-server`, `js/api.js` tự động nạp `db.json` vào `localStorage` (`physicssim_db_v8`) để toàn bộ thao tác CRUD (thêm câu hỏi, tạo đề, chấm điểm, nhận xét) hoạt động mượt mà offline. Trên bản triển khai tĩnh (`github.io`), `api.js` tự bỏ qua bước dò `localhost` để không gây lỗi console hay độ trễ khởi tạo.
 
 > **Lưu ý khi chạy mô phỏng 3D:** Trình duyệt cần kết nối Internet để tải Three.js (`cdn.jsdelivr.net`) và KaTeX. Các trang không dùng WebGL vẫn hoạt động bình thường khi offline.
 

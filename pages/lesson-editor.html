@@ -6,11 +6,12 @@
   <title>Soạn thảo Bài giảng — PhysicsSim</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
+  <link rel="stylesheet" href="../css/teacher.css" />
 </head>
 <body>
   <header id="app-navbar"></header>
 
-  <main class="studio-2pane" style="grid-template-columns: minmax(0, 1.1fr) minmax(440px, 1fr);">
+  <main class="studio-2pane le-studio-grid">
     <!-- Danh sách bài giảng cuộn độc lập -->
     <section class="card studio-pane-scroll">
       <div class="flex-between flex-wrap gap-2 mb-3">
@@ -19,8 +20,8 @@
       </div>
 
       <div class="filter-bar">
-        <input type="search" id="lesson-search" class="form-control" placeholder="Tìm tên bài giảng..." style="flex:1; min-width:180px;" />
-        <select id="lesson-status-filter" class="form-select">
+        <input type="search" id="lesson-search" class="form-control le-search" placeholder="Tìm tên bài giảng..." aria-label="Tìm tên bài giảng" />
+        <select id="lesson-status-filter" class="form-select" aria-label="Lọc trạng thái bài giảng">
           <option value="all">Tất cả trạng thái</option>
           <option value="published">Đã xuất bản</option>
           <option value="draft">Bản nháp</option>
@@ -53,40 +54,40 @@
         </div>
       </div>
 
-      <div id="lesson-preview-box" style="display:none;"></div>
+      <div id="lesson-preview-box" hidden></div>
 
       <form id="lesson-form" novalidate>
           <input type="hidden" name="id" id="field-id" />
 
           <div class="form-group">
-            <label class="form-label">Tiêu đề bài giảng</label>
+            <label class="form-label" for="field-title">Tiêu đề bài giảng</label>
             <input class="form-control" name="title" id="field-title" placeholder="VD: Bài 7: Giao thoa ánh sáng khe Young" />
             <div class="form-error"></div>
           </div>
 
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Chuyên đề</label>
+          <div class="form-row le-field-row">
+            <div class="form-group sv2-min-w-0">
+              <label class="form-label" for="field-topic">Chuyên đề</label>
               <select class="form-select" name="topicId" id="field-topic"></select>
               <div class="form-error"></div>
             </div>
-            <div class="form-group">
-              <label class="form-label">Khóa học</label>
+            <div class="form-group sv2-min-w-0">
+              <label class="form-label" for="field-course">Khóa học</label>
               <select class="form-select" name="courseId" id="field-course"></select>
               <div class="form-error"></div>
             </div>
           </div>
 
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Gắn thí nghiệm 3D</label>
+          <div class="form-row le-field-row">
+            <div class="form-group sv2-min-w-0">
+              <label class="form-label" for="field-sim">Gắn thí nghiệm 3D</label>
               <select class="form-select" name="simId" id="field-sim"></select>
             </div>
-            <div class="form-group">
-              <label class="form-label">Thời lượng (phút) & Trạng thái</label>
+            <div class="form-group sv2-min-w-0">
+              <label class="form-label" for="field-duration">Thời lượng (phút) & Trạng thái</label>
               <div class="flex gap-2">
-                <input class="form-control" type="number" name="durationMin" id="field-duration" value="35" min="5" max="180" style="width:90px;" />
-                <select class="form-select" name="status" id="field-status">
+                <input class="form-control le-duration" type="number" name="durationMin" id="field-duration" value="35" min="5" max="180" />
+                <select class="form-select" name="status" id="field-status" aria-label="Trạng thái xuất bản">
                   <option value="published">Xuất bản</option>
                   <option value="draft">Bản nháp</option>
                   <option value="archived">Lưu trữ</option>
@@ -97,14 +98,14 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Tóm tắt ngắn</label>
+            <label class="form-label" for="field-summary">Tóm tắt ngắn</label>
             <input class="form-control" name="summary" id="field-summary" placeholder="Mô tả mục tiêu kiến thức trọng tâm..." />
             <div class="form-error"></div>
           </div>
 
           <div class="form-group">
             <div class="flex-between flex-wrap gap-2 mb-2">
-              <label class="form-label" style="margin-bottom:0;">📐 Công thức trọng tâm</label>
+              <label class="form-label sv2-mb-0">📐 Công thức trọng tâm</label>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-add-formula">+ Thêm công thức</button>
             </div>
             <div id="formula-builder-list" class="formula-builder-list"></div>
@@ -191,7 +192,7 @@
         });
 
         if (!filtered.length) {
-          tbody.innerHTML = `<tr><td colspan="4" class="text-muted" style="text-align:center;">Không có bài giảng phù hợp.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="4" class="text-muted sv2-center">Không có bài giảng phù hợp.</td></tr>`;
           return;
         }
 
@@ -380,8 +381,8 @@
       });
 
       function setEditorMode(isPreview) {
-        form.style.display = isPreview ? 'none' : 'block';
-        previewBox.style.display = isPreview ? 'block' : 'none';
+        form.hidden = isPreview;
+        previewBox.hidden = !isPreview;
         btnModeEdit.classList.toggle('btn-primary', !isPreview);
         btnModeEdit.classList.toggle('btn-secondary', isPreview);
         btnModePreview.classList.toggle('btn-primary', isPreview);
@@ -395,15 +396,15 @@
               <span class="badge ${badge.cls}">${badge.icon} ${badge.label}</span>
               <span class="badge badge-gray">⏱ ${escapeHtml(document.getElementById('field-duration').value || 35)} phút</span>
             </div>
-            <h2 style="font-size:1.35rem; margin-bottom:8px;">${escapeHtml(document.getElementById('field-title').value || 'Tiêu đề bài giảng')}</h2>
+            <h2 class="le-preview-title">${escapeHtml(document.getElementById('field-title').value || 'Tiêu đề bài giảng')}</h2>
             <p class="text-secondary text-sm mb-4">${escapeHtml(document.getElementById('field-summary').value || '')}</p>
-            ${fList.length ? `<div class="flex mb-4" style="flex-direction:column; gap:8px;">${fList.map(f => `
+            ${fList.length ? `<div class="le-preview-formulas mb-4">${fList.map(f => `
               <div class="formula-box">
                 <div class="text-xs text-muted">${formatPhysicsHtml(f.name)}</div>
-                <div class="mono" style="font-weight:700;">${formatPhysicsHtml(f.expression)}</div>
+                <div class="mono sv2-fw-700">${formatPhysicsHtml(f.expression)}</div>
                 ${f.note ? `<div class="text-xs text-muted mt-1">${formatPhysicsHtml(f.note)}</div>` : ''}
               </div>`).join('')}</div>` : ''}
-            <div style="font-size:0.9rem; line-height:1.65; padding-top:10px; border-top:1px solid var(--border-color);">${htmlContent ? formatPhysicsInHtml(htmlContent) : '<p class="text-muted">Chưa có nội dung.</p>'}</div>
+            <div class="le-preview-content">${htmlContent ? formatPhysicsInHtml(htmlContent) : '<p class="text-muted">Chưa có nội dung.</p>'}</div>
           `;
         }
       }

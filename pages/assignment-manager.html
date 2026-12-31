@@ -6,11 +6,12 @@
   <title>Quản lý Bài tập, Đề kiểm tra & Chấm điểm — PhysicsSim</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
+  <link rel="stylesheet" href="../css/teacher.css" />
 </head>
 <body>
   <header id="app-navbar"></header>
 
-  <main class="container" style="padding-bottom:36px;">
+  <main class="container sv2-main-pad">
     <div class="studio-bar">
       <div class="studio-bar-tabs">
         <button class="tab-btn active" data-asg-tab="manage">📋 Quản lý bài tập & đề kiểm tra</button>
@@ -24,7 +25,7 @@
 
     <!-- Tab 1: Quản lý đề -->
     <section id="panel-manage">
-      <div class="grid-asg-split">
+      <div class="grid-2 am-manage-grid">
         <section class="card">
           <h3 class="mb-3">📋 Danh sách bài tập & đề kiểm tra</h3>
           <div class="table-wrap">
@@ -89,20 +90,20 @@
 
             <div class="form-group">
               <div class="flex-between flex-wrap gap-2 mb-2">
-                <label class="form-label" style="margin:0;">Chọn câu hỏi từ ngân hàng (<span id="selected-q-count">0</span> câu đã chọn)</label>
-                <button type="button" class="btn btn-outline btn-sm" id="btn-auto-pick-5" style="padding:3px 9px; font-size:0.74rem;">⚡ Chọn nhanh 5 câu</button>
+                <label class="form-label sv2-m-0">Chọn câu hỏi từ ngân hàng (<span id="selected-q-count">0</span> câu đã chọn)</label>
+                <button type="button" class="btn btn-outline btn-sm am-picker-auto-btn" id="btn-auto-pick-5">⚡ Chọn nhanh 5 câu</button>
               </div>
               <div class="flex gap-2 flex-wrap mb-2">
-                <input type="search" id="qp-search" class="form-control" placeholder="Tìm câu hỏi..." style="flex:1; min-width:120px; padding:5px 8px; font-size:0.8rem;" />
-                <select id="qp-topic" class="form-select" style="width:auto; padding:5px 8px; font-size:0.8rem;"><option value="all">Mọi chuyên đề</option></select>
-                <select id="qp-diff" class="form-select" style="width:auto; padding:5px 8px; font-size:0.8rem;">
+                <input type="search" id="qp-search" class="form-control am-picker-search" placeholder="Tìm câu hỏi..." aria-label="Tìm câu hỏi trong ngân hàng" />
+                <select id="qp-topic" class="form-select am-picker-select" aria-label="Lọc câu hỏi theo chuyên đề"><option value="all">Mọi chuyên đề</option></select>
+                <select id="qp-diff" class="form-select am-picker-select" aria-label="Lọc câu hỏi theo độ khó">
                   <option value="all">Mọi độ khó</option>
                   <option value="Cơ bản">Cơ bản</option>
                   <option value="Trung bình">Trung bình</option>
                   <option value="Nâng cao">Nâng cao</option>
                 </select>
               </div>
-              <div id="question-picker" style="max-height:240px; overflow-y:auto; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px; display:flex; flex-direction:column; gap:6px;"></div>
+              <div id="question-picker" class="am-picker-list"></div>
             </div>
 
             <div class="flex gap-2">
@@ -115,7 +116,7 @@
     </section>
 
     <!-- Tab 2: Chấm điểm & Phản hồi bài nộp -->
-    <section id="panel-grading" style="display:none;">
+    <section id="panel-grading" hidden>
       <div class="card">
         <div class="filter-bar">
           <select id="grade-asg-filter" class="form-select">
@@ -151,23 +152,23 @@
 
   <!-- Modal Chấm điểm & Gửi nhận xét -->
   <div class="modal-backdrop" id="grade-modal">
-    <div class="modal" style="max-width:740px;">
+    <div class="modal am-modal-wide">
       <div class="modal-header">
         <h3>✍️ Chấm điểm & Phản hồi bài nộp</h3>
-        <button class="btn btn-ghost btn-sm" id="btn-close-grade">✕</button>
+        <button class="btn btn-ghost btn-sm" id="btn-close-grade" aria-label="Đóng modal chấm điểm">✕</button>
       </div>
       <form id="grade-form" novalidate>
         <div class="modal-body">
           <input type="hidden" name="id" id="g-sub-id" />
-          <div class="flex-between flex-wrap gap-2 mb-3 text-sm" style="padding:10px 12px; border-radius:var(--radius-sm); background:var(--bg-surface-2); border:1px solid var(--border-color);">
+          <div class="flex-between flex-wrap gap-2 mb-3 text-sm am-grade-meta">
             <div><strong>Sinh viên:</strong> <span id="g-student-name"></span></div>
             <div><strong>Bài kiểm tra:</strong> <span id="g-asg-title"></span></div>
             <div class="mono text-xs" id="g-meta-stats"></div>
           </div>
 
           <div class="mb-3">
-            <div class="text-xs text-muted mb-2" style="font-weight:700; text-transform:uppercase;">📋 Chi tiết bài làm & khái niệm liên quan</div>
-            <div id="g-answers-review" style="max-height:220px; overflow-y:auto; padding-right:4px;"></div>
+            <div class="text-xs text-muted mb-2 sv2-section-kicker">📋 Chi tiết bài làm & khái niệm liên quan</div>
+            <div id="g-answers-review" class="am-answers-review"></div>
           </div>
 
           <div class="form-row">
@@ -269,8 +270,8 @@
             </div>
           </div>
 
-          <div id="q-numeric-fields" style="display:none;">
-            <div class="form-row-3">
+          <div id="q-numeric-fields" hidden>
+            <div class="form-row am-num-row">
               <div class="form-group"><label class="form-label">Đáp án số</label><input class="form-control mono" type="number" step="any" id="q-num-ans" placeholder="VD: 9.81" /></div>
               <div class="form-group"><label class="form-label">Đơn vị</label><input class="form-control" id="q-num-unit" placeholder="VD: m/s², N, W" /></div>
               <div class="form-group"><label class="form-label">Sai số (%)</label><input class="form-control mono" type="number" step="0.5" min="0.5" max="20" id="q-num-tol" value="3" /></div>
@@ -349,8 +350,8 @@
           document.querySelectorAll('[data-asg-tab]').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
           const isManage = btn.dataset.asgTab === 'manage';
-          document.getElementById('panel-manage').style.display = isManage ? 'block' : 'none';
-          document.getElementById('panel-grading').style.display = isManage ? 'none' : 'block';
+          document.getElementById('panel-manage').hidden = !isManage;
+          document.getElementById('panel-grading').hidden = isManage;
         });
       });
 
@@ -369,15 +370,15 @@
         pickerEl.innerHTML = visibleQs.length ? visibleQs.map(q => {
           const badge = getTopicBadge(q.topicId);
           return `
-            <div class="flex-between gap-2" style="align-items:flex-start; padding:5px 6px; border-radius:6px; background:var(--bg-surface-2);">
-              <label class="checkbox-row" style="align-items:flex-start; font-weight:500; font-size:0.81rem; flex:1; min-width:0; cursor:pointer;">
-                <input type="checkbox" class="q-check" value="${escapeHtml(q.id)}" ${selectedQIds.has(q.id) ? 'checked' : ''} style="margin-top:3px;" />
-                <span><span class="badge ${badge.cls}" style="font-size:0.65rem; padding:2px 6px;">${badge.label}</span> <span class="badge badge-gray" style="font-size:0.65rem; padding:2px 6px;">${escapeHtml(q.difficulty || 'Cơ bản')}</span> ${escapeHtml(q.question)}</span>
+            <div class="flex-between gap-2 am-picker-item">
+              <label class="checkbox-row am-picker-label">
+                <input type="checkbox" class="q-check am-picker-checkbox" value="${escapeHtml(q.id)}" ${selectedQIds.has(q.id) ? 'checked' : ''} />
+                <span><span class="badge ${badge.cls} am-badge-sm">${badge.label}</span> <span class="badge badge-gray am-badge-sm">${escapeHtml(q.difficulty || 'Cơ bản')}</span> ${escapeHtml(q.question)}</span>
               </label>
-              <button type="button" class="btn btn-ghost btn-sm" data-edit-q="${escapeHtml(q.id)}" title="Sửa câu hỏi" style="padding:2px 6px; font-size:0.75rem; flex-shrink:0;">✏️</button>
+              <button type="button" class="btn btn-ghost btn-sm am-edit-q-btn" data-edit-q="${escapeHtml(q.id)}" title="Sửa câu hỏi">✏️</button>
             </div>
           `;
-        }).join('') : `<div class="text-xs text-muted" style="text-align:center; padding:12px;">Không có câu hỏi phù hợp bộ lọc.</div>`;
+        }).join('') : `<div class="text-xs text-muted am-picker-empty">Không có câu hỏi phù hợp bộ lọc.</div>`;
 
         updateSelectedCount();
         pickerEl.querySelectorAll('.q-check').forEach(cb => {
@@ -535,7 +536,7 @@
         });
 
         if (!filtered.length) {
-          gradeTbody.innerHTML = `<tr><td colspan="7" class="text-muted" style="text-align:center;">Không có bài nộp nào phù hợp bộ lọc.</td></tr>`;
+          gradeTbody.innerHTML = `<tr><td colspan="7" class="text-muted sv2-center">Không có bài nộp nào phù hợp bộ lọc.</td></tr>`;
           return;
         }
 
@@ -561,7 +562,7 @@
               <td class="mono">${s.correctCount}/${s.totalQuestions}</td>
               <td><span class="badge ${s.score >= 8 ? 'badge-green' : s.score >= 5 ? 'badge-yellow' : 'badge-red'} mono">${s.score}</span></td>
               <td><span class="badge ${stCls}">${stLabel}</span></td>
-              <td class="text-xs text-secondary" style="max-width:240px;">${escapeHtml(s.feedback || '— Chưa có nhận xét —')}</td>
+              <td class="text-xs text-secondary am-feedback-col">${escapeHtml(s.feedback || '— Chưa có nhận xét —')}</td>
               <td>
                 <div class="flex gap-2">
                   <button class="btn btn-primary btn-sm" data-grade="${escapeHtml(s.id)}">Chấm / Nhận xét</button>
@@ -717,6 +718,7 @@
 
       document.getElementById('btn-close-grade').addEventListener('click', () => gradeModal.classList.remove('open'));
       document.getElementById('btn-cancel-grade').addEventListener('click', () => gradeModal.classList.remove('open'));
+      gradeModal.addEventListener('click', (e) => { if (e.target === gradeModal) gradeModal.classList.remove('open'); });
       gradeAsgFilter.addEventListener('change', renderSubmissions);
       gradeStatusFilter.addEventListener('change', renderSubmissions);
 
@@ -799,8 +801,8 @@
         qModalTitle.textContent = q ? '✏️ Chỉnh sửa câu hỏi' : '➕ Thêm câu hỏi vào ngân hàng';
         const isNum = q?.type === 'numeric';
         qTypeSel.value = isNum ? 'numeric' : 'mcq';
-        qMcqBox.style.display = isNum ? 'none' : 'block';
-        qNumBox.style.display = isNum ? 'block' : 'none';
+        qMcqBox.hidden = isNum;
+        qNumBox.hidden = !isNum;
         if (q) {
           document.getElementById('q-topic').value = q.topicId || topics[0]?.id || '';
           document.getElementById('q-diff').value = q.difficulty || 'Cơ bản';
@@ -825,12 +827,19 @@
 
       qTypeSel.addEventListener('change', () => {
         const isNum = qTypeSel.value === 'numeric';
-        qMcqBox.style.display = isNum ? 'none' : 'block';
-        qNumBox.style.display = isNum ? 'block' : 'none';
+        qMcqBox.hidden = isNum;
+        qNumBox.hidden = !isNum;
       });
       document.getElementById('btn-open-new-q').addEventListener('click', () => openQuestionModal(null));
       document.getElementById('btn-close-q').addEventListener('click', () => qModal.classList.remove('open'));
       document.getElementById('btn-cancel-q').addEventListener('click', () => qModal.classList.remove('open'));
+      qModal.addEventListener('click', (e) => { if (e.target === qModal) qModal.classList.remove('open'); });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (gradeModal.classList.contains('open')) gradeModal.classList.remove('open');
+          if (qModal.classList.contains('open')) qModal.classList.remove('open');
+        }
+      });
 
       qForm.addEventListener('submit', async (e) => {
         e.preventDefault();

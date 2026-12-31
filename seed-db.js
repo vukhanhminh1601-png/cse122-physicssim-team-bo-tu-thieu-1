@@ -432,10 +432,18 @@ const notifications = [
 ];
 
 const notifTemplates = [
-  ['Thông báo Lớp K26-CNTT01', 'Nhắc sinh viên xem lại sơ đồ 2D mạch điện nối tiếp và song song trước buổi thực hành.', 'info'],
-  ['Thông báo Lớp K26-KTDD02', 'Hạn chót nộp bài tập thực hành Định luật Ohm là 20h00 thứ Sáu tuần này.', 'warning'],
-  ['Thông báo Lớp K26-CK03', 'Đã mở bài giảng tương tác Biểu đồ lực FBD trên mặt phẳng nghiêng.', 'info'],
-  ['Thông báo Lớp K26-VL04', 'Mời các bạn thử nghiệm tính năng click mặt nước 3D ở thí nghiệm Giao thoa sóng.', 'success']
+  ['Lịch thực hành Mạch điện 3D (các lớp K26)', 'Sinh viên xem lại sơ đồ 2D mạch điện nối tiếp và song song trước buổi thực hành tuần này.', 'info'],
+  ['Nhắc hạn bài tập Định luật Ohm (K26-KTDD02)', 'Hạn chót nộp bài tập thực hành Định luật Ohm là 20h00 thứ Sáu tuần này.', 'warning'],
+  ['Mở bài giảng Biểu đồ lực FBD (K26-CK03)', 'Đã mở bài giảng tương tác Biểu đồ lực FBD trên mặt phẳng nghiêng kèm bài tập vẽ vector.', 'info'],
+  ['Thí nghiệm Giao thoa sóng 3D (K26-VL04)', 'Mời các bạn thử nghiệm tính năng tương tác trên mặt nước 3D ở chuyên đề Giao thoa sóng.', 'success'],
+  ['Cập nhật hướng dẫn Chu trình Carnot 4 kỳ', 'Các lớp K26 xem lại công thức đoạn nhiệt TV^(γ-1) = const và giản đồ p–V trong Lab Nhiệt học 3D.', 'info'],
+  ['Kiểm tra nhanh Từ trường & Lực Lorentz', 'Sinh viên ôn lại quy tắc nắm tay phải với ống dây Solenoid và chiều lực Lorentz cho Electron/Proton.', 'warning'],
+  ['Gợi ý ôn tập Khúc xạ & Phản xạ toàn phần', 'Mở mô phỏng Lăng kính Thủy tinh Crown (n = 1.52) và Thủy tinh chì (n = 1.66) để so sánh góc lệch D.', 'info'],
+  ['Mở bộ 24 thẻ Flashcard ôn thi nhanh', 'Mục Luyện tập đã bổ sung bộ lọc thẻ chưa thuộc cho toàn bộ 6 chuyên đề Vật lý đại cương.', 'success'],
+  ['Lưu ý định dạng câu hỏi tự nhập số', 'Khi làm bài kiểm tra câu hỏi số học, chú ý đổi đại lượng về chuẩn SI trước khi nhập kết quả (± sai số %).', 'warning'],
+  ['Công bố đáp án tham khảo Ném xiên 3D', 'Các em có thể xem lại lời giải chi tiết bài Động lực học trong mục Tiến độ học tập của tôi.', 'info'],
+  ['Nhắc chuẩn bị Sóng dừng trên dây đàn hồi', 'Thực hành quan sát nút/bụng với bậc hài n = 1..5 và kiểm chứng hệ thức λ = 2L/n trước buổi học.', 'info'],
+  ['Hoàn thiện hồ sơ & kiểm tra email lớp', 'Đề nghị sinh viên rà soát họ tên, mã lớp trong trang Hồ sơ cá nhân để xuất bảng điểm chính xác.', 'success']
 ];
 
 for (let i = 0; i < 12; i++) {

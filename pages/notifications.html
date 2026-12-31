@@ -6,6 +6,7 @@
   <title>Thông báo — PhysicsSim</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
+  <link rel="stylesheet" href="../css/teacher.css" />
 </head>
 <body>
   <header id="app-navbar"></header>
@@ -21,13 +22,13 @@
     </div>
   </section>
 
-  <main class="container" style="padding-bottom:48px;">
+  <main class="container sv2-main-pad-md">
     <div class="tabs">
       <button class="tab-btn active" data-noti-tab="all">Tất cả</button>
       <button class="tab-btn" data-noti-tab="unread">Chưa đọc</button>
     </div>
 
-    <div id="notifications-list" class="flex" style="flex-direction:column; gap:12px;"></div>
+    <div id="notifications-list" class="nf-list"></div>
   </main>
 
   <footer id="app-footer"></footer>
@@ -81,7 +82,7 @@
         const isBroadcast = n.userId === 'all';
         const delLabel = isBroadcast && user?.role !== 'admin' ? 'Ẩn' : 'Xóa';
         return `
-          <article class="card flex-between flex-wrap gap-3" style="${!read ? 'border-left:4px solid var(--primary);' : 'opacity:0.84;'}">
+          <article class="card flex-between flex-wrap gap-3 ${!read ? 'nf-card-unread' : 'nf-card-read'}">
             <div>
               <div class="flex gap-2 mb-2">
                 <span>${typeIcons[n.type] || '🔔'}</span>

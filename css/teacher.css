@@ -1,0 +1,424 @@
+/* ==========================================================================
+   PhysicsSim — Stylesheet riêng cho phân hệ Giảng viên & Cá nhân (SV2)
+   Chỉ nạp trên: lesson-editor, sim-editor, assignment-manager, class-stats,
+   profile, notifications — không ảnh hưởng CSS của SV1 / SV3.
+   ========================================================================== */
+
+/* Shared SV2 utilities */
+.sv2-main-pad { padding-bottom: 36px; }
+.sv2-main-pad-md { padding-bottom: 48px; }
+.sv2-main-pad-lg { padding-bottom: 56px; }
+.sv2-center { text-align: center; }
+.sv2-left { text-align: left; }
+.sv2-right { text-align: right; }
+.sv2-align-center { align-items: center; }
+.sv2-align-start { align-items: flex-start; }
+.sv2-flex-col { display: flex; flex-direction: column; }
+.sv2-grow { flex: 1; min-width: 0; }
+.sv2-shrink-0 { flex-shrink: 0; }
+.sv2-min-w-0 { min-width: 0; }
+.sv2-w-full { width: 100%; }
+.sv2-m-0 { margin: 0; }
+.sv2-mb-0 { margin-bottom: 0; }
+.sv2-fw-500 { font-weight: 500; }
+.sv2-fw-600 { font-weight: 600; }
+.sv2-fw-700 { font-weight: 700; }
+.sv2-pointer { cursor: pointer; }
+.sv2-nowrap { white-space: nowrap; }
+.sv2-break-all { word-break: break-all; }
+.sv2-break-word { word-break: break-word; }
+.sv2-truncate {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sv2-section-kicker {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.sv2-section-kicker-wide {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ==========================================================================
+   lesson-editor.html (.le-*)
+   ========================================================================== */
+.le-studio-grid {
+  grid-template-columns: minmax(0, 1.1fr) minmax(440px, 1fr);
+}
+.le-search {
+  flex: 1;
+  min-width: 180px;
+}
+.le-duration {
+  width: 90px;
+  flex-shrink: 0;
+}
+.le-field-row {
+  align-items: start;
+}
+.le-field-row .form-select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 44px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.le-preview-title {
+  font-size: 1.35rem;
+  margin-bottom: 8px;
+}
+.le-preview-formulas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.le-preview-content {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+/* ==========================================================================
+   sim-editor.html (.se-*)
+   ========================================================================== */
+.se-sidebar-title {
+  font-size: 0.92rem;
+  margin: 0;
+}
+.se-preview-host {
+  width: 100%;
+  height: 100%;
+}
+.se-defaults-card {
+  background: var(--bg-surface-2);
+  padding: 10px 12px;
+}
+.se-defaults-title {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.se-item-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.se-badge-sm {
+  font-size: 0.65rem;
+  padding: 2px 6px;
+}
+.se-action-btn {
+  padding: 3px 7px;
+  font-size: 0.72rem;
+}
+.se-empty {
+  padding: 10px;
+  text-align: center;
+}
+
+/* ==========================================================================
+   assignment-manager.html (.am-*)
+   ========================================================================== */
+.am-manage-grid {
+  grid-template-columns: 1.25fr 1fr;
+  align-items: start;
+}
+.am-picker-auto-btn {
+  padding: 3px 9px;
+  font-size: 0.74rem;
+}
+.am-picker-search {
+  flex: 1;
+  min-width: 120px;
+  padding: 5px 8px;
+  font-size: 0.8rem;
+}
+.am-picker-select {
+  width: auto;
+  padding: 5px 8px;
+  font-size: 0.8rem;
+}
+.am-picker-list {
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.am-picker-item {
+  align-items: flex-start;
+  padding: 5px 6px;
+  border-radius: 6px;
+  background: var(--bg-surface-2);
+}
+.am-picker-label {
+  align-items: flex-start;
+  font-weight: 500;
+  font-size: 0.81rem;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.am-picker-checkbox {
+  margin-top: 3px;
+}
+.am-badge-sm {
+  font-size: 0.65rem;
+  padding: 2px 6px;
+}
+.am-edit-q-btn {
+  padding: 2px 6px;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+.am-picker-empty {
+  text-align: center;
+  padding: 12px;
+}
+.am-feedback-col {
+  max-width: 240px;
+}
+.am-modal-wide {
+  max-width: 740px;
+}
+.am-grade-meta {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-color);
+}
+.am-answers-review {
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.am-num-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* ==========================================================================
+   class-stats.html (.cs-*)
+   ========================================================================== */
+.cs-search-stu {
+  width: 255px;
+  max-width: 100%;
+  padding: 7px 12px;
+  font-size: 0.84rem;
+}
+.cs-filter-sel {
+  width: auto;
+  min-width: 140px;
+  padding: 7px 12px;
+  font-size: 0.84rem;
+}
+.cs-filter-sel-wide {
+  width: auto;
+  min-width: 150px;
+  padding: 7px 12px;
+  font-size: 0.84rem;
+}
+.cs-th-student { min-width: 185px; }
+.cs-th-progress { min-width: 125px; }
+.cs-th-note { min-width: 145px; }
+.cs-empty-cell { text-align: center; padding: 24px; }
+.cs-empty-cell-lg { text-align: center; padding: 28px; }
+.cs-kpi-row { gap: 10px; }
+.cs-bar-chart-sm { gap: 8px; }
+.cs-misconception-grid { gap: 10px; }
+.cs-misconception-card {
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-surface);
+}
+.cs-misconception-info {
+  flex: 1;
+  min-width: 180px;
+}
+.cs-materials-grid {
+  align-items: start;
+}
+.cs-materials-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 480px;
+  padding-right: 4px;
+}
+.cs-materials-added-wrap {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+}
+.cs-materials-added-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cs-material-link {
+  font-weight: 600;
+  font-size: 0.87rem;
+  color: var(--text-primary);
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cs-notice-target {
+  width: auto;
+  min-width: 160px;
+}
+.cs-notice-input {
+  flex: 1;
+  min-width: 220px;
+}
+.cs-notice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cs-notice-item-compact {
+  padding: 10px 12px;
+}
+.cs-notice-item-desc {
+  font-weight: 600;
+  font-size: 0.86rem;
+}
+.cs-notice-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.cs-modal-stu {
+  max-width: 680px;
+}
+.cs-modal-qg {
+  max-width: 720px;
+}
+.cs-modal-footer-split {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.cs-remind-wrap {
+  flex: 1;
+  min-width: 260px;
+}
+.cs-remind-input {
+  flex: 1;
+  padding: 7px 10px;
+  font-size: 0.84rem;
+}
+.cs-qg-meta-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-color);
+}
+
+/* Semantic <progress> bars (thay thế style="width: ...%") */
+.cs-progress {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 10px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--bg-surface-2);
+  overflow: hidden;
+}
+.cs-progress-sm {
+  height: 8px;
+}
+.cs-progress::-webkit-progress-bar {
+  background: var(--bg-surface-2);
+  border-radius: var(--radius-full);
+}
+.cs-progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--primary), var(--primary-2));
+  border-radius: var(--radius-full);
+  transition: width 0.35s ease;
+}
+.cs-progress::-moz-progress-bar {
+  background: linear-gradient(90deg, var(--primary), var(--primary-2));
+  border-radius: var(--radius-full);
+}
+
+.cs-progress-green::-webkit-progress-value { background: #15803d; }
+.cs-progress-green::-moz-progress-bar { background: #15803d; }
+.cs-progress-blue::-webkit-progress-value { background: #0284c7; }
+.cs-progress-blue::-moz-progress-bar { background: #0284c7; }
+.cs-progress-amber::-webkit-progress-value { background: #b45309; }
+.cs-progress-amber::-moz-progress-bar { background: #b45309; }
+.cs-progress-red::-webkit-progress-value { background: #b91c1c; }
+.cs-progress-red::-moz-progress-bar { background: #b91c1c; }
+
+.cs-topic-mechanics::-webkit-progress-value { background: var(--color-mechanics); }
+.cs-topic-mechanics::-moz-progress-bar { background: var(--color-mechanics); }
+.cs-topic-thermo::-webkit-progress-value { background: var(--color-thermo); }
+.cs-topic-thermo::-moz-progress-bar { background: var(--color-thermo); }
+.cs-topic-electric::-webkit-progress-value { background: var(--color-electric); }
+.cs-topic-electric::-moz-progress-bar { background: var(--color-electric); }
+.cs-topic-magnetism::-webkit-progress-value { background: var(--color-magnetism); }
+.cs-topic-magnetism::-moz-progress-bar { background: var(--color-magnetism); }
+.cs-topic-optics::-webkit-progress-value { background: var(--color-optics); }
+.cs-topic-optics::-moz-progress-bar { background: var(--color-optics); }
+.cs-topic-waves::-webkit-progress-value { background: var(--color-waves); }
+.cs-topic-waves::-moz-progress-bar { background: var(--color-waves); }
+
+/* ==========================================================================
+   profile.html (.pf-*) & notifications.html (.nf-*)
+   ========================================================================== */
+.pf-guest-card {
+  max-width: 520px;
+  margin: 0 auto;
+  text-align: center;
+}
+.pf-grid {
+  grid-template-columns: 1fr 1.6fr;
+  align-items: start;
+}
+.pf-avatar-lg {
+  width: 76px;
+  height: 76px;
+  font-size: 1.7rem;
+  margin: 0 auto 14px;
+}
+.pf-meta {
+  text-align: left;
+  border-top: 1px solid var(--border-color);
+  padding-top: 14px;
+}
+.nf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.nf-card-unread {
+  border-left: 4px solid var(--primary);
+}
+.nf-card-read {
+  opacity: 0.84;
+}
+
+/* Responsive riêng cho SV2 (không chạm css/responsive.css của SV1) */
+@media (max-width: 1024px) {
+  .am-manage-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 768px) {
+  .pf-grid {
+    grid-template-columns: 1fr;
+  }
+  .am-num-row {
+    grid-template-columns: 1fr;
+  }
+}
