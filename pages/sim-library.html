@@ -46,7 +46,7 @@
 
   <script src="../js/db-fallback.js"></script>
   <script type="module">
-    import { initApp, escapeHtml, getTopicBadge } from '../js/main.js';
+    import { initApp, escapeHtml, formatPhysicsHtml, getTopicBadge } from '../js/main.js';
     import { api } from '../js/api.js';
 
     await initApp();
@@ -103,7 +103,7 @@
               </div>
               <h3 style="margin-bottom:8px;">${typeIcons[s.type] || '⚛️'} ${escapeHtml(s.title)}</h3>
               <p class="text-secondary text-sm mb-3">${escapeHtml(s.description)}</p>
-              <div class="formula-box mb-3">${escapeHtml(s.formulaText || '')}</div>
+              <div class="formula-box mb-3">${formatPhysicsHtml(s.formulaText || '')}</div>
               <div class="flex flex-wrap gap-2">${paramSummary}</div>
             </div>
             <div class="flex-between" style="padding-top:12px; border-top:1px solid var(--border-color);">

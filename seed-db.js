@@ -64,10 +64,28 @@ function isoDaysAgo(daysAgo, hour = 9, minute = 0) {
 // Đọc dữ liệu gốc hiện có để giữ nguyên toàn bộ học liệu đã biên soạn
 const existingDb = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
 
-// 1. Giữ nguyên học liệu tĩnh
+// 1. Giữ nguyên học liệu tĩnh & áp dụng các bản vá kiến thức Vật lý chuẩn từ PR #4
 const topics = existingDb.topics || [];
-const courses = existingDb.courses || [];
-const lessons = existingDb.lessons || [];
+const courses = (existingDb.courses || []).map(c => {
+  if (c.id === 'c-phys105') return { ...c, code: 'PHYS104' };
+  if (c.id === 'c-phys104') return { ...c, code: 'PHYS105' };
+  return c;
+});
+const lessons = (existingDb.lessons || []).map(l => {
+  if (!Array.isArray(l.formulas)) return l;
+  return {
+    ...l,
+    formulas: l.formulas.map(f => {
+      if (f.name === 'Độ biến thiên Entropy') {
+        return { ...f, expression: 'ΔS ≥ ∫ (δQ / T) ⇒ Hệ cô lập (δQ = 0): ΔS ≥ 0' };
+      }
+      if (f.name === 'Định luật Ohm toàn mạch') {
+        return { ...f, name: 'Định luật Ohm cho đoạn mạch' };
+      }
+      return f;
+    })
+  };
+});
 const ELEC_UPGRADES = {
   'sim-elec-1': {
     title: 'VD 1: Mạch kín & Định luật Ohm (12V, R = 8Ω)',
@@ -108,9 +126,32 @@ const ELEC_UPGRADES = {
     description: 'Chiếu chùm sáng trắng qua lăng kính thủy tinh chì (n = 1.66) để tách thành 7 tia màu cầu vồng trên màn hứng quang phổ.'
   }
 };
-const simulations = (existingDb.simulations || []).map(s => ELEC_UPGRADES[s.id] ? { ...s, ...ELEC_UPGRADES[s.id] } : s);
-const flashcards = existingDb.flashcards || [];
-const questions = existingDb.questions || [];
+const FBD_MU_PATCH = {
+  'sim-fbd-1': { muStatic: 0.22, muKinetic: 0.17 },
+  'sim-fbd-2': { muStatic: 0.55, muKinetic: 0.42 }
+};
+const simulations = (existingDb.simulations || []).map(s => {
+  const next = ELEC_UPGRADES[s.id] ? { ...s, ...ELEC_UPGRADES[s.id] } : { ...s };
+  if (FBD_MU_PATCH[s.id]) {
+    next.defaultParams = { ...(next.defaultParams || {}), ...FBD_MU_PATCH[s.id] };
+  }
+  return next;
+});
+const flashcards = (existingDb.flashcards || []).map(f => {
+  if (f.topicId === 't-thermo' && f.formula && f.formula.includes('p·V^γ')) {
+    return { ...f, formula: 'Q = 0  ⇒  ΔU = A ; p·V^(γ) = const' };
+  }
+  if (f.topicId === 't-electric' && f.formula && f.formula.includes('I_quy_ước')) {
+    return { ...f, formula: 'v_drift ↑↓ I (quy ước)' };
+  }
+  return f;
+});
+const questions = (existingDb.questions || []).map(q => {
+  if (q.id === 'q-10') {
+    return { ...q, question: 'Một bóng đèn có điện trở R_đèn = 8 Ω đang có dòng điện cường độ I = 1.0 A chạy qua. Công suất tiêu thụ trên bóng đèn là bao nhiêu?' };
+  }
+  return q;
+});
 const assignments = existingDb.assignments || [];
 
 // 2. Mở rộng bảng users -> 40 tài khoản (1 admin, 4 giảng viên, 35 sinh viên)

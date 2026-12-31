@@ -151,7 +151,7 @@
 
   <script src="../js/db-fallback.js"></script>
   <script type="module">
-    import { initApp, getCurrentUser, escapeHtml, formatPhysicsHtml, formatPhysicsInHtml, getTopicBadge, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, escapeHtml, sanitizeRichHtml, formatPhysicsHtml, formatPhysicsInHtml, getTopicBadge, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { validateForm, rules } from '../js/validation.js';
 
@@ -161,12 +161,12 @@
       const [topics, courses, sims] = await Promise.all([
         api.getAll('topics'),
         api.getAll('courses'),
-        api.getAll('simulations')
+        api.getAll('simulations', { status: 'published' })
       ]);
 
-      document.getElementById('field-topic').innerHTML = topics.map(t => `<option value="${t.id}">${t.icon} ${escapeHtml(t.name)}</option>`).join('');
-      document.getElementById('field-course').innerHTML = courses.map(c => `<option value="${c.id}">${escapeHtml(c.code)} — ${escapeHtml(c.title)}</option>`).join('');
-      document.getElementById('field-sim').innerHTML = `<option value="">Không gắn</option>` + sims.map(s => `<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('');
+      document.getElementById('field-topic').innerHTML = topics.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.icon)} ${escapeHtml(t.name)}</option>`).join('');
+      document.getElementById('field-course').innerHTML = courses.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.code)} — ${escapeHtml(c.title)}</option>`).join('');
+      document.getElementById('field-sim').innerHTML = `<option value="">Không gắn</option>` + sims.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.title)}</option>`).join('');
 
       const form = document.getElementById('lesson-form');
       const heading = document.getElementById('editor-heading');
@@ -214,8 +214,8 @@
               <td><span class="badge ${stCls}">${stText}</span></td>
               <td>
                 <div class="flex gap-2">
-                  <button class="btn btn-secondary btn-sm" data-edit="${l.id}">Sửa</button>
-                  <button class="btn btn-danger btn-sm" data-archive="${l.id}">
+                  <button class="btn btn-secondary btn-sm" data-edit="${escapeHtml(l.id)}">Sửa</button>
+                  <button class="btn btn-danger btn-sm" data-archive="${escapeHtml(l.id)}">
                     ${l.status === 'archived' ? 'Khôi phục' : 'Lưu trữ'}
                   </button>
                 </div>
@@ -233,9 +233,19 @@
             const item = lessons.find(x => x.id === btn.dataset.archive);
             if (!item) return;
             const nextStatus = item.status === 'archived' ? 'published' : 'archived';
-            await api.update('lessons', item.id, { status: nextStatus });
-            showToast(nextStatus === 'archived' ? 'Đã lưu trữ bài giảng.' : 'Đã khôi phục bài giảng.', 'info');
-            await loadLessons();
+            if (!confirm(`Xác nhận ${nextStatus === 'archived' ? 'lưu trữ' : 'khôi phục'} bài giảng "${item.title}"?`)) return;
+            btn.disabled = true;
+            try {
+              await api.update('lessons', item.id, { status: nextStatus });
+              await api.logActivity(user?.name || 'Giảng viên', `${nextStatus === 'archived' ? 'Lưu trữ' : 'Khôi phục'} bài giảng "${item.title}"`, 'lesson');
+              showToast(nextStatus === 'archived' ? 'Đã lưu trữ bài giảng.' : 'Đã khôi phục bài giảng.', 'info');
+              await loadLessons();
+            } catch (err) {
+              console.error('[lesson-editor archive]', err);
+              showToast('Không thể cập nhật trạng thái bài giảng.', 'error');
+            } finally {
+              btn.disabled = false;
+            }
           });
         });
       }
@@ -253,16 +263,7 @@
       richEditor.addEventListener('focus', () => { lastFocusedField = richEditor; });
 
       function sanitizeLessonHtml(raw) {
-        const tmp = document.createElement('div');
-        tmp.innerHTML = raw || '';
-        tmp.querySelectorAll('script, style, iframe, object, embed').forEach(el => el.remove());
-        tmp.querySelectorAll('*').forEach(el => {
-          Array.from(el.attributes).forEach(attr => {
-            if (/^on/i.test(attr.name)) el.removeAttribute(attr.name);
-            else if (attr.name === 'href' && /^\s*javascript:/i.test(attr.value)) el.removeAttribute(attr.name);
-          });
-        });
-        return tmp.innerHTML.trim();
+        return sanitizeRichHtml(raw || '').trim();
       }
 
       function syncEditorToHidden() {
@@ -412,6 +413,8 @@
 
       function resetForm() {
         form.reset();
+        form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
         setEditorMode(false);
         document.getElementById('field-id').value = '';
         setFormulaRows([]);
@@ -424,6 +427,8 @@
 
       function fillForm(lesson) {
         if (!lesson) return;
+        form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
         setEditorMode(false);
         heading.textContent = `✏️ Chỉnh sửa: ${lesson.title}`;
         document.getElementById('field-id').value = lesson.id;
@@ -467,6 +472,7 @@
         if (!valid || !contentOk) return;
 
         const formulas = readFormulaRows();
+        const existingLesson = data.id ? lessons.find(x => String(x.id) === String(data.id)) : null;
 
         const payload = {
           title: data.title,
@@ -478,21 +484,29 @@
           summary: data.summary,
           formulas,
           content: cleanedContent,
-          authorId: user?.id || 'u-gv-1'
+          authorId: existingLesson?.authorId || user?.id || 'u-gv-1'
         };
 
-        if (data.id) {
-          await api.update('lessons', data.id, payload);
-          await api.logActivity(user?.name || 'Giảng viên', `Cập nhật bài giảng "${data.title}"`, 'lesson');
-          showToast('Đã cập nhật bài giảng thành công!', 'success');
-        } else {
-          await api.create('lessons', payload);
-          await api.logActivity(user?.name || 'Giảng viên', `Tạo bài giảng mới "${data.title}"`, 'lesson');
-          showToast('Đã tạo bài giảng mới thành công!', 'success');
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          if (data.id) {
+            await api.update('lessons', data.id, payload);
+            await api.logActivity(user?.name || 'Giảng viên', `Cập nhật bài giảng "${data.title}"`, 'lesson');
+            showToast('Đã cập nhật bài giảng thành công!', 'success');
+          } else {
+            await api.create('lessons', payload);
+            await api.logActivity(user?.name || 'Giảng viên', `Tạo bài giảng mới "${data.title}"`, 'lesson');
+            showToast('Đã tạo bài giảng mới thành công!', 'success');
+          }
+          resetForm();
+          await loadLessons();
+        } catch (err) {
+          console.error('[lesson-editor save]', err);
+          showToast('Không thể lưu bài giảng. Vui lòng thử lại.', 'error');
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
         }
-
-        resetForm();
-        await loadLessons();
       });
 
       document.getElementById('btn-new-lesson').addEventListener('click', resetForm);

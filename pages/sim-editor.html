@@ -116,13 +116,16 @@
     import { initApp, getCurrentUser, escapeHtml, formatPhysicsHtml, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { validateForm, rules } from '../js/validation.js';
-    import { createProjectileSim } from '../js/modules/sim-projectile-3d.js';
-    import { createFbdSim } from '../js/modules/sim-fbd-3d.js';
-    import { createThermoSim } from '../js/modules/sim-thermo-3d.js';
-    import { createCircuitSim } from '../js/modules/sim-circuit-3d.js';
-    import { createMagnetismSim } from '../js/modules/sim-magnetism-3d.js';
-    import { createOpticsSim } from '../js/modules/sim-optics-3d.js';
-    import { createWavesSim } from '../js/modules/sim-waves-3d.js';
+
+    const ENGINE_IMPORTERS = {
+      projectile: () => import('../js/modules/sim-projectile-3d.js').then(m => m.createProjectileSim),
+      fbd: () => import('../js/modules/sim-fbd-3d.js').then(m => m.createFbdSim),
+      thermo: () => import('../js/modules/sim-thermo-3d.js').then(m => m.createThermoSim),
+      circuit: () => import('../js/modules/sim-circuit-3d.js').then(m => m.createCircuitSim),
+      magnetism: () => import('../js/modules/sim-magnetism-3d.js').then(m => m.createMagnetismSim),
+      optics: () => import('../js/modules/sim-optics-3d.js').then(m => m.createOpticsSim),
+      waves: () => import('../js/modules/sim-waves-3d.js').then(m => m.createWavesSim)
+    };
 
     const ok = await initApp({ allowedRoles: ['teacher', 'admin'] });
     if (ok) {
@@ -240,29 +243,39 @@
       let currentParams = {};
       let sims = [];
 
-      function mountPreview(type, customParams = null) {
-        if (previewSim) previewSim.dispose();
-        const cfg = ENGINE_DEFAULTS[type];
+      let mountSeq = 0;
+      async function mountPreview(type, customParams = null) {
+        const mySeq = ++mountSeq;
+        if (previewSim) {
+          previewSim.dispose();
+          previewSim = null;
+        }
+        const safeType = ENGINE_DEFAULTS[type] ? type : 'projectile';
+        const cfg = ENGINE_DEFAULTS[safeType];
         document.getElementById('active-engine-label').textContent = cfg.label;
 
-        currentParams = {};
+        // Giữ nguyên toàn bộ key vật lý sẵn có (g, coldTemp, showConventional, pitchAngle, speedV, whiteLight, phaseDiff, sourceDist...)
+        currentParams = { ...(customParams || {}) };
         const selects = cfg.selects || [];
         selects.forEach(s => {
-          currentParams[s.key] = customParams && customParams[s.key] !== undefined ? customParams[s.key] : s.def;
+          if (currentParams[s.key] === undefined) currentParams[s.key] = s.def;
         });
         cfg.fields.forEach(f => {
-          currentParams[f.key] = customParams && customParams[f.key] !== undefined ? customParams[f.key] : f.def;
+          if (currentParams[f.key] === undefined) currentParams[f.key] = f.def;
         });
-        if (type === 'fbd') currentParams.showComponents = true;
-        if (type === 'circuit') currentParams.switchClosed = true;
+        if (safeType === 'fbd' && currentParams.showComponents === undefined) currentParams.showComponents = true;
+        if (safeType === 'circuit' && currentParams.switchClosed === undefined) currentParams.switchClosed = true;
 
-        if (type === 'projectile') previewSim = createProjectileSim(previewHost, currentParams);
-        else if (type === 'fbd') previewSim = createFbdSim(previewHost, currentParams);
-        else if (type === 'thermo') previewSim = createThermoSim(previewHost, currentParams);
-        else if (type === 'circuit') previewSim = createCircuitSim(previewHost, currentParams);
-        else if (type === 'magnetism') previewSim = createMagnetismSim(previewHost, currentParams);
-        else if (type === 'optics') previewSim = createOpticsSim(previewHost, currentParams);
-        else if (type === 'waves') previewSim = createWavesSim(previewHost, currentParams);
+        try {
+          const factory = await ENGINE_IMPORTERS[safeType]();
+          if (mySeq !== mountSeq) return;
+          previewSim = factory(previewHost, currentParams);
+        } catch (err) {
+          console.warn('[sim-editor preview]', err);
+          if (mySeq === mountSeq) {
+            previewHost.innerHTML = `<div style="height:100%; display:flex; align-items:center; justify-content:center; padding:18px; text-align:center; color:#94a3b8; font-size:0.84rem;">⚠️ Không thể tải khung xem trước 3D (mất mạng / thiếu WebGL). Bạn vẫn có thể chỉnh thông số và lưu kịch bản bình thường.</div>`;
+          }
+        }
 
         const selectsHtml = selects.map(s => `
           <div class="control-group ${selects.length === 1 ? 'ctrl-full' : ''}">
@@ -298,8 +311,15 @@
             const k = slider.dataset.paramKey;
             const v = Number(slider.value);
             currentParams[k] = v;
+            const patch = { [k]: v };
+            if (safeType === 'fbd' && k === 'mu') {
+              currentParams.muStatic = v;
+              currentParams.muKinetic = Number((v * 0.75).toFixed(2));
+              patch.muStatic = currentParams.muStatic;
+              patch.muKinetic = currentParams.muKinetic;
+            }
             document.getElementById(`pv-${k}`).textContent = v;
-            previewSim?.setParams({ [k]: v });
+            previewSim?.setParams(patch);
           });
         });
       }
@@ -313,13 +333,13 @@
           <div class="studio-sim-item ${editingSimId === s.id ? 'active' : ''}">
             <div style="font-size:0.8rem; font-weight:700; line-height:1.3;">${escapeHtml(s.title)}</div>
             <div class="flex-between gap-2">
-              <span class="badge badge-blue" style="font-size:0.65rem; padding:2px 6px;">${ENGINE_DEFAULTS[s.type]?.label || s.type}</span>
+              <span class="badge badge-blue" style="font-size:0.65rem; padding:2px 6px;">${escapeHtml(ENGINE_DEFAULTS[s.type]?.label || s.type)}</span>
               <span class="badge ${s.status === 'published' ? 'badge-green' : 'badge-gray'}" style="font-size:0.65rem; padding:2px 6px;">${s.status === 'published' ? 'Xuất bản' : 'Lưu trữ'}</span>
             </div>
             <div class="flex gap-2 mt-2">
-              <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:0.72rem;" data-edit-sim="${s.id}">Sửa</button>
+              <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:0.72rem;" data-edit-sim="${escapeHtml(s.id)}">Sửa</button>
               <a class="btn btn-ghost btn-sm" style="padding:3px 7px; font-size:0.72rem;" href="./simulation.html?sim=${encodeURIComponent(s.type)}&id=${encodeURIComponent(s.id)}">Chạy</a>
-              <button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px; font-size:0.72rem;" data-archive-sim="${s.id}">${s.status === 'archived' ? 'Mở lại' : 'Lưu trữ'}</button>
+              <button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px; font-size:0.72rem;" data-archive-sim="${escapeHtml(s.id)}">${s.status === 'archived' ? 'Mở lại' : 'Lưu trữ'}</button>
             </div>
           </div>
         `).join('') || `<div class="text-xs text-muted" style="padding:10px; text-align:center;">Không tìm thấy kịch bản phù hợp.</div>`;
@@ -328,6 +348,8 @@
           btn.addEventListener('click', () => {
             const item = sims.find(x => x.id === btn.dataset.editSim);
             if (!item) return;
+            form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+            form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
             editingSimId = item.id;
             document.getElementById('sim-form-title').textContent = `⚙️ Chỉnh sửa: ${item.title}`;
             document.getElementById('sim-id').value = item.id;
@@ -346,9 +368,19 @@
             const item = sims.find(x => x.id === btn.dataset.archiveSim);
             if (!item) return;
             const next = item.status === 'archived' ? 'published' : 'archived';
-            await api.update('simulations', item.id, { status: next });
-            showToast(next === 'archived' ? 'Đã lưu trữ kịch bản.' : 'Đã kích hoạt lại kịch bản.', 'info');
-            await loadSims();
+            if (!confirm(`Xác nhận ${next === 'archived' ? 'lưu trữ' : 'mở lại'} kịch bản "${item.title}"?`)) return;
+            btn.disabled = true;
+            try {
+              await api.update('simulations', item.id, { status: next });
+              await api.logActivity(user?.name || 'Giảng viên', `${next === 'archived' ? 'Lưu trữ' : 'Mở lại'} kịch bản 3D "${item.title}"`, 'simulation');
+              showToast(next === 'archived' ? 'Đã lưu trữ kịch bản.' : 'Đã kích hoạt lại kịch bản.', 'info');
+              await loadSims();
+            } catch (err) {
+              console.error('[sim-editor archive]', err);
+              showToast('Không thể cập nhật trạng thái kịch bản.', 'error');
+            } finally {
+              btn.disabled = false;
+            }
           });
         });
       }
@@ -362,6 +394,8 @@
 
       function clearForm() {
         form.reset();
+        form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
         editingSimId = '';
         document.getElementById('sim-id').value = '';
         document.getElementById('sim-form-title').textContent = '⚙️ Tạo kịch bản mô phỏng mới';
@@ -382,6 +416,7 @@
         });
         if (!valid) return;
 
+        const existingSim = data.id ? sims.find(x => String(x.id) === String(data.id)) : null;
         const payload = {
           title: data.title,
           type: data.type,
@@ -390,21 +425,30 @@
           description: data.description,
           formulaText: data.formulaText,
           defaultParams: { ...currentParams },
-          authorId: user?.id || 'u-gv-1',
-          status: 'published'
+          authorId: existingSim?.authorId || user?.id || 'u-gv-1',
+          status: existingSim ? existingSim.status : 'published'
         };
 
-        if (data.id) {
-          await api.update('simulations', data.id, payload);
-          showToast('Đã cập nhật kịch bản 3D!', 'success');
-        } else {
-          await api.create('simulations', { ...payload, runsCount: 0 });
-          await api.logActivity(user?.name || 'Giảng viên', `Tạo kịch bản 3D "${data.title}"`, 'simulation');
-          showToast('Đã tạo kịch bản 3D mới thành công!', 'success');
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          if (data.id) {
+            await api.update('simulations', data.id, payload);
+            await api.logActivity(user?.name || 'Giảng viên', `Cập nhật kịch bản 3D "${data.title}"`, 'simulation');
+            showToast('Đã cập nhật kịch bản 3D!', 'success');
+          } else {
+            await api.create('simulations', { ...payload, runsCount: 0 });
+            await api.logActivity(user?.name || 'Giảng viên', `Tạo kịch bản 3D "${data.title}"`, 'simulation');
+            showToast('Đã tạo kịch bản 3D mới thành công!', 'success');
+          }
+          clearForm();
+          await loadSims();
+        } catch (err) {
+          console.error('[sim-editor save]', err);
+          showToast('Không thể lưu kịch bản 3D. Vui lòng thử lại.', 'error');
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
         }
-
-        clearForm();
-        await loadSims();
       });
 
       mountPreview('projectile');

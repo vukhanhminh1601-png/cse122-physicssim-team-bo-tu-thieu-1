@@ -58,7 +58,7 @@
 
   <script src="../js/db-fallback.js"></script>
   <script type="module">
-    import { initApp, setCurrentUser, showToast } from '../js/main.js';
+    import { initApp, setCurrentUser, getSystemConfig, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { validateForm, rules } from '../js/validation.js';
 
@@ -110,7 +110,13 @@
           showToast('Tài khoản này đang bị tạm khóa. Vui lòng liên hệ Quản trị viên.', 'warning');
           return;
         }
+        if (getSystemConfig().maintenanceMode && found.role !== 'admin') {
+          showAlert('🛠️ Hệ thống đang trong chế độ bảo trì. Hiện chỉ tài khoản Quản trị viên được phép đăng nhập.', 'warning');
+          showToast('Hệ thống đang bảo trì — chỉ Admin được đăng nhập.', 'warning');
+          return;
+        }
         setCurrentUser(found);
+        await api.logActivity(found.name, `Đăng nhập hệ thống (${found.role})`, 'user').catch(() => {});
         showToast(`Chào mừng trở lại, ${found.name}!`, 'success');
         setTimeout(() => redirectAfterLogin(found), 450);
       } catch (err) {
@@ -128,7 +134,7 @@
       e.preventDefault();
       const { valid, data } = validateForm(form, {
         email: [rules.required('Vui lòng nhập email.'), rules.email()],
-        password: [rules.required('Vui lòng nhập mật khẩu.'), rules.minLength(4)]
+        password: [rules.required('Vui lòng nhập mật khẩu.'), rules.minLength(6)]
       });
       if (!valid) return;
       await doLogin(data.email, data.password);

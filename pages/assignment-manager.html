@@ -24,7 +24,7 @@
 
     <!-- Tab 1: Quản lý đề -->
     <section id="panel-manage">
-      <div class="grid-2" style="grid-template-columns: 1.25fr 1fr; align-items:start;">
+      <div class="grid-asg-split">
         <section class="card">
           <h3 class="mb-3">📋 Danh sách bài tập & đề kiểm tra</h3>
           <div class="table-wrap">
@@ -270,7 +270,7 @@
           </div>
 
           <div id="q-numeric-fields" style="display:none;">
-            <div class="form-row" style="grid-template-columns:1fr 1fr 1fr;">
+            <div class="form-row-3">
               <div class="form-group"><label class="form-label">Đáp án số</label><input class="form-control mono" type="number" step="any" id="q-num-ans" placeholder="VD: 9.81" /></div>
               <div class="form-group"><label class="form-label">Đơn vị</label><input class="form-control" id="q-num-unit" placeholder="VD: m/s², N, W" /></div>
               <div class="form-group"><label class="form-label">Sai số (%)</label><input class="form-control mono" type="number" step="0.5" min="0.5" max="20" id="q-num-tol" value="3" /></div>
@@ -299,15 +299,16 @@
 
   <script src="../js/db-fallback.js"></script>
   <script type="module">
-    import { initApp, getCurrentUser, escapeHtml, getTopicBadge, formatDate, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, escapeHtml, isQuestionCorrect, getTopicBadge, formatDate, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { validateForm, rules } from '../js/validation.js';
 
     const ok = await initApp({ allowedRoles: ['teacher', 'admin'] });
     if (ok) {
       const user = getCurrentUser();
-      const [topics, initialQuestions, users, sims] = await Promise.all([
+      const [topics, courses, initialQuestions, users, sims] = await Promise.all([
         api.getAll('topics'),
+        api.getAll('courses'),
         api.getAll('questions'),
         api.getAll('users'),
         api.getAll('simulations')
@@ -315,12 +316,12 @@
       let questions = [...initialQuestions];
       const userMap = Object.fromEntries(users.map(u => [u.id, u]));
 
-      const topicOptionsHtml = topics.map(t => `<option value="${t.id}">${t.icon} ${escapeHtml(t.name)}</option>`).join('');
+      const topicOptionsHtml = topics.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.icon)} ${escapeHtml(t.name)}</option>`).join('');
       document.getElementById('asg-topic').innerHTML = topicOptionsHtml;
       document.getElementById('q-topic').innerHTML = topicOptionsHtml;
       document.getElementById('qp-topic').innerHTML = `<option value="all">Mọi chuyên đề</option>` + topicOptionsHtml;
       document.getElementById('q-sim-id').innerHTML = `<option value="">-- Không liên kết --</option>` +
-        sims.map(s => `<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('');
+        sims.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.title)}</option>`).join('');
 
       const pickerEl = document.getElementById('question-picker');
       const qpSearch = document.getElementById('qp-search');
@@ -370,10 +371,10 @@
           return `
             <div class="flex-between gap-2" style="align-items:flex-start; padding:5px 6px; border-radius:6px; background:var(--bg-surface-2);">
               <label class="checkbox-row" style="align-items:flex-start; font-weight:500; font-size:0.81rem; flex:1; min-width:0; cursor:pointer;">
-                <input type="checkbox" class="q-check" value="${q.id}" ${selectedQIds.has(q.id) ? 'checked' : ''} style="margin-top:3px;" />
+                <input type="checkbox" class="q-check" value="${escapeHtml(q.id)}" ${selectedQIds.has(q.id) ? 'checked' : ''} style="margin-top:3px;" />
                 <span><span class="badge ${badge.cls}" style="font-size:0.65rem; padding:2px 6px;">${badge.label}</span> <span class="badge badge-gray" style="font-size:0.65rem; padding:2px 6px;">${escapeHtml(q.difficulty || 'Cơ bản')}</span> ${escapeHtml(q.question)}</span>
               </label>
-              <button type="button" class="btn btn-ghost btn-sm" data-edit-q="${q.id}" title="Sửa câu hỏi" style="padding:2px 6px; font-size:0.75rem; flex-shrink:0;">✏️</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-edit-q="${escapeHtml(q.id)}" title="Sửa câu hỏi" style="padding:2px 6px; font-size:0.75rem; flex-shrink:0;">✏️</button>
             </div>
           `;
         }).join('') : `<div class="text-xs text-muted" style="text-align:center; padding:12px;">Không có câu hỏi phù hợp bộ lọc.</div>`;
@@ -440,9 +441,9 @@
               <td><span class="badge ${stCls}">${stLabel}</span></td>
               <td>
                 <div class="flex gap-2 flex-wrap">
-                  <button class="btn btn-secondary btn-sm" data-edit="${a.id}">Sửa</button>
-                  <button class="btn btn-ghost btn-sm" data-dup="${a.id}" title="Nhân bản đề thi này">Nhân bản</button>
-                  <button class="btn btn-danger btn-sm" data-toggle="${a.id}">${a.status === 'open' ? 'Đóng' : 'Mở lại'}</button>
+                  <button class="btn btn-secondary btn-sm" data-edit="${escapeHtml(a.id)}">Sửa</button>
+                  <button class="btn btn-ghost btn-sm" data-dup="${escapeHtml(a.id)}" title="Nhân bản đề thi này">Nhân bản</button>
+                  <button class="btn btn-danger btn-sm" data-toggle="${escapeHtml(a.id)}">${a.status === 'open' ? 'Đóng' : 'Mở lại'}</button>
                 </div>
               </td>
             </tr>
@@ -453,6 +454,8 @@
           btn.addEventListener('click', () => {
             const item = assignments.find(x => x.id === btn.dataset.edit);
             if (!item) return;
+            form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+            form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
             heading.textContent = `📝 Sửa: ${item.title}`;
             document.getElementById('asg-id').value = item.id;
             document.getElementById('asg-title').value = item.title;
@@ -469,14 +472,22 @@
           btn.addEventListener('click', async () => {
             const item = assignments.find(x => x.id === btn.dataset.dup);
             if (!item) return;
-            await api.create('assignments', {
-              ...item,
-              id: undefined,
-              title: `${item.title} (Bản sao)`,
-              status: 'closed'
-            });
-            showToast(`Đã nhân bản đề "${item.title}"!`, 'success');
-            await loadData();
+            btn.disabled = true;
+            try {
+              const { id: _oldId, createdAt: _oldC, updatedAt: _oldU, ...copyData } = item;
+              await api.create('assignments', {
+                ...copyData,
+                title: `${item.title} (Bản sao)`,
+                status: 'closed'
+              });
+              await api.logActivity(user?.name || 'Giảng viên', `Nhân bản đề kiểm tra "${item.title}"`, 'exam').catch(() => {});
+              showToast(`Đã nhân bản đề "${item.title}"!`, 'success');
+              await loadData();
+            } catch (err) {
+              console.error('[assignment dup]', err);
+              showToast('Không thể nhân bản đề kiểm tra.', 'error');
+              btn.disabled = false;
+            }
           });
         });
 
@@ -485,9 +496,18 @@
             const item = assignments.find(x => x.id === btn.dataset.toggle);
             if (!item) return;
             const next = item.status === 'open' ? 'closed' : 'open';
-            await api.update('assignments', item.id, { status: next });
-            showToast(next === 'open' ? 'Đã mở lại bài kiểm tra.' : 'Đã đóng bài kiểm tra.', 'info');
-            await loadData();
+            if (!confirm(`Xác nhận ${next === 'open' ? 'mở lại' : 'đóng'} đề kiểm tra "${item.title}"?`)) return;
+            btn.disabled = true;
+            try {
+              await api.update('assignments', item.id, { status: next });
+              await api.logActivity(user?.name || 'Giảng viên', `${next === 'open' ? 'Mở lại' : 'Đóng'} đề kiểm tra "${item.title}"`, 'exam').catch(() => {});
+              showToast(next === 'open' ? 'Đã mở lại bài kiểm tra.' : 'Đã đóng bài kiểm tra.', 'info');
+              await loadData();
+            } catch (err) {
+              console.error('[assignment toggle]', err);
+              showToast('Không thể cập nhật trạng thái đề.', 'error');
+              btn.disabled = false;
+            }
           });
         });
       }
@@ -495,7 +515,7 @@
       function populateGradeFilter() {
         const prev = gradeAsgFilter.value;
         gradeAsgFilter.innerHTML = `<option value="all">Tất cả bài kiểm tra</option>` +
-          assignments.map(a => `<option value="${a.id}">${escapeHtml(a.title)}</option>`).join('');
+          assignments.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.title)}</option>`).join('');
         gradeAsgFilter.value = prev || 'all';
       }
 
@@ -544,8 +564,8 @@
               <td class="text-xs text-secondary" style="max-width:240px;">${escapeHtml(s.feedback || '— Chưa có nhận xét —')}</td>
               <td>
                 <div class="flex gap-2">
-                  <button class="btn btn-primary btn-sm" data-grade="${s.id}">Chấm / Nhận xét</button>
-                  <button class="btn btn-danger btn-sm" data-disable-sub="${s.id}">${st === 'disabled' ? 'Khôi phục' : 'Vô hiệu hóa'}</button>
+                  <button class="btn btn-primary btn-sm" data-grade="${escapeHtml(s.id)}">Chấm / Nhận xét</button>
+                  <button class="btn btn-danger btn-sm" data-disable-sub="${escapeHtml(s.id)}">${st === 'disabled' ? 'Khôi phục' : 'Vô hiệu hóa'}</button>
                 </div>
               </td>
             </tr>
@@ -561,9 +581,18 @@
             const sub = submissions.find(x => x.id === btn.dataset.disableSub);
             if (!sub) return;
             const next = sub.status === 'disabled' ? 'graded' : 'disabled';
-            await api.update('submissions', sub.id, { status: next });
-            showToast(next === 'disabled' ? 'Đã vô hiệu hóa bài nộp.' : 'Đã khôi phục bài nộp.', 'info');
-            await loadData();
+            if (!confirm(`Xác nhận ${next === 'disabled' ? 'vô hiệu hóa' : 'khôi phục'} bài nộp này?`)) return;
+            btn.disabled = true;
+            try {
+              await api.update('submissions', sub.id, { status: next });
+              await api.logActivity(user?.name || 'Giảng viên', `${next === 'disabled' ? 'Vô hiệu hóa' : 'Khôi phục'} bài nộp ${sub.id}`, 'exam').catch(() => {});
+              showToast(next === 'disabled' ? 'Đã vô hiệu hóa bài nộp.' : 'Đã khôi phục bài nộp.', 'info');
+              await loadData();
+            } catch (err) {
+              console.error('[sub disable]', err);
+              showToast('Không thể cập nhật trạng thái bài nộp.', 'error');
+              btn.disabled = false;
+            }
           });
         });
       }
@@ -594,18 +623,14 @@
           let cls = '';
           if (hasDetailedAnswers) {
             const stuVal = sub.answers[qid];
+            const isOk = isQuestionCorrect(q, stuVal);
+            cls = isOk ? 'is-correct' : 'is-wrong';
+            statusHtml = `<span class="badge ${isOk ? 'badge-green' : 'badge-red'}">${isOk ? '✅ Đúng' : '❌ Sai'}</span>`;
             if (q.type === 'numeric') {
-              const stuNum = Number(stuVal);
-              const tol = Number(q.tolerancePct ?? 3);
-              const isOk = Number.isFinite(stuNum) && Math.abs(stuNum - q.numericAnswer) <= Math.max(1e-6, Math.abs(q.numericAnswer) * tol / 100);
-              cls = isOk ? 'is-correct' : 'is-wrong';
-              statusHtml = `<span class="badge ${isOk ? 'badge-green' : 'badge-red'}">${isOk ? '✅ Đúng' : '❌ Sai'}</span>`;
               ansHtml = `<div class="text-xs mt-1">SV nhập: <strong class="mono">${stuVal !== undefined && stuVal !== '' ? escapeHtml(stuVal) : 'Bỏ trống'}</strong> • Đáp án: <strong class="mono">${q.numericAnswer} ${escapeHtml(q.unit || '')}</strong></div>`;
             } else {
-              const isOk = Number(stuVal) === Number(q.correctIndex);
-              cls = isOk ? 'is-correct' : 'is-wrong';
-              statusHtml = `<span class="badge ${isOk ? 'badge-green' : 'badge-red'}">${isOk ? '✅ Đúng' : '❌ Sai'}</span>`;
-              const stuLetter = stuVal !== undefined ? String.fromCharCode(65 + Number(stuVal)) : 'Chưa chọn';
+              const hasStuPick = stuVal !== undefined && stuVal !== null && String(stuVal).trim() !== '' && Number.isFinite(Number(stuVal));
+              const stuLetter = hasStuPick ? String.fromCharCode(65 + Number(stuVal)) : 'Chưa chọn';
               const okLetter = String.fromCharCode(65 + Number(q.correctIndex));
               ansHtml = `<div class="text-xs mt-1">SV chọn: <strong>${stuLetter}</strong> • Đáp án đúng: <strong>${okLetter}</strong> (${escapeHtml((q.options || [])[q.correctIndex] || '')})</div>`;
             }
@@ -644,39 +669,49 @@
 
       gradeForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const goNext = saveAndNextMode || e.submitter?.id === 'btn-save-grade-next';
+        saveAndNextMode = false;
         const { valid, data } = validateForm(gradeForm, {
           score: [rules.required(), rules.numberRange(0, 10, 'Điểm phải từ 0 đến 10.')],
           feedback: [rules.required('Vui lòng nhập nhận xét phản hồi cho sinh viên.')]
         });
         if (!valid) return;
 
-        const targetSub = submissions.find(x => x.id === data.id);
-        await api.update('submissions', data.id, {
-          score: Number(data.score),
-          status: data.status,
-          feedback: data.feedback
-        });
-
-        if (targetSub) {
-          await api.create('notifications', {
-            userId: targetSub.userId,
-            title: 'Giảng viên đã chấm & phản hồi bài làm',
-            message: `${user?.name || 'Giảng viên'} chấm ${data.score}/10 điểm: "${data.feedback}"`,
-            type: 'success',
-            read: false
+        const saveBtns = gradeForm.querySelectorAll('button[type="submit"], #btn-save-grade-next');
+        saveBtns.forEach(b => { b.disabled = true; });
+        try {
+          const targetSub = submissions.find(x => x.id === data.id);
+          await api.update('submissions', data.id, {
+            score: Number(data.score),
+            status: data.status,
+            feedback: data.feedback
           });
-        }
-        await api.logActivity(user?.name || 'Giảng viên', `Chấm bài nộp ${data.id} (${data.score}/10)`, 'exam');
 
-        gradeModal.classList.remove('open');
-        showToast('Đã lưu điểm, nhận xét và gửi thông báo tới sinh viên!', 'success');
-        const goNext = saveAndNextMode;
-        saveAndNextMode = false;
-        await loadData();
-        if (goNext) {
-          const nextSub = [...submissions].reverse().find(s => s.id !== data.id && (s.status || 'graded') === 'pending');
-          if (nextSub) openGradeModal(nextSub);
-          else showToast('Đã chấm hết toàn bộ bài chờ chấm!', 'info');
+          if (targetSub) {
+            await api.create('notifications', {
+              userId: targetSub.userId,
+              title: 'Giảng viên đã chấm & phản hồi bài làm',
+              message: `${user?.name || 'Giảng viên'} chấm ${data.score}/10 điểm: "${data.feedback}"`,
+              type: 'success',
+              read: false,
+              senderRole: 'teacher'
+            });
+          }
+          await api.logActivity(user?.name || 'Giảng viên', `Chấm bài nộp ${data.id} (${data.score}/10)`, 'exam').catch(() => {});
+
+          gradeModal.classList.remove('open');
+          showToast('Đã lưu điểm, nhận xét và gửi thông báo tới sinh viên!', 'success');
+          await loadData();
+          if (goNext) {
+            const nextSub = [...submissions].reverse().find(s => s.id !== data.id && (s.status || 'graded') === 'pending');
+            if (nextSub) openGradeModal(nextSub);
+            else showToast('Đã chấm hết toàn bộ bài chờ chấm!', 'info');
+          }
+        } catch (err) {
+          console.error('[assignment grade]', err);
+          showToast('Không thể lưu điểm lúc này. Vui lòng thử lại.', 'error');
+        } finally {
+          saveBtns.forEach(b => { b.disabled = false; });
         }
       });
 
@@ -687,6 +722,8 @@
 
       function resetForm() {
         form.reset();
+        form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
         document.getElementById('asg-id').value = '';
         heading.textContent = '📝 Tạo đề kiểm tra mới';
         renderQuestionPicker(['q-1', 'q-2', 'q-3', 'q-4']);
@@ -707,29 +744,41 @@
           return;
         }
 
+        const existingAsg = data.id ? assignments.find(x => String(x.id) === String(data.id)) : null;
+        const matchedCourse = courses.find(c => c.topicId === data.topicId);
         const payload = {
           title: data.title,
           topicId: data.topicId,
+          courseId: existingAsg?.courseId || matchedCourse?.id || '',
           status: data.status,
           durationMinutes: Number(data.durationMinutes),
           dueDate: data.dueDate,
           description: data.description,
           questionIds: chosenQs,
-          maxScore: 10,
-          teacherId: user?.id || 'u-gv-1'
+          maxScore: existingAsg?.maxScore || 10,
+          teacherId: existingAsg?.teacherId || user?.id || 'u-gv-1'
         };
 
-        if (data.id) {
-          await api.update('assignments', data.id, payload);
-          showToast('Đã cập nhật đề kiểm tra!', 'success');
-        } else {
-          await api.create('assignments', payload);
-          await api.logActivity(user?.name || 'Giảng viên', `Tạo đề kiểm tra "${data.title}"`, 'exam');
-          showToast('Đã tạo bài kiểm tra mới thành công!', 'success');
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          if (data.id) {
+            await api.update('assignments', data.id, payload);
+            await api.logActivity(user?.name || 'Giảng viên', `Cập nhật đề kiểm tra "${data.title}"`, 'exam').catch(() => {});
+            showToast('Đã cập nhật đề kiểm tra!', 'success');
+          } else {
+            await api.create('assignments', payload);
+            await api.logActivity(user?.name || 'Giảng viên', `Tạo đề kiểm tra "${data.title}"`, 'exam').catch(() => {});
+            showToast('Đã tạo bài kiểm tra mới thành công!', 'success');
+          }
+          resetForm();
+          await loadData();
+        } catch (err) {
+          console.error('[assignment save]', err);
+          showToast('Không thể lưu đề kiểm tra. Vui lòng thử lại.', 'error');
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
         }
-
-        resetForm();
-        await loadData();
       });
 
       document.getElementById('btn-open-new-asg').addEventListener('click', resetForm);
@@ -800,8 +849,9 @@
         };
 
         if (isNum) {
-          const ansNum = Number(document.getElementById('q-num-ans').value);
-          if (!Number.isFinite(ansNum)) { showToast('Vui lòng nhập đáp án số hợp lệ.', 'warning'); return; }
+          const rawAns = document.getElementById('q-num-ans').value.trim();
+          const ansNum = Number(rawAns);
+          if (rawAns === '' || !Number.isFinite(ansNum)) { showToast('Vui lòng nhập đáp án số hợp lệ.', 'warning'); return; }
           payload.type = 'numeric';
           payload.numericAnswer = ansNum;
           payload.unit = document.getElementById('q-num-unit').value.trim();
@@ -816,20 +866,40 @@
           payload.correctIndex = Number(document.getElementById('q-correct').value) || 0;
         }
 
-        if (editingId) {
-          const updated = await api.update('questions', editingId, payload);
-          const idx = questions.findIndex(x => x.id === editingId);
-          if (idx !== -1) questions[idx] = { ...questions[idx], ...updated };
-          renderQuestionPicker();
+        const qSaveBtn = qForm.querySelector('button[type="submit"]');
+        if (qSaveBtn) qSaveBtn.disabled = true;
+        try {
+          if (editingId) {
+            const updated = await api.update('questions', editingId, payload);
+            const idx = questions.findIndex(x => x.id === editingId);
+            if (idx !== -1) questions[idx] = { ...questions[idx], ...updated };
+            await api.logActivity(user?.name || 'Giảng viên', `Cập nhật câu hỏi ${editingId}`, 'exam').catch(() => {});
+            renderQuestionPicker();
+            qModal.classList.remove('open');
+            showToast('Đã cập nhật câu hỏi!', 'success');
+          } else {
+            const created = await api.create('questions', payload);
+            questions.push(created);
+            selectedQIds.add(created.id);
+            await api.logActivity(user?.name || 'Giảng viên', `Thêm câu hỏi mới "${qText.slice(0, 48)}"`, 'exam').catch(() => {});
+            renderQuestionPicker();
+            qModal.classList.remove('open');
+            showToast('Đã thêm câu hỏi mới vào ngân hàng!', 'success');
+          }
+        } catch (err) {
+          console.error('[question save]', err);
+          showToast('Không thể lưu câu hỏi. Vui lòng thử lại.', 'error');
+        } finally {
+          if (qSaveBtn) qSaveBtn.disabled = false;
+        }
+      });
+
+      gradeModal.addEventListener('click', (e) => { if (e.target === gradeModal) gradeModal.classList.remove('open'); });
+      qModal.addEventListener('click', (e) => { if (e.target === qModal) qModal.classList.remove('open'); });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          gradeModal.classList.remove('open');
           qModal.classList.remove('open');
-          showToast('Đã cập nhật câu hỏi!', 'success');
-        } else {
-          const created = await api.create('questions', payload);
-          questions.push(created);
-          selectedQIds.add(created.id);
-          renderQuestionPicker();
-          qModal.classList.remove('open');
-          showToast('Đã thêm câu hỏi mới vào ngân hàng!', 'success');
         }
       });
 

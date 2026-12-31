@@ -171,8 +171,10 @@
           <option value="all">Tất cả phân loại</option>
           <option value="user">Tài khoản (user)</option>
           <option value="topic">Chuyên đề (topic)</option>
+          <option value="lesson">Bài giảng (lesson)</option>
+          <option value="simulation">Mô phỏng 3D (simulation)</option>
+          <option value="exam">Kiểm tra (exam)</option>
           <option value="system">Hệ thống (system)</option>
-          <option value="submission">Bài nộp (submission)</option>
         </select>
       </div>
 
@@ -247,7 +249,7 @@
 
   <script src="../js/db-fallback.js"></script>
   <script type="module">
-    import { initApp, getCurrentUser, getSystemConfig, saveSystemConfig, DEFAULT_SYSTEM_CONFIG, ROLE_LABELS, getInitials, getTheme, toggleTheme, escapeHtml, formatDate, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, getSystemConfig, saveSystemConfig, DEFAULT_SYSTEM_CONFIG, ROLE_LABELS, getInitials, getTheme, toggleTheme, escapeHtml, isSafeHexColor, formatDate, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { validateForm, rules, showFieldError } from '../js/validation.js';
 
@@ -311,7 +313,7 @@
         }
 
         dashUsersTbody.innerHTML = filtered.slice(0, 12).map(u => {
-          const st = STATUS_META[u.status] || { label: u.status, cls: 'badge-gray' };
+          const st = STATUS_META[u.status] || { label: escapeHtml(u.status || 'Không rõ'), cls: 'badge-gray' };
           const isSelf = String(u.id) === String(adminUser?.id);
           let actionBtn = '';
           if (u.status === 'pending') {
@@ -348,6 +350,7 @@
               showToast('Không thể tự khóa tài khoản đang đăng nhập.', 'warning');
               return;
             }
+            if (!confirm(`Xác nhận ${btn.dataset.verb.toLowerCase()} tài khoản ${target.email}?`)) return;
             btn.disabled = true;
             try {
               await api.update('users', target.id, { status: nextStatus });
@@ -371,7 +374,10 @@
           return mQ && mT;
         });
 
-        logsCountLabel.textContent = `${filtered.length} / ${allLogs.length} bản ghi`;
+        const shownLogs = filtered.slice(0, 15);
+        logsCountLabel.textContent = filtered.length > 15
+          ? `Hiển thị 15 / ${filtered.length} bản ghi khớp (tổng ${allLogs.length})`
+          : `${filtered.length} / ${allLogs.length} bản ghi`;
 
         if (!filtered.length) {
           logsTbody.innerHTML = `
@@ -384,7 +390,7 @@
           return;
         }
 
-        logsTbody.innerHTML = filtered.slice(0, 15).map(l => `
+        logsTbody.innerHTML = shownLogs.map(l => `
           <tr>
             <td><strong>${escapeHtml(l.actor)}</strong></td>
             <td>${escapeHtml(l.action)}</td>
@@ -397,20 +403,34 @@
       async function loadDashboard() {
         errorBanner.hidden = true;
         try {
-          const [users, topics, courses, lessons, sims, questions, submissions, logs] = await Promise.all([
+          const [users, topics, courses, lessons, sims, flashcards, questions, assignments, submissions, progress, notifications, logs] = await Promise.all([
             api.getAll('users'),
             api.getAll('topics'),
             api.getAll('courses'),
             api.getAll('lessons'),
             api.getAll('simulations'),
+            api.getAll('flashcards'),
             api.getAll('questions'),
+            api.getAll('assignments'),
             api.getAll('submissions'),
+            api.getAll('progress'),
+            api.getAll('notifications'),
             api.getAll('activityLogs')
           ]);
 
           allUsers = users;
           allLogs = logs;
-          latestBundle = { exportedAt: new Date().toISOString(), users, topics, courses, lessons, simulations: sims, questions, submissions, activityLogs: logs };
+          // Xuất đầy đủ 12 bảng nhưng loại bỏ mật khẩu plaintext khỏi bản sao lưu JSON
+          const safeUsers = users.map(({ password, ...rest }) => rest);
+          latestBundle = {
+            exportedAt: new Date().toISOString(),
+            users: safeUsers,
+            topics, courses, lessons,
+            simulations: sims,
+            flashcards, questions, assignments,
+            submissions, progress, notifications,
+            activityLogs: logs
+          };
 
           const pendingUsers = users.filter(u => u.status === 'pending').length;
           const activeTopics = topics.filter(t => t.status === 'active').length;
@@ -448,7 +468,7 @@
               return `
                 <div class="bar-row" style="grid-template-columns: 120px 1fr 78px;">
                   <span style="font-size:0.82rem;">${escapeHtml(t.icon)} <strong>${escapeHtml(t.name)}</strong></span>
-                  <div class="progress-track" style="height:8px;"><div class="progress-fill" style="width:${pct}%; background:${escapeHtml(t.color || 'var(--primary)')};"></div></div>
+                  <div class="progress-track" style="height:8px;"><div class="progress-fill" style="width:${pct}%; background:${isSafeHexColor(t.color, '#0284c7')};"></div></div>
                   <span class="mono text-xs text-muted" style="text-align:right;">${lCount}b · ${sCount} 3D</span>
                 </div>
               `;
@@ -477,13 +497,18 @@
 
       // Export JSON bundle
       document.getElementById('btn-dash-export').addEventListener('click', () => {
+        if (!latestBundle || !latestBundle.exportedAt) {
+          showToast('Dữ liệu chưa sẵn sàng để xuất.', 'warning');
+          return;
+        }
         const blob = new Blob([JSON.stringify(latestBundle, null, 2)], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
+        a.href = url;
         a.download = 'physicssim-backup.json';
         a.click();
-        URL.revokeObjectURL(a.href);
-        showToast('Đã xuất toàn bộ dữ liệu hệ thống dưới dạng JSON!', 'success');
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Đã xuất đầy đủ 12 bảng dữ liệu (đã ẩn mật khẩu)!', 'success');
       });
 
       // Quick Add Account Modal
@@ -498,6 +523,8 @@
       });
       document.getElementById('btn-close-dash-modal').addEventListener('click', closeDuModal);
       document.getElementById('btn-cancel-dash-modal').addEventListener('click', closeDuModal);
+      duModal.addEventListener('click', (e) => { if (e.target === duModal) closeDuModal(); });
+      window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && duModal.classList.contains('open')) closeDuModal(); });
 
       duForm.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -583,7 +610,14 @@
         resetDbBtn.disabled = true;
         resetDbBtn.textContent = 'Đang khôi phục...';
         try {
-          await api.resetDatabase();
+          const res = await api.resetDatabase();
+          if (res && res.mode === 'json-server' && !res.reset) {
+            showToast('Đang chạy JSON Server trực tiếp: hãy khôi phục file db.json trên máy chủ và khởi động lại json-server.', 'warning', 4800);
+            resetDbBtn.disabled = false;
+            resetDbBtn.textContent = originalText;
+            return;
+          }
+          await api.logActivity(adminUser?.name || 'Admin', 'Khôi phục dữ liệu mẫu từ db.json', 'system').catch(() => {});
           showToast('Đã khôi phục dữ liệu mẫu thành công!', 'success');
           setTimeout(() => window.location.reload(), 500);
         } catch {

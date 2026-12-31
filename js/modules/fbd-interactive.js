@@ -5,16 +5,37 @@
  * - Hệ thống kiểm tra sai số góc (<= 20°), phát hiện lực vẽ thừa, chấm điểm thang 10 và vẽ nét đứt đáp án chuẩn để đối chiếu.
  */
 
-import { escapeHtml, showToast } from '../main.js';
+import { escapeHtml, getCurrentUser, showToast } from '../main.js';
 import { api } from '../api.js';
 
-const FBD_SCORES_KEY = 'physicssim_fbd_scores_v1';
+function getFbdScoresKey() {
+  const user = getCurrentUser();
+  return `physicssim_fbd_scores_v1_${user?.id || 'guest-local'}`;
+}
 
 function loadFbdScores() {
-  try { return JSON.parse(localStorage.getItem(FBD_SCORES_KEY) || '{}'); } catch { return {}; }
+  try {
+    const key = getFbdScoresKey();
+    const scoped = localStorage.getItem(key);
+    if (scoped !== null) {
+      const parsed = JSON.parse(scoped);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    }
+    const legacy = localStorage.getItem('physicssim_fbd_scores_v1');
+    if (legacy) {
+      const parsed = JSON.parse(legacy);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        localStorage.setItem(key, JSON.stringify(parsed));
+        return parsed;
+      }
+    }
+    return {};
+  } catch {
+    return {};
+  }
 }
 function saveFbdScores(map) {
-  localStorage.setItem(FBD_SCORES_KEY, JSON.stringify(map));
+  try { localStorage.setItem(getFbdScoresKey(), JSON.stringify(map)); } catch {}
 }
 
 const FORCE_TOOLS = [
@@ -24,8 +45,7 @@ const FORCE_TOOLS = [
   { key: 'Fk', label: 'Fk / T (Lực kéo / Căng dây)', color: '#f59e0b' }
 ];
 
-// Góc chuẩn toán học trên Canvas (độ): 0° = sang phải (+X), -90° = thẳng đứng lên (-Y trên canvas), +90° = thẳng đứng xuống (+Y trên canvas)
-// Lưu ý: ta dùng hệ tọa độ toán học trực quan: 0° phải, +90° lên trên, -90° xuống dưới, 180° trái.
+// Hệ tọa độ toán học trực quan: 0° sang phải, +90° thẳng đứng lên trên, −90° thẳng đứng xuống dưới, 180° sang trái.
 const EXERCISES = [
   {
     id: 'fbd-ex-1',
@@ -103,8 +123,8 @@ const EXERCISES = [
 ];
 
 function normalizeAngle(deg) {
-  let a = ((deg + 180) % 360 + 360) % 360 - 180;
-  return a;
+  const a = ((deg + 180) % 360 + 360) % 360 - 180;
+  return Math.abs(a + 180) < 1e-6 ? 180 : a;
 }
 
 function angleDiff(a, b) {
@@ -137,7 +157,7 @@ export function initFbdExerciseWidget(container) {
         <span class="text-xs text-muted">Kéo chuột từ tâm vật màu xanh ra hướng lực mong muốn</span>
       </div>
 
-      <div class="grid-2" style="grid-template-columns: 1.35fr 1fr; align-items:start;">
+      <div class="fbd-split-grid">
         <div class="card" style="padding:16px;">
           <div class="flex-between flex-wrap gap-2 mb-3">
             <strong>${escapeHtml(ex.title)}</strong>
@@ -175,8 +195,8 @@ export function initFbdExerciseWidget(container) {
           </div>
 
           <div class="mb-4">
-            <div class="text-xs text-muted mb-2" style="font-weight:700;">CÁC VECTOR BẠN ĐÃ ĐẶT (${drawnKeys.length}):</div>
-            <div class="flex flex-wrap gap-2">
+            <div class="text-xs text-muted mb-2" style="font-weight:700;" id="fbd-drawn-heading">CÁC VECTOR BẠN ĐÃ ĐẶT (${drawnKeys.length}):</div>
+            <div class="flex flex-wrap gap-2" id="fbd-drawn-list">
               ${drawnKeys.length === 0
                 ? `<span class="text-xs text-muted">Chưa vẽ vector nào. Hãy chọn lực bên dưới khung vẽ rồi kéo từ tâm vật!</span>`
                 : drawnKeys.map(k => {
@@ -190,7 +210,7 @@ export function initFbdExerciseWidget(container) {
           <button type="button" class="btn btn-success" id="fbd-check-btn" style="width:100%;">✅ Kiểm tra & Chấm điểm</button>
 
           ${gradeResult ? `
-            <div class="mt-4" style="border-top:1px solid var(--border-color); padding-top:14px;">
+            <div id="fbd-grade-panel" class="mt-4" style="border-top:1px solid var(--border-color); padding-top:14px;">
               <div class="flex-between mb-2">
                 <strong>Kết quả chấm tự động</strong>
                 <span class="badge ${gradeResult.score >= 8 ? 'badge-green' : gradeResult.score >= 5 ? 'badge-yellow' : 'badge-red'} mono">
@@ -375,6 +395,7 @@ export function initFbdExerciseWidget(container) {
       canvas.setPointerCapture(e.pointerId);
       isDragging = true;
       gradeResult = null;
+      container.querySelector('#fbd-grade-panel')?.remove();
       const pt = getCanvasPos(e);
       dragPreview = computeDragVector(pt);
       angleHud.textContent = `Góc kéo (${activeTool}): ${Math.round(dragPreview.angleDeg)}°`;
@@ -389,14 +410,40 @@ export function initFbdExerciseWidget(container) {
       paintCanvas();
     });
 
+    function syncDrawnSummary() {
+      const keys = Object.keys(drawnVectors);
+      const heading = container.querySelector('#fbd-drawn-heading');
+      if (heading) heading.textContent = `CÁC VECTOR BẠN ĐÃ ĐẶT (${keys.length}):`;
+      const list = container.querySelector('#fbd-drawn-list');
+      if (list) {
+        list.innerHTML = keys.length === 0
+          ? `<span class="text-xs text-muted">Chưa vẽ vector nào. Hãy chọn lực bên dưới khung vẽ rồi kéo từ tâm vật!</span>`
+          : keys.map(k => {
+              const t = FORCE_TOOLS.find(x => x.key === k);
+              return `<span class="badge badge-gray mono" style="border-left:3px solid ${t?.color || '#fff'};">${k}: ${Math.round(drawnVectors[k].angleDeg)}°</span>`;
+            }).join('');
+      }
+      container.querySelectorAll('[data-tool]').forEach(btn => {
+        const t = FORCE_TOOLS.find(x => x.key === btn.dataset.tool);
+        if (t) btn.textContent = `${t.label} ${drawnVectors[t.key] ? '✓' : ''}`;
+      });
+    }
+
     canvas.addEventListener('pointerup', () => {
       if (!isDragging) return;
       isDragging = false;
       if (dragPreview) {
         drawnVectors[activeTool] = { ...dragPreview };
         dragPreview = null;
-        renderUI();
+        paintCanvas();
+        syncDrawnSummary();
       }
+    });
+
+    canvas.addEventListener('pointercancel', () => {
+      isDragging = false;
+      dragPreview = null;
+      paintCanvas();
     });
 
     // Gắn sự kiện nút bài tập, công cụ & chấm điểm
@@ -463,7 +510,7 @@ export function initFbdExerciseWidget(container) {
 
       // Mẹo kiểm tra độ dài tương đối trên mặt nghiêng: N = P*cos(α) < P
       if (ex.scene === 'ramp30' && drawnVectors.N && drawnVectors.P && drawnVectors.N.length > drawnVectors.P.length * 1.05) {
-        items.push({ label: 'Tỉ lệ độ dài', ok: true, msg: 'Mẹo: Trên dốc nghiêng N = P·cos(α) nên nên vẽ N ngắn hơn P một chút!' });
+        items.push({ label: 'Tỉ lệ độ dài', ok: false, msg: 'Lưu ý: Trên dốc nghiêng N = P·cos(α) nên hãy vẽ N ngắn hơn P một chút!' });
       }
 
       // Kiểm tra lực vẽ thừa
@@ -485,7 +532,7 @@ export function initFbdExerciseWidget(container) {
         saveFbdScores(bestScores);
       }
       if (score >= 8) {
-        api.logActivity?.('Sinh viên', `Hoàn thành vẽ FBD "${ex.title}" (${score}/10)`, 'practice').catch(() => {});
+        api.logActivity?.(getCurrentUser()?.name || 'Sinh viên', `Hoàn thành vẽ FBD "${ex.title}" (${score}/10)`, 'practice').catch(() => {});
       }
 
       showToast(score >= 8 ? `Tuyệt vời! Bạn đạt ${score}/10 điểm FBD.` : `Điểm biểu đồ lực: ${score}/10. Xem đối chiếu nét đứt màu xanh.`, score >= 8 ? 'success' : 'warning');

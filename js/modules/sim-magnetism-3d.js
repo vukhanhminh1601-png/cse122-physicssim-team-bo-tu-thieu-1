@@ -13,6 +13,7 @@ import {
   addInkOutline,
   addCreaseLines,
   createContactShadow,
+  disposeSceneResources,
   attachStudioRig,
   attachPartInspector,
   notifyParamsChanged
@@ -234,10 +235,10 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
 
       lastTelemetry = {
         B: `${params.fieldB.toFixed(2)} T`,
-        forceOrFlux: `${(params.fieldB * 0.75 * 1000).toFixed(0)} mWb`,
+        forceOrFlux: `${(params.fieldB * 0.75 * 1000).toFixed(0)} mWb (S=0.75 m²)`,
         radius: 'Lưỡng cực N–S',
         direction: 'Ra Bắc (Đỏ) → Vào Nam (Xanh)',
-        status: 'Nam châm thẳng & 12 Kim la bàn định hướng 3D'
+        status: 'Nam châm thẳng & 12 Kim la bàn định hướng 3D (S = 0.75 m²)'
       };
     } else if (params.mode === 'solenoid') {
       // MÔ HÌNH 2: ỐNG DÂY SOLENOID & QUY TẮC NẮM TAY PHẢI
@@ -321,29 +322,48 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
         }
       }
 
-      // Tính bán kính quỹ đạo Cyclotron: R = m * v_perp / (|q| * B)
+      // Tính bán kính quỹ đạo Cyclotron thật theo hệ SI: R = m * v_perp / (|q| * B)
       const pitchRad = (params.pitchAngle * Math.PI) / 180;
       const vPerp = params.speedV * Math.cos(pitchRad);
       const vPara = params.speedV * Math.sin(pitchRad);
       const qSign = params.chargeQ >= 0 ? 1 : -1;
-      const R = Math.max(0.75, Math.min(3.5, (0.55 * vPerp) / B));
+      const E_CHARGE = 1.602176634e-19;
+      const M_E = 9.1093837e-31;
+      const M_P = 1.6726219e-27;
+      const mass = qSign > 0 ? M_P : M_E;
+      const vReal = vPerp * 1e6;
+      const rSiMeters = (mass * vReal) / (E_CHARGE * B);
+      const isProton = qSign > 0;
+      const radiusFormatted = isProton
+        ? `${(rSiMeters * 100).toFixed(2)} cm`
+        : `${(rSiMeters * 1e6).toFixed(1)} μm`;
+      const radiusSiValue = isProton ? rSiMeters * 100 : rSiMeters * 1e6;
+      const radiusUnit = isProton ? 'cm' : 'μm';
+
+      // Bán kính hiển thị 3D: proton nặng hơn electron nên vẽ bán kính lớn hơn trực quan
+      const R = isProton
+        ? Math.max(1.5, Math.min(3.5, 1.35 + (0.32 * vPerp) / B))
+        : Math.max(0.75, Math.min(2.1, 0.72 + (0.18 * vPerp) / B));
       // Hệ tọa độ tay phải Three.js với B = +B·ŷ:
       // v × B = (-v_z·B, 0, +v_x·B) => F_L = -q·ω·B·r_⊥. Để F_L hướng VÀO tâm thì q·ω > 0!
       const omega = (qSign * vPerp) / Math.max(0.4, R);
 
-      // Dựng sẵn đường quỹ đạo tròn hoặc xoắn ốc 3D bằng TubeGeometry (dùng chung tham số u với animate)
+      // Dựng đường quỹ đạo tròn hoặc xoắn ốc 3D với bước xoắn thực theo góc nâng pitchAngle
       const pathPts = [];
       const totalPts = 160;
       const loops = Math.abs(vPara) > 0.15 ? 2.4 : 1;
       const totalAngle = loops * 2 * Math.PI;
       const omegaSign = omega >= 0 ? 1 : -1;
+      const helixRise = Math.abs(vPara) > 0.15
+        ? Math.min(4.8, Math.max(0.7, R * totalAngle * Math.tan(pitchRad) * 0.3))
+        : 0;
       for (let i = 0; i <= totalPts; i++) {
         const u = i / totalPts;
         const theta = omegaSign * u * totalAngle;
-        const y = Math.abs(vPara) > 0.15 ? -0.7 + u * 3.8 : 0.7;
+        const y = helixRise > 0 ? -0.9 + u * helixRise : 0.7;
         pathPts.push(new THREE.Vector3(Math.cos(theta) * R, y, Math.sin(theta) * R));
       }
-      const isClosedLoop = Math.abs(vPara) <= 0.15;
+      const isClosedLoop = helixRise === 0;
       const pathCurve = new THREE.CatmullRomCurve3(pathPts, isClosedLoop);
       const pathTube = new THREE.Mesh(
         new THREE.TubeGeometry(pathCurve, 140, 0.045, 8, isClosedLoop),
@@ -367,21 +387,22 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
       const arrowF = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1.5, 0x16a34a, 0.36, 0.22);
       worldGroup.add(arrowV, arrowF);
 
-      lorentzState = { particle, arrowV, arrowF, R, omega, vPerp, vPara, B, qSign, loops, totalAngle, omegaSign };
+      lorentzState = { particle, arrowV, arrowF, R, omega, vPerp, vPara, B, qSign, loops, totalAngle, omegaSign, helixRise };
       simTime = 0;
 
       // Lực Lorentz quy đổi cấp nguyên tử: e = 1.602e-19 C, v_thực = speedV * 1e6 m/s => kết quả tính theo pN (10^-12 N)
-      const E_CHARGE = 1.602e-19;
-      const vReal = vPerp * 1e6;
       const fLorentzPn = (Math.abs(params.chargeQ) * E_CHARGE * vReal * B) * 1e12;
       lastTelemetry = {
         B: `${B.toFixed(2)} T (+Y)`,
         forceOrFlux: `${fLorentzPn.toFixed(2)} pN`,
-        radius: `${R.toFixed(2)} m`,
-        direction: qSign > 0 ? 'Proton (+): Cùng KĐH (từ +Y)' : 'Electron (−): Ngược KĐH (từ +Y)',
-        status: Math.abs(vPara) > 0.15
-          ? `Quỹ đạo xoắn ốc 3D (góc nâng ${params.pitchAngle}°)`
-          : 'Quỹ đạo tròn đều dưới tác dụng Lực Lorentz'
+        radius: radiusFormatted,
+        radiusSiValue,
+        radiusUnit,
+        particleType: isProton ? 'proton' : 'electron',
+        direction: isProton ? 'Proton (+): Cùng KĐH (từ +Y)' : 'Electron (−): Ngược KĐH (từ +Y)',
+        status: helixRise > 0
+          ? `Quỹ đạo xoắn ốc 3D (góc nâng ${params.pitchAngle}°, ${isProton ? 'm_p' : 'm_e'})`
+          : `Quỹ đạo tròn đều Lorentz (${isProton ? 'Proton m_p ≈ 1836 m_e' : 'Electron m_e'})`
       };
     }
 
@@ -467,18 +488,20 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
 
     // Hoạt họa hạt mang điện trong từ trường Lorentz (khớp 100% đường ống pathTube)
     if (params.mode === 'lorentz' && lorentzState) {
-      const { particle, arrowV, arrowF, R, omega, vPerp, vPara, B, qSign, totalAngle, omegaSign } = lorentzState;
+      const { particle, arrowV, arrowF, R, omega, vPerp, B, qSign, totalAngle, omegaSign, helixRise } = lorentzState;
       const u = ((simTime * Math.abs(omega)) / totalAngle) % 1;
       const theta = omegaSign * u * totalAngle;
-      const y = Math.abs(vPara) > 0.15 ? -0.7 + u * 3.8 : 0.7;
+      const y = helixRise > 0 ? -0.9 + u * helixRise : 0.7;
 
       const pos = new THREE.Vector3(Math.cos(theta) * R, y, Math.sin(theta) * R);
       particle.position.copy(pos);
 
-      // Vector vận tốc tiếp tuyến quỹ đạo: dx/dt = -R*omega*sin(theta), dz/dt = R*omega*cos(theta)
-      const vx = -R * omega * Math.sin(theta);
-      const vz = R * omega * Math.cos(theta);
-      const vVec = new THREE.Vector3(vx, vPara * 0.7, vz);
+      // Vector vận tốc tiếp tuyến chính xác theo đạo hàm tham số u của đường xoắn/tròn
+      const dThetaDu = omegaSign * totalAngle;
+      const dxDu = -R * Math.sin(theta) * dThetaDu;
+      const dyDu = helixRise;
+      const dzDu = R * Math.cos(theta) * dThetaDu;
+      const vVec = new THREE.Vector3(dxDu, dyDu, dzDu);
       if (vVec.lengthSq() > 1e-5) {
         arrowV.position.copy(pos);
         arrowV.setDirection(vVec.clone().normalize());
@@ -486,6 +509,8 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
       }
 
       // Tính trực tiếp F_L = q * (v × B) với B = (0, B, 0) -> luôn hướng vào tâm
+      const vx = -R * omega * Math.sin(theta);
+      const vz = R * omega * Math.cos(theta);
       const bVec = new THREE.Vector3(0, B, 0);
       const fCross = new THREE.Vector3().crossVectors(new THREE.Vector3(vx, 0, vz), bVec).multiplyScalar(qSign);
       if (fCross.lengthSq() > 1e-5) {
@@ -582,9 +607,10 @@ export function createMagnetismSim(container, initialParams = {}, onTelemetry = 
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
       inspector.dispose();
+      clearWorld();
       rig.dispose();
       controls.dispose();
-      renderer.dispose();
+      disposeSceneResources(scene, renderer);
     }
   };
 }

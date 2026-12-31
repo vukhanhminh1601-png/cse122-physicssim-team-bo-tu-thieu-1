@@ -14,6 +14,7 @@ import {
   addInkOutline,
   addCreaseLines,
   createContactShadow,
+  disposeSceneResources,
   attachStudioRig,
   attachPartInspector
 } from './sim-style-3d.js';
@@ -186,8 +187,8 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
       };
     };
 
-    // Tích phân số Runge-Kutta bậc 4 (RK4) — bảo toàn cơ năng chính xác khi drag = 0
-    while (t < 25) {
+    // Tích phân số Runge-Kutta bậc 4 (RK4) — mở rộng tới 120s để không cắt cụt quỹ đạo trên Mặt Trăng
+    while (t < 120) {
       const k1 = deriv(vx, vy);
       const k2 = deriv(vx + 0.5 * dt * k1.dvx, vy + 0.5 * dt * k1.dvy);
       const k3 = deriv(vx + 0.5 * dt * k2.dvx, vy + 0.5 * dt * k2.dvy);
@@ -203,8 +204,8 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
         peak = ny;
         xAtPeak = nx;
       }
-      if (ny <= 0 && nt > 0.02) {
-        const frac = y / Math.max(1e-6, y - ny);
+      if (ny <= 0 && (t > 0 || vy <= 0)) {
+        const frac = Math.max(0, Math.min(1, y / Math.max(1e-6, y - ny)));
         samples.push({
           t: t + dt * frac,
           x: x + (nx - x) * frac,
@@ -229,7 +230,7 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
       const s = samples[i];
       pts.push(new THREE.Vector3(s.x * SCALE, s.y * SCALE + 0.25, 0));
     }
-    pts.push(new THREE.Vector3(last.x * SCALE, 0.25, 0));
+    pts.push(new THREE.Vector3(last.x * SCALE, last.y * SCALE + 0.25, 0));
     const curve = new THREE.CatmullRomCurve3(pts);
     const geo = new THREE.TubeGeometry(curve, 96, radius, 8, false);
     const mat = new THREE.MeshStandardMaterial({
@@ -290,12 +291,19 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
    */
   function updateBallAtTime(tNow) {
     if (!trajectorySamples.length) return;
-    const clampedT = Math.min(tNow, totalFlightTime);
-    const idx = Math.min(
-      trajectorySamples.length - 1,
-      Math.floor((clampedT / Math.max(0.001, totalFlightTime)) * (trajectorySamples.length - 1))
-    );
-    const s = trajectorySamples[idx];
+    const clampedT = Math.max(0, Math.min(tNow, totalFlightTime));
+    const i0 = Math.max(0, Math.min(trajectorySamples.length - 2, Math.floor(clampedT / 0.01)));
+    const i1 = Math.min(trajectorySamples.length - 1, i0 + 1);
+    const a = trajectorySamples[i0];
+    const b = trajectorySamples[i1];
+    const alpha = Math.max(0, Math.min(1, (clampedT - a.t) / Math.max(1e-6, b.t - a.t)));
+    const s = {
+      t: a.t + (b.t - a.t) * alpha,
+      x: a.x + (b.x - a.x) * alpha,
+      y: a.y + (b.y - a.y) * alpha,
+      vx: a.vx + (b.vx - a.vx) * alpha,
+      vy: a.vy + (b.vy - a.vy) * alpha
+    };
     const pos = new THREE.Vector3(s.x * SCALE, s.y * SCALE + 0.25, 0);
     ball.position.copy(pos);
 
@@ -494,7 +502,7 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
       inspector.dispose();
       rig.dispose();
       controls.dispose();
-      renderer.dispose();
+      disposeSceneResources(scene, renderer);
     }
   };
 }

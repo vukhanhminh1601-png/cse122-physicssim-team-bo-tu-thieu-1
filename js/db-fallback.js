@@ -591,7 +591,7 @@ window.APP_FALLBACK_DB = {
     },
     {
       "id": "c-phys105",
-      "code": "PHYS105",
+      "code": "PHYS104",
       "title": "Vật lý Đại cương 4: Từ học & Điện từ trường",
       "topicId": "t-magnetism",
       "instructorId": "u-gv-2",
@@ -616,7 +616,7 @@ window.APP_FALLBACK_DB = {
     },
     {
       "id": "c-phys104",
-      "code": "PHYS104",
+      "code": "PHYS105",
       "title": "Vật lý Đại cương 5: Quang học Hình học & Sóng ánh sáng",
       "topicId": "t-optics",
       "instructorId": "u-gv-2",
@@ -777,7 +777,7 @@ window.APP_FALLBACK_DB = {
         },
         {
           "name": "Độ biến thiên Entropy",
-          "expression": "ΔS = ∫ (δQ / T) ≥ 0",
+          "expression": "ΔS ≥ ∫ (δQ / T) ⇒ Hệ cô lập (δQ = 0): ΔS ≥ 0",
           "note": "Với hệ cô lập"
         }
       ],
@@ -796,7 +796,7 @@ window.APP_FALLBACK_DB = {
       "simId": "sim-elec-1",
       "formulas": [
         {
-          "name": "Định luật Ohm toàn mạch",
+          "name": "Định luật Ohm cho đoạn mạch",
           "expression": "I = U / R_tđ",
           "note": "I (A), U (V), R (Ω)"
         },
@@ -1619,7 +1619,7 @@ window.APP_FALLBACK_DB = {
       "topicId": "t-thermo",
       "front": "Quá trình đoạn nhiệt (Adiabatic) là gì?",
       "back": "Là quá trình nhiệt động mà hệ không trao đổi nhiệt lượng với môi trường bên ngoài (Q = 0).",
-      "formula": "Q = 0  ⇒  ΔU = A ; p·V^γ = const",
+      "formula": "Q = 0  ⇒  ΔU = A ; p·V^(γ) = const",
       "hint": "Cách nhiệt hoàn toàn"
     },
     {
@@ -1627,7 +1627,7 @@ window.APP_FALLBACK_DB = {
       "topicId": "t-electric",
       "front": "So sánh chiều dịch chuyển của hạt electron tự do với chiều dòng điện quy ước trong mạch kín?",
       "back": "Electron mang điện tích âm nên chạy từ cực âm (-) sang cực dương (+) ở mạch ngoài — ngược chiều dòng điện quy ước (+ sang -).",
-      "formula": "v_drift ↑↓ I_quy_ước",
+      "formula": "v_drift ↑↓ I (quy ước)",
       "hint": "Electron tích điện âm"
     },
     {
@@ -1899,7 +1899,7 @@ window.APP_FALLBACK_DB = {
     {
       "id": "q-10",
       "topicId": "t-electric",
-      "question": "Với mạch điện ở câu trên (I = 1.0 A, R_đèn = 8 Ω), công suất tiêu thụ trên bóng đèn là bao nhiêu?",
+      "question": "Một bóng đèn có điện trở R_đèn = 8 Ω đang có dòng điện cường độ I = 1.0 A chạy qua. Công suất tiêu thụ trên bóng đèn là bao nhiêu?",
       "options": [
         "4 W",
         "8 W",

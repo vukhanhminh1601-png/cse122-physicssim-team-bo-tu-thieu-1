@@ -34,19 +34,28 @@
     await initApp();
 
     const params = new URLSearchParams(window.location.search);
-    const needRoles = (params.get('need') || 'admin').split(',').filter(Boolean);
+    const validRoles = ['student', 'teacher', 'admin'];
+    const needRoles = (params.get('need') || '')
+      .split(',')
+      .map(r => r.trim())
+      .filter(r => validRoles.includes(r));
     const fromPage = params.get('from') || '';
     const currentRole = getCurrentRole();
 
-    document.getElementById('deny-msg').textContent =
-      `Vai trò hiện tại là "${ROLE_LABELS[currentRole] || currentRole}". Trang ${fromPage || 'bạn yêu cầu'} yêu cầu quyền: ${needRoles.map(r => ROLE_LABELS[r] || r).join(' hoặc ')}.`;
+    document.getElementById('deny-msg').textContent = needRoles.length
+      ? `Vai trò hiện tại là "${ROLE_LABELS[currentRole] || currentRole}". Trang ${fromPage || 'bạn yêu cầu'} yêu cầu quyền: ${needRoles.map(r => ROLE_LABELS[r] || r).join(' hoặc ')}.`
+      : `Vai trò hiện tại là "${ROLE_LABELS[currentRole] || currentRole}". Bạn không có quyền truy cập tài nguyên này. Vui lòng đăng nhập bằng tài khoản phù hợp.`;
 
     const switchBtn = document.getElementById('btn-switch-needed');
-    const primaryNeeded = needRoles[0] || 'teacher';
-    switchBtn.textContent = `⚡ Chuyển sang vai trò ${ROLE_LABELS[primaryNeeded] || primaryNeeded}`;
-    switchBtn.addEventListener('click', async () => {
-      await switchDemoRole(primaryNeeded);
-    });
+    if (needRoles.length > 0 && params.get('from')) {
+      const primaryNeeded = needRoles[0];
+      switchBtn.textContent = `⚡ Chế độ Demo: xem vai ${ROLE_LABELS[primaryNeeded]}`;
+      switchBtn.addEventListener('click', async () => {
+        await switchDemoRole(primaryNeeded);
+      });
+    } else {
+      switchBtn.style.display = 'none';
+    }
   </script>
 </body>
 </html>

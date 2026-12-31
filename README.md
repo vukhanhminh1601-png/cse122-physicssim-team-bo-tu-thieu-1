@@ -28,9 +28,8 @@
   - **Quang học:** Lăng kính khúc xạ theo định luật Snell, tán sắc ánh sáng trắng 7 màu (Cauchy), **truy vết tia thứ cấp phản xạ toàn phần (TIR)** và đồ thị góc lệch $D(i_1)$.
   - **Sóng:** Sóng ngang, sóng dọc âm học (miền nén/dãn), sóng dừng (đúng $\lambda = 2L/n$) và giao thoa mặt nước 3D có **đầu dò tương tác $M(x, z)$** đo trực tiếp $d_1, d_2, \Delta d$.
 - **Công cụ Sư phạm & Trực quan hóa:**
-  - Đồ thị 2D đồng bộ thời gian thực (`sim-charts.js`), công thức **KaTeX bất đồng bộ + thế số trực tiếp**, câu hỏi dự đoán **POE (`poe-challenges.js`)**.
+  - Studio 3 cột với **4 tab tích hợp** (`Tổng quan` / `Sơ đồ 2D SVG` / `Số liệu` / `Toán học`), đồ thị 2D đồng bộ thời gian thực (`sim-charts.js`), công thức **KaTeX bất đồng bộ + thế số trực tiếp**.
   - Điều khiển tốc độ **`0.25x / 0.5x / 1x / 2x`**, tiến từng bước **`+0.05s`**, **Chế độ Giảng đường (`Projector Mode`)**, **chụp ảnh PNG kèm số liệu**.
-  - **Data Logger** lưu tự động `localStorage`, xuất **`CSV`** và **vẽ đồ thị từ bảng đo**.
   - **Luyện tập:** Flashcards 3D CSS (lọc thẻ chưa thuộc), **6 bài kéo-vẽ FBD tương tác** (ẩn gợi ý, chẩn đoán lỗi hiểu nhầm, nhắc tỉ lệ độ dài), Trắc nghiệm & Kiểm tra hỗ trợ câu hỏi **tự nhập số + đơn vị (± sai số %)** gắn nút **🔬 Kiểm chứng bằng Lab 3D**.
   - **Giảng viên & Sổ tay toàn cục:** Modal tạo câu hỏi mới (`MCQ`/`Numeric`), bảng **Misconception Analytics** kèm link 3D, và **Sổ tay Vật lý nhanh (`📐`)** mở từ Navbar trên cả 23 trang.
 - **Hệ thiết kế Warm Editorial Paper (`Be Vietnam Pro` / `Space Grotesk` / `IBM Plex Mono`):** Light Mode nền giấy ấm (`#f6f5f0`), Dark Mode Navy (`#0a111b`), chuyển sắc Sky → Indigo (`#0284c7 → #6366f1`) đồng bộ toàn bộ 23 trang.

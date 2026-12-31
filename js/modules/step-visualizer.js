@@ -96,7 +96,7 @@ export function mountStepVisualizer(container, lesson) {
           <span class="badge badge-purple mono">Bước ${stepIdx + 1} / ${cfg.steps.length}</span>
         </div>
 
-        <div class="grid-2" style="grid-template-columns: 1.3fr 1fr; align-items:center; gap:16px;">
+        <div class="step-viz-grid">
           <canvas id="step-viz-canvas" width="540" height="250"
             style="width:100%; height:auto; border-radius:10px; background:#070e1d; border:1px solid var(--border-color);">
           </canvas>
@@ -187,9 +187,12 @@ export function mountStepVisualizer(container, lesson) {
     ctx.restore();
   }
 
-  function drawFrame() {
+  let lastTs = 0;
+  function drawFrame(now = 0) {
     animFrame = requestAnimationFrame(drawFrame);
-    tPhase += 0.03;
+    const dt = lastTs ? Math.min(0.05, (now - lastTs) / 1000) : 0.016;
+    lastTs = now;
+    tPhase += dt * 1.8;
     const canvas = container.querySelector('#step-viz-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -199,7 +202,7 @@ export function mountStepVisualizer(container, lesson) {
 
     const topic = lesson.topicId;
     if (topic === 't-optics') {
-      // Vẽ lăng kính tam giác ở giữa
+      // Lăng kính tam giác cân (đỉnh A = 60°) ở giữa canvas
       const V0 = { x: 260, y: 45 }, V1 = { x: 185, y: 205 }, V2 = { x: 335, y: 205 };
       ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
       ctx.strokeStyle = '#38bdf8';
@@ -208,36 +211,77 @@ export function mountStepVisualizer(container, lesson) {
       ctx.moveTo(V0.x, V0.y); ctx.lineTo(V1.x, V1.y); ctx.lineTo(V2.x, V2.y); ctx.closePath();
       ctx.fill(); ctx.stroke();
 
-      // Điểm tới I1 trên cạnh trái
-      const I1 = { x: 222, y: 125 };
+      // Pháp tuyến mặt trái (hướng từ trong ra ngoài góc ~ -154.9°)
+      const e1x = V1.x - V0.x, e1y = V1.y - V0.y;
+      const l1 = Math.hypot(e1x, e1y);
+      let n1x = e1y / l1, n1y = -e1x / l1;
+      if (n1x > 0) { n1x = -n1x; n1y = -n1y; }
+      const n1InAng = Math.atan2(-n1y, -n1x);
+
+      const I1 = { x: (V0.x + V1.x) / 2, y: (V0.y + V1.y) / 2 };
       const iRad = (paramVal * Math.PI) / 180;
-      const incX = I1.x - Math.cos(iRad - 0.45) * 140;
-      const incY = I1.y + Math.sin(iRad - 0.45) * 110;
-      // Pháp tuyến nét đứt
+      const incDirAng = n1InAng - iRad;
+      const incX = I1.x - Math.cos(incDirAng) * 130;
+      const incY = I1.y - Math.sin(incDirAng) * 130;
+
       ctx.save();
       ctx.setLineDash([4, 4]);
       ctx.strokeStyle = '#94a3b8';
-      ctx.beginPath(); ctx.moveTo(I1.x - 45, I1.y - 22); ctx.lineTo(I1.x + 45, I1.y + 22); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(I1.x + n1x * 46, I1.y + n1y * 46);
+      ctx.lineTo(I1.x - n1x * 46, I1.y - n1y * 46);
+      ctx.stroke();
       ctx.restore();
 
-      // Bước 1+: Tia tới
       drawArrow(ctx, incX, incY, I1.x, I1.y, '#f8fafc', `i₁=${paramVal}°`);
 
       if (stepIdx >= 1) {
-        // Khúc xạ bên trong lăng kính (Snell)
-        const r1 = Math.asin(Math.sin(iRad) / 1.52);
-        const I2 = { x: 298, y: 132 + r1 * 28 };
-        drawArrow(ctx, I1.x, I1.y, I2.x, I2.y, '#22c55e', 'r₁');
+        // Tính chính xác theo định luật Snell: sin(r1) = sin(i1) / n
+        const raySpecs = stepIdx >= 3
+          ? [
+              { n: 1.50, col: '#ef4444' },
+              { n: 1.53, col: '#facc15' },
+              { n: 1.56, col: '#22c55e' },
+              { n: 1.59, col: '#3b82f6' },
+              { n: 1.63, col: '#a855f7' }
+            ]
+          : stepIdx >= 2
+            ? [{ n: 1.50, col: '#ef4444' }, { n: 1.63, col: '#a855f7' }]
+            : [{ n: 1.52, col: '#22c55e' }];
 
-        if (stepIdx >= 2) {
-          // Tán sắc các màu phổ
-          const colors = stepIdx >= 3 ? ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#a855f7'] : ['#ef4444', '#a855f7'];
-          colors.forEach((col, idx) => {
-            const spread = (idx - (colors.length - 1) / 2) * 11;
-            const endY = I2.y + 24 + idx * 12 + (paramVal - 40) * 0.6;
-            drawArrow(ctx, I2.x, I2.y, 485, Math.min(230, Math.max(40, endY + spread * 0.25)), col, '');
-          });
-        }
+        const e2x = V2.x - V0.x, e2y = V2.y - V0.y;
+        const l2 = Math.hypot(e2x, e2y);
+        let n2x = -e2y / l2, n2y = e2x / l2;
+        if (n2x < 0) { n2x = -n2x; n2y = -n2y; }
+        const n2OutAng = Math.atan2(n2y, n2x);
+        const apexRad = 2 * Math.atan2(V2.x - V0.x, V2.y - V0.y);
+
+        raySpecs.forEach(({ n, col }, idx) => {
+          const r1 = Math.asin(Math.min(1, Math.sin(iRad) / n));
+          const refAng = n1InAng - r1;
+          const dx = Math.cos(refAng), dy = Math.sin(refAng);
+          const sx = V2.x - V0.x, sy = V2.y - V0.y;
+          const denom = dx * sy - dy * sx;
+          const qpx = V0.x - I1.x, qpy = V0.y - I1.y;
+          const tHit = Math.abs(denom) > 1e-5 ? (qpx * sy - qpy * sx) / denom : 80;
+          const I2 = { x: I1.x + tHit * dx, y: I1.y + tHit * dy };
+          drawArrow(ctx, I1.x, I1.y, I2.x, Math.min(204, I2.y), stepIdx >= 2 ? col : '#22c55e', idx === 0 && stepIdx === 1 ? 'r₁' : '');
+
+          if (stepIdx >= 2) {
+            const r2 = apexRad - r1;
+            const sinI2 = n * Math.sin(r2);
+            if (Math.abs(sinI2) <= 1) {
+              const i2 = Math.asin(sinI2);
+              const exitAng = n2OutAng + i2;
+              const len = Math.min(240, (488 - I2.x) / Math.max(0.15, Math.cos(exitAng)));
+              drawArrow(ctx, I2.x, I2.y, I2.x + Math.cos(exitAng) * len, Math.min(235, Math.max(30, I2.y + Math.sin(exitAng) * len)), col, '');
+            } else {
+              // Phản xạ toàn phần
+              const dot = dx * n2x + dy * n2y;
+              drawArrow(ctx, I2.x, I2.y, I2.x + (dx - 2 * dot * n2x) * 80, I2.y + (dy - 2 * dot * n2y) * 80, col, 'TIR');
+            }
+          }
+        });
         if (stepIdx >= 3) {
           ctx.fillStyle = '#cbd5e1';
           ctx.fillRect(490, 35, 8, 195);
@@ -257,24 +301,33 @@ export function mountStepVisualizer(container, lesson) {
       ctx.fillRect(-26, -24, 52, 46);
       ctx.restore();
 
-      drawArrow(ctx, cx, cy, cx, cy + 75, '#ef4444', 'P');
+      const lenP = 75;
+      const lenPx = Math.max(14, lenP * Math.sin(ang));
+      const lenPy = Math.max(20, lenP * Math.cos(ang));
+      const rawAcc = 9.81 * (Math.sin(ang) - 0.25 * Math.cos(ang));
+      const acc = Math.max(0, rawAcc);
+      const lenFms = acc === 0 ? lenPx : Math.max(14, 0.25 * lenPy);
+
+      drawArrow(ctx, cx, cy, cx, cy + lenP, '#ef4444', 'P');
       if (stepIdx >= 1) {
-        drawArrow(ctx, cx, cy, cx + Math.cos(ang) * 52, cy + Math.sin(ang) * 52, '#f97316', 'Px');
-        drawArrow(ctx, cx, cy, cx - Math.sin(ang) * 58, cy + Math.cos(ang) * 58, '#facc15', 'Py');
+        drawArrow(ctx, cx, cy, cx + Math.cos(ang) * lenPx, cy + Math.sin(ang) * lenPx, '#f97316', 'Px');
+        drawArrow(ctx, cx, cy, cx - Math.sin(ang) * lenPy, cy + Math.cos(ang) * lenPy, '#facc15', 'Py');
       }
       if (stepIdx >= 2) {
-        drawArrow(ctx, cx, cy, cx + Math.sin(ang) * 58, cy - Math.cos(ang) * 58, '#10b981', 'N');
-        drawArrow(ctx, cx, cy, cx - Math.cos(ang) * 40, cy - Math.sin(ang) * 40, '#a855f7', 'Fms');
+        drawArrow(ctx, cx, cy, cx + Math.sin(ang) * lenPy, cy - Math.cos(ang) * lenPy, '#10b981', 'N');
+        drawArrow(ctx, cx, cy, cx - Math.cos(ang) * lenFms, cy - Math.sin(ang) * lenFms, '#a855f7', 'Fms');
       }
       if (stepIdx >= 3) {
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = acc === 0 ? '#10b981' : '#38bdf8';
         ctx.font = 'bold 12px monospace';
-        const acc = (9.81 * (Math.sin(ang) - 0.25 * Math.cos(ang))).toFixed(2);
-        ctx.fillText(`Hợp lực trượt ⇒ a = ${acc} m/s²`, 24, 30);
+        const txt = acc === 0
+          ? 'Cân bằng tĩnh (Px ≤ μs·N) ⇒ a = 0.00 m/s²'
+          : `Hợp lực trượt ⇒ a = ${acc.toFixed(2)} m/s²`;
+        ctx.fillText(txt, 24, 30);
       }
     } else if (topic === 't-thermo') {
-      // Xi-lanh & Piston thay đổi theo bước
-      const pistonOffsets = [130, 80, 110, 155];
+      // Xi-lanh & Piston khớp chính xác 4 bước: 1->2 giãn nóng (T1), 2->3 giãn đoạn nhiệt max V, 3->4 nén đẳng nhiệt (T2), 4->1 nén đoạn nhiệt min V
+      const pistonOffsets = [100, 62, 108, 138];
       const py = pistonOffsets[stepIdx];
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;
@@ -284,10 +337,11 @@ export function mountStepVisualizer(container, lesson) {
       ctx.fillRect(264, 25, 12, py - 25);
 
       const speed = Math.sqrt(paramVal / 300) * 1.8;
+      const molColor = stepIdx === 0 || stepIdx === 3 ? '#f97316' : stepIdx === 1 ? '#f59e0b' : '#38bdf8';
       for (let i = 0; i < 16; i++) {
         const mx = 195 + ((i * 37 + Math.sin(tPhase * speed + i) * 65 + 150) % 150);
         const my = py + 24 + ((i * 29 + Math.cos(tPhase * speed + i * 1.3) * 40 + 100) % Math.max(20, 210 - py - 24));
-        ctx.fillStyle = stepIdx <= 1 ? '#f97316' : '#38bdf8';
+        ctx.fillStyle = molColor;
         ctx.beginPath(); ctx.arc(mx, my, 4.5, 0, Math.PI * 2); ctx.fill();
       }
       const eff = ((1 - 300 / paramVal) * 100).toFixed(1);
@@ -299,9 +353,12 @@ export function mountStepVisualizer(container, lesson) {
       ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 4;
       ctx.strokeRect(110, 55, 320, 140);
-      // Nguồn bên trái
+      // Nguồn bên trái (+ trên, − dưới)
       ctx.fillStyle = '#ef4444'; ctx.fillRect(96, 100, 28, 22);
       ctx.fillStyle = '#3b82f6'; ctx.fillRect(96, 122, 28, 22);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 13px monospace';
+      ctx.fillText('+', 106, 116);
+      ctx.fillText('−', 106, 138);
       // Đèn ở cạnh trên
       const brightness = stepIdx >= 3 ? Math.min(1, paramVal / 24) : 0.1;
       ctx.fillStyle = `rgba(250, 204, 21, ${0.2 + brightness * 0.8})`;
@@ -309,21 +366,25 @@ export function mountStepVisualizer(container, lesson) {
       ctx.strokeStyle = '#facc15'; ctx.stroke();
 
       if (stepIdx >= 2) {
+        // Electron mang điện âm đi ngược chiều kim đồng hồ: ra khỏi cực âm (-) phía dưới → phải → đèn → về cực dương (+) phía trên
         const speed = paramVal * 0.08;
         for (let i = 0; i < 12; i++) {
           const p = ((i / 12) + tPhase * 0.04 * speed) % 1;
-          let ex = 110, ey = 55;
-          if (p < 0.25) { ex = 110 + (p / 0.25) * 320; ey = 55; }
-          else if (p < 0.5) { ex = 430; ey = 55 + ((p - 0.25) / 0.25) * 140; }
-          else if (p < 0.75) { ex = 430 - ((p - 0.5) / 0.25) * 320; ey = 195; }
-          else { ex = 110; ey = 195 - ((p - 0.75) / 0.25) * 140; }
+          let ex = 110, ey = 195;
+          if (p < 0.25) { ex = 110 + (p / 0.25) * 320; ey = 195; }
+          else if (p < 0.5) { ex = 430; ey = 195 - ((p - 0.25) / 0.25) * 140; }
+          else if (p < 0.75) { ex = 430 - ((p - 0.5) / 0.25) * 320; ey = 55; }
+          else { ex = 110; ey = 55 + ((p - 0.75) / 0.25) * 140; }
           ctx.fillStyle = '#22d3ee';
           ctx.beginPath(); ctx.arc(ex, ey, 4.5, 0, Math.PI * 2); ctx.fill();
         }
       }
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '12px monospace';
-      ctx.fillText(`U = ${paramVal} V  |  I = ${(paramVal / 14).toFixed(2)} A`, 24, 28);
+      const curText = stepIdx === 0
+        ? `U = ${paramVal} V  |  R_tđ = 14 Ω  |  I = 0.00 A (Mạch hở)`
+        : `U = ${paramVal} V  |  R_tđ = 14 Ω  |  I = ${(paramVal / 14).toFixed(2)} A`;
+      drawSubText(ctx, curText, 24, 28);
     } else if (topic === 't-waves') {
       // Giao thoa 2 nguồn S1, S2 từng bước
       const s1 = { x: 205, y: 135 }, s2 = { x: 335, y: 135 };
@@ -346,13 +407,25 @@ export function mountStepVisualizer(container, lesson) {
         ctx.beginPath(); ctx.moveTo(270, 20); ctx.lineTo(270, 235); ctx.stroke();
       }
       if (stepIdx >= 3) {
-        // Đường cực tiểu xen kẽ nét đứt
+        // Đường cực tiểu hypebol bậc 1 (Δd = ±λ/2), bắt đầu ở đúng điểm trên trục S1S2 cách trung điểm ±λ/4
+        const dSrc = s2.x - s1.x; // 130px
+        const aHyp = Math.min(dSrc * 0.42, lam * 0.25);
+        const cHyp = dSrc / 2;
+        const bHyp = Math.sqrt(Math.max(1, cHyp * cHyp - aHyp * aHyp));
         ctx.save();
         ctx.setLineDash([5, 5]);
         ctx.strokeStyle = '#f43f5e';
         ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(270, 135); ctx.lineTo(225, 22); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(270, 135); ctx.lineTo(315, 22); ctx.stroke();
+        [-1, 1].forEach(side => {
+          ctx.beginPath();
+          for (let y = 24; y <= 230; y += 6) {
+            const dy = y - 135;
+            const x = 270 + side * aHyp * Math.sqrt(1 + (dy * dy) / (bHyp * bHyp));
+            if (y === 24) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        });
         ctx.restore();
       }
       [s1, s2].forEach((s, idx) => {
@@ -381,12 +454,14 @@ export function mountStepVisualizer(container, lesson) {
         ctx.beginPath(); ctx.arc(270, 128, R, 0, Math.PI * 2); ctx.stroke();
       }
       if (stepIdx >= 1) {
-        const ang = stepIdx >= 3 ? tPhase : 0.4;
+        // Electron (q < 0) trong từ trường ⊙B hướng ra ngoài màn hình chuyển động NGƯỢC chiều kim đồng hồ
+        // trên canvas (góc giảm dần) để F_L = q(v × B) luôn hướng vào tâm!
+        const ang = stepIdx >= 3 ? -tPhase : -0.4;
         const px = 270 + Math.cos(ang) * R;
         const py = 128 + Math.sin(ang) * R;
         ctx.fillStyle = '#22d3ee';
         ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
-        drawArrow(ctx, px, py, px - Math.sin(ang) * 42, py + Math.cos(ang) * 42, '#facc15', 'v');
+        drawArrow(ctx, px, py, px + Math.sin(ang) * 42, py - Math.cos(ang) * 42, '#facc15', 'v');
         if (stepIdx >= 2) {
           drawArrow(ctx, px, py, px - Math.cos(ang) * 42, py - Math.sin(ang) * 42, '#22c55e', 'F_L');
         }

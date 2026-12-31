@@ -9,13 +9,11 @@ import * as THREE from 'three';
 
 export const INK_COLOR = 0x1b2432;
 
-let cachedToonGrad = null;
-
 /**
  * Gradient texture 3 nấc cho MeshToonMaterial (ánh sáng dịu, rõ khối).
+ * Tạo mới mỗi lần (3x1 byte nhỏ gọn) để tránh dùng chung texture giữa nhiều WebGL context.
  */
 export function createToonGradient() {
-  if (cachedToonGrad) return cachedToonGrad;
   const data = new Uint8Array([
     145, 145, 145, 255,
     215, 215, 215, 255,
@@ -26,8 +24,45 @@ export function createToonGradient() {
   tex.magFilter = THREE.NearestFilter;
   tex.generateMipmaps = false;
   tex.needsUpdate = true;
-  cachedToonGrad = tex;
   return tex;
+}
+
+/**
+ * Giải phóng toàn bộ geometry, material, texture trong scene và thu hồi WebGL context.
+ */
+export function disposeSceneResources(scene, renderer) {
+  const disposedGeos = new Set();
+  const disposedMats = new Set();
+  const disposedTexs = new Set();
+
+  const texKeys = ['map', 'emissiveMap', 'alphaMap', 'gradientMap', 'roughnessMap', 'metalnessMap', 'normalMap', 'aoMap', 'bumpMap'];
+
+  if (scene && typeof scene.traverse === 'function') {
+    scene.traverse((obj) => {
+      if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+        disposedGeos.add(obj.geometry);
+        obj.geometry.dispose?.();
+      }
+      const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+      for (const m of mats) {
+        if (!m || disposedMats.has(m)) continue;
+        disposedMats.add(m);
+        for (const k of texKeys) {
+          const tex = m[k];
+          if (tex && !disposedTexs.has(tex)) {
+            disposedTexs.add(tex);
+            tex.dispose?.();
+          }
+        }
+        m.dispose?.();
+      }
+    });
+  }
+
+  if (renderer) {
+    renderer.dispose?.();
+    try { renderer.forceContextLoss?.(); } catch {}
+  }
 }
 
 /**
@@ -222,6 +257,7 @@ export function createCalloutLayer(container) {
   host.appendChild(layer);
 
   const els = new Map();
+  const sizeCache = new Map();
   let visible = true;
   const proj = new THREE.Vector3();
 
@@ -232,22 +268,55 @@ export function createCalloutLayer(container) {
 
   function update(camera, width, height, items = []) {
     if (!visible || !width || !height) return;
+    const isCanvasWrap = host.classList.contains('sim-canvas-wrap');
+    const topMin = isCanvasWrap ? 82 : 28;
+    const bottomPad = isCanvasWrap ? 48 : 10;
     const seen = new Set();
+
+    // Bước 1: cập nhật DOM text/class và đánh dấu các nhãn cần đo lại kích thước
+    const dirtyIds = [];
     for (const item of items) {
       seen.add(item.id);
       let el = els.get(item.id);
+      let dirty = false;
       if (!el) {
         el = document.createElement('div');
         el.className = 'sim-3d-tag';
         layer.appendChild(el);
         els.set(item.id, el);
+        dirty = true;
       }
-      if (item.variant === 'readout') el.className = 'sim-3d-tag is-readout';
-      else if (item.variant === 'accent') el.className = 'sim-3d-tag is-accent';
-      else el.className = 'sim-3d-tag';
+      const nextCls = item.variant === 'readout'
+        ? 'sim-3d-tag is-readout'
+        : item.variant === 'accent'
+          ? 'sim-3d-tag is-accent'
+          : 'sim-3d-tag';
+      if (el.className !== nextCls) {
+        el.className = nextCls;
+        dirty = true;
+      }
+      if (el.textContent !== item.label) {
+        el.textContent = item.label;
+        dirty = true;
+      }
+      if (dirty || !sizeCache.has(item.id)) dirtyIds.push(item.id);
+    }
 
-      if (el.textContent !== item.label) el.textContent = item.label;
+    // Bước 2: chỉ đọc layout khi nội dung/class thay đổi và phần tử thực sự đang hiển thị
+    for (const id of dirtyIds) {
+      const el = els.get(id);
+      if (el && el.offsetWidth > 0 && el.offsetHeight > 0) {
+        sizeCache.set(id, {
+          halfW: el.offsetWidth / 2,
+          pillH: el.offsetHeight
+        });
+      }
+    }
 
+    // Bước 3: tính tọa độ và áp dụng style vị trí
+    for (const item of items) {
+      const el = els.get(item.id);
+      if (!el) continue;
       proj.copy(item.pos).project(camera);
       if (proj.z > 1 || proj.z < -1) {
         el.style.opacity = '0';
@@ -260,11 +329,9 @@ export function createCalloutLayer(container) {
         el.style.opacity = '0';
         continue;
       }
-      const halfW = (el.offsetWidth || 80) / 2;
-      const pillH = el.offsetHeight || 24;
-      const topMin = host.classList.contains('sim-canvas-wrap') ? 68 : 28;
+      const { halfW, pillH } = sizeCache.get(item.id) || { halfW: 40, pillH: 24 };
       sx = Math.max(halfW + 8, Math.min(width - halfW - 8, sx));
-      sy = Math.max(topMin + pillH, Math.min(height - 10, sy));
+      sy = Math.max(topMin + pillH, Math.min(height - bottomPad, sy));
       el.style.opacity = '1';
       el.style.left = `${sx.toFixed(1)}px`;
       el.style.top = `${sy.toFixed(1)}px`;
@@ -273,6 +340,7 @@ export function createCalloutLayer(container) {
       if (!seen.has(id)) {
         el.remove();
         els.delete(id);
+        sizeCache.delete(id);
       }
     }
   }
@@ -283,6 +351,7 @@ export function createCalloutLayer(container) {
     isVisible: () => visible,
     dispose() {
       els.clear();
+      sizeCache.clear();
       layer.remove();
     }
   };
@@ -464,7 +533,9 @@ export function attachStudioRig({
 
   const onGlobalTheme = (ev) => {
     if (manualBenchOverride || defaultDark !== undefined) return;
-    const theme = ev?.detail?.theme || document.documentElement?.dataset?.theme;
+    const theme = typeof ev?.detail === 'string'
+      ? ev.detail
+      : (ev?.detail?.theme || document.documentElement?.dataset?.theme);
     syncBenchUi(theme === 'dark');
   };
   if (typeof window !== 'undefined') {

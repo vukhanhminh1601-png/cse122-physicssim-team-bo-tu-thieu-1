@@ -8,12 +8,12 @@
  *       và lưu mọi thao tác Thêm / Sửa / Xóa vào localStorage.
  */
 
-const STORAGE_KEY = 'physicssim_db_v8';
+const STORAGE_KEY = 'physicssim_db_v9';
 const DEFAULT_PORT_URL = 'http://localhost:3000';
 const LEGACY_PORT_URL = 'http://localhost:3001';
 const PROBE_TIMEOUT_MS = 800;
 
-let activeServerBase = localStorage.getItem('physicssim_api_url') || DEFAULT_PORT_URL;
+let activeServerBase = ((typeof localStorage !== 'undefined' ? localStorage.getItem('physicssim_api_url') : '') || DEFAULT_PORT_URL).replace(/\/+$/, '');
 let apiMode = null; // 'json-server' | 'db-json' | 'fallback-memory'
 let initPromise = null;
 const changeListeners = new Set();
@@ -123,11 +123,17 @@ async function probeServerUrl(baseUrl) {
 async function probeJsonServer() {
   const customUrl = typeof localStorage !== 'undefined' ? localStorage.getItem('physicssim_api_url') : null;
   if (customUrl) {
-    const ok = await probeServerUrl(customUrl.replace(/\/+$/, ''));
+    const clean = customUrl.replace(/\/+$/, '');
+    const ok = await probeServerUrl(clean);
     if (ok) {
-      activeServerBase = customUrl.replace(/\/+$/, '');
+      activeServerBase = clean;
       return true;
     }
+    return false;
+  }
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+  const isLocalHost = host === 'localhost' || host === '127.0.0.1' || host === '';
+  if (!isLocalHost) {
     return false;
   }
   if (await probeServerUrl(DEFAULT_PORT_URL)) {
@@ -160,7 +166,7 @@ function writeLocalDb(db) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
   } catch (err) {
-    console.warn('[PhysicsSim API] Không thể ghi localStorage:', err);
+    throw new Error(`Không thể lưu dữ liệu vào LocalStorage (có thể đầy dung lượng): ${err?.message || err}`);
   }
 }
 
@@ -286,27 +292,31 @@ export async function getById(resource, id) {
 export async function create(resource, payload = {}) {
   await initApi();
   const now = new Date().toISOString();
+  const { id: payloadId, createdAt: payloadCreatedAt, ...rest } = payload || {};
   const newItem = {
-    id: payload.id || generateId(resource),
-    ...payload,
-    createdAt: payload.createdAt || now,
+    ...rest,
+    id: payloadId || generateId(resource),
+    createdAt: payloadCreatedAt || now,
     updatedAt: now
   };
 
   if (apiMode === 'json-server') {
+    let res;
     try {
-      const res = await fetch(`${activeServerBase}/${resource}`, {
+      res = await fetch(`${activeServerBase}/${resource}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newItem)
       });
-      if (res.ok) {
-        const saved = await res.json();
-        emitDataChange(resource, 'create', saved);
-        return saved;
-      }
     } catch {
       apiMode = 'db-json';
+      res = null;
+    }
+    if (res) {
+      if (!res.ok) throw new Error(`HTTP ${res.status} khi tạo bản ghi ${resource}`);
+      const saved = await res.json();
+      emitDataChange(resource, 'create', saved);
+      return saved;
     }
   }
 
@@ -324,19 +334,22 @@ export async function replace(resource, id, fullPayload = {}) {
   const nextObj = { ...fullPayload, id, updatedAt: new Date().toISOString() };
 
   if (apiMode === 'json-server') {
+    let res;
     try {
-      const res = await fetch(`${activeServerBase}/${resource}/${id}`, {
+      res = await fetch(`${activeServerBase}/${resource}/${encodeURIComponent(id)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(nextObj)
       });
-      if (res.ok) {
-        const saved = await res.json();
-        emitDataChange(resource, 'replace', saved);
-        return saved;
-      }
     } catch {
       apiMode = 'db-json';
+      res = null;
+    }
+    if (res) {
+      if (!res.ok) throw new Error(`HTTP ${res.status} khi thay thế ${resource}/${id}`);
+      const saved = await res.json();
+      emitDataChange(resource, 'replace', saved);
+      return saved;
     }
   }
 
@@ -356,19 +369,22 @@ export async function update(resource, id, patch = {}) {
   const updatedPatch = { ...patch, updatedAt: new Date().toISOString() };
 
   if (apiMode === 'json-server') {
+    let res;
     try {
-      const res = await fetch(`${activeServerBase}/${resource}/${id}`, {
+      res = await fetch(`${activeServerBase}/${resource}/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedPatch)
       });
-      if (res.ok) {
-        const saved = await res.json();
-        emitDataChange(resource, 'update', saved);
-        return saved;
-      }
     } catch {
       apiMode = 'db-json';
+      res = null;
+    }
+    if (res) {
+      if (!res.ok) throw new Error(`HTTP ${res.status} khi cập nhật ${resource}/${id}`);
+      const saved = await res.json();
+      emitDataChange(resource, 'update', saved);
+      return saved;
     }
   }
 
@@ -391,14 +407,17 @@ export async function remove(resource, id) {
   await initApi();
 
   if (apiMode === 'json-server') {
+    let res;
     try {
-      const res = await fetch(`${activeServerBase}/${resource}/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        emitDataChange(resource, 'delete', { id });
-        return true;
-      }
+      res = await fetch(`${activeServerBase}/${resource}/${encodeURIComponent(id)}`, { method: 'DELETE' });
     } catch {
       apiMode = 'db-json';
+      res = null;
+    }
+    if (res) {
+      if (!res.ok) throw new Error(`HTTP ${res.status} khi xóa ${resource}/${id}`);
+      emitDataChange(resource, 'delete', { id });
+      return true;
     }
   }
 
@@ -450,11 +469,15 @@ export async function logActivity(actor, action, type = 'system') {
  * Khôi phục toàn bộ dữ liệu mẫu về đúng db.json gốc (hỗ trợ cả file:/// qua APP_FALLBACK_DB).
  */
 export async function resetDatabase() {
+  await initApi();
+  if (apiMode === 'json-server') {
+    return { mode: 'json-server', reset: false };
+  }
   localStorage.removeItem(STORAGE_KEY);
   const seed = await loadSeedFromDbJsonOrFallback();
   writeLocalDb(seed);
   emitDataChange('*', 'reset', { mode: apiMode });
-  return seed;
+  return { mode: apiMode, reset: true };
 }
 
 export const api = {

@@ -31,7 +31,7 @@
 
   <script src="../js/db-fallback.js"></script>
   <script type="module">
-    import { initApp, getCurrentUser, escapeHtml, formatPhysicsHtml, formatPhysicsInHtml, getTopicBadge, formatDate, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, escapeHtml, sanitizeRichHtml, formatPhysicsHtml, formatPhysicsInHtml, getTopicBadge, formatDate, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { mountStepVisualizer } from '../js/modules/step-visualizer.js';
     import { initFbdExerciseWidget } from '../js/modules/fbd-interactive.js';
@@ -50,7 +50,8 @@
     let progressList = allProgress.filter(p => p.userId === userId);
 
     const urlParams = new URLSearchParams(window.location.search);
-    let activeLessonId = urlParams.get('lesson') || lessons[0]?.id;
+    const reqLessonId = urlParams.get('lesson');
+    let activeLessonId = lessons.some(l => l.id === reqLessonId) ? reqLessonId : lessons[0]?.id;
 
     const sidebarEl = document.getElementById('lesson-sidebar');
     const detailEl = document.getElementById('lesson-detail-area');
@@ -70,7 +71,7 @@
         const done = isCompleted(l.id);
         const active = l.id === activeLessonId;
         return `
-          <button type="button" class="btn ${active ? 'btn-primary' : 'btn-secondary'}" data-select-lesson="${l.id}"
+          <button type="button" class="btn ${active ? 'btn-primary' : 'btn-secondary'}" data-select-lesson="${escapeHtml(l.id)}"
             style="justify-content:space-between; text-align:left; white-space:normal; padding:8px 10px; font-size:0.82rem;">
             <span>${badge.icon} ${escapeHtml(l.title)}</span>
             <span>${done ? '✅' : ''}</span>
@@ -115,7 +116,7 @@
           <span class="text-xs text-muted">Cập nhật: ${formatDate(lesson.updatedAt)}</span>
         </div>
 
-        <h2 style="font-size:1.6rem; margin-bottom:10px;">${escapeHtml(lesson.title)}</h2>
+        <h1 style="font-size:1.6rem; margin-bottom:10px;">${escapeHtml(lesson.title)}</h1>
         <p class="text-secondary mb-4">${escapeHtml(lesson.summary)}</p>
 
         ${(lesson.formulas && lesson.formulas.length) ? `
@@ -134,7 +135,7 @@
         ` : ''}
 
         <div class="lesson-prose" style="display:flex; flex-direction:column; gap:12px; margin-bottom:24px;">
-          ${formatPhysicsInHtml(lesson.content)}
+          ${formatPhysicsInHtml(sanitizeRichHtml(lesson.content))}
         </div>
 
         <div id="lesson-step-viz" class="mb-4"></div>
@@ -184,28 +185,37 @@
         </div>
       `;
 
-      document.getElementById('btn-complete-lesson')?.addEventListener('click', async () => {
+      document.getElementById('btn-complete-lesson')?.addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        if (btn.disabled) return;
+        btn.disabled = true;
         const notes = document.getElementById('lesson-notes').value.trim();
-        if (existingProg) {
-          const updated = await api.update('progress', existingProg.id, {
-            completed: true,
-            notes,
-            completedAt: new Date().toISOString()
-          });
-          progressList = progressList.map(p => p.id === existingProg.id ? updated : p);
-        } else {
-          const created = await api.create('progress', {
-            userId,
-            lessonId: lesson.id,
-            completed: true,
-            notes,
-            completedAt: new Date().toISOString()
-          });
-          progressList.push(created);
+        try {
+          if (existingProg) {
+            const updated = await api.update('progress', existingProg.id, {
+              completed: true,
+              notes,
+              completedAt: new Date().toISOString()
+            });
+            progressList = progressList.map(p => p.id === existingProg.id ? updated : p);
+          } else {
+            const created = await api.create('progress', {
+              userId,
+              lessonId: lesson.id,
+              completed: true,
+              notes,
+              completedAt: new Date().toISOString()
+            });
+            progressList.push(created);
+          }
+          showToast('Đã lưu tiến độ và ghi chú bài giảng!', 'success');
+          renderSidebar();
+          renderDetail();
+        } catch (err) {
+          console.error('[lesson complete]', err);
+          btn.disabled = false;
+          showToast('Không thể lưu tiến độ bài giảng.', 'error');
         }
-        showToast('Đã lưu tiến độ và ghi chú bài giảng!', 'success');
-        renderSidebar();
-        renderDetail();
       });
 
       if (disposeStepViz) disposeStepViz();

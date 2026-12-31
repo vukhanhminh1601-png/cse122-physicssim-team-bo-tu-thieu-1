@@ -21,6 +21,7 @@ import {
   createDraftingBench,
   createCalloutLayer,
   createViewbar,
+  disposeSceneResources,
   attachPartInspector,
   notifyParamsChanged
 } from './sim-style-3d.js';
@@ -370,9 +371,10 @@ function buildResistorUnit(defaultBands = true) {
     const tens = Math.floor(val / 10);
     const ones = val % 10;
     if (val < 10) {
+      // Chuẩn IEC 60062: R < 10Ω dùng vạch nhân Gold (×0.1, #d97706) thay vì Yellow (×10⁴)
       bands[0].material.color.setHex(IEC_COLORS[ones]);
       bands[1].material.color.setHex(IEC_COLORS[0]);
-      bands[2].material.color.setHex(0xfacc15);
+      bands[2].material.color.setHex(0xd97706);
     } else {
       bands[0].material.color.setHex(IEC_COLORS[tens]);
       bands[1].material.color.setHex(IEC_COLORS[ones]);
@@ -992,7 +994,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       circuitState = {
         mode: 'ohm',
         I: I.toFixed(2), Ibulb: Ibulb.toFixed(2), Ires: Ires.toFixed(2),
-        Rtotal: Rtotal.toFixed(2), Uout: Uout.toFixed(2), Uinternal: Uinternal.toFixed(2),
+        Rtotal: Rtotal.toFixed(2), Rext: Rext.toFixed(2), Uout: Uout.toFixed(2), Uinternal: Uinternal.toFixed(2),
         Pbulb: Pbulb.toFixed(2), Ubulb: Ubulb.toFixed(2), Ures: Ures.toFixed(2),
         brightness: Math.round(glowFactor * 100), topology: params.topology,
         internalR: r.toFixed(1),
@@ -1505,7 +1507,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       viewbar.dispose();
       bench.dispose();
       controls.dispose();
-      renderer.dispose();
+      disposeSceneResources(scene, renderer);
     }
   };
 }
