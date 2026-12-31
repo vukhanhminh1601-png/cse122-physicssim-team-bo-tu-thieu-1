@@ -115,13 +115,16 @@
     import { initApp, getCurrentUser, escapeHtml, formatPhysicsHtml, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { validateForm, rules } from '../js/validation.js';
-    import { createProjectileSim } from '../js/modules/sim-projectile-3d.js';
-    import { createFbdSim } from '../js/modules/sim-fbd-3d.js';
-    import { createThermoSim } from '../js/modules/sim-thermo-3d.js';
-    import { createCircuitSim } from '../js/modules/sim-circuit-3d.js';
-    import { createMagnetismSim } from '../js/modules/sim-magnetism-3d.js';
-    import { createOpticsSim } from '../js/modules/sim-optics-3d.js';
-    import { createWavesSim } from '../js/modules/sim-waves-3d.js';
+
+    const ENGINE_IMPORTERS = {
+      projectile: () => import('../js/modules/sim-projectile-3d.js').then(m => m.createProjectileSim),
+      fbd: () => import('../js/modules/sim-fbd-3d.js').then(m => m.createFbdSim),
+      thermo: () => import('../js/modules/sim-thermo-3d.js').then(m => m.createThermoSim),
+      circuit: () => import('../js/modules/sim-circuit-3d.js').then(m => m.createCircuitSim),
+      magnetism: () => import('../js/modules/sim-magnetism-3d.js').then(m => m.createMagnetismSim),
+      optics: () => import('../js/modules/sim-optics-3d.js').then(m => m.createOpticsSim),
+      waves: () => import('../js/modules/sim-waves-3d.js').then(m => m.createWavesSim)
+    };
 
     const ok = await initApp({ allowedRoles: ['teacher', 'admin'] });
     if (ok) {
@@ -239,8 +242,13 @@
       let currentParams = {};
       let sims = [];
 
-      function mountPreview(type, customParams = null) {
-        if (previewSim) previewSim.dispose();
+      let mountSeq = 0;
+      async function mountPreview(type, customParams = null) {
+        const mySeq = ++mountSeq;
+        if (previewSim) {
+          previewSim.dispose();
+          previewSim = null;
+        }
         const safeType = ENGINE_DEFAULTS[type] ? type : 'projectile';
         const cfg = ENGINE_DEFAULTS[safeType];
         document.getElementById('active-engine-label').textContent = cfg.label;
@@ -257,13 +265,16 @@
         if (safeType === 'fbd' && currentParams.showComponents === undefined) currentParams.showComponents = true;
         if (safeType === 'circuit' && currentParams.switchClosed === undefined) currentParams.switchClosed = true;
 
-        if (safeType === 'projectile') previewSim = createProjectileSim(previewHost, currentParams);
-        else if (safeType === 'fbd') previewSim = createFbdSim(previewHost, currentParams);
-        else if (safeType === 'thermo') previewSim = createThermoSim(previewHost, currentParams);
-        else if (safeType === 'circuit') previewSim = createCircuitSim(previewHost, currentParams);
-        else if (safeType === 'magnetism') previewSim = createMagnetismSim(previewHost, currentParams);
-        else if (safeType === 'optics') previewSim = createOpticsSim(previewHost, currentParams);
-        else if (safeType === 'waves') previewSim = createWavesSim(previewHost, currentParams);
+        try {
+          const factory = await ENGINE_IMPORTERS[safeType]();
+          if (mySeq !== mountSeq) return;
+          previewSim = factory(previewHost, currentParams);
+        } catch (err) {
+          console.warn('[sim-editor preview]', err);
+          if (mySeq === mountSeq) {
+            previewHost.innerHTML = `<div style="height:100%; display:flex; align-items:center; justify-content:center; padding:18px; text-align:center; color:#94a3b8; font-size:0.84rem;">⚠️ Không thể tải khung xem trước 3D (mất mạng / thiếu WebGL). Bạn vẫn có thể chỉnh thông số và lưu kịch bản bình thường.</div>`;
+          }
+        }
 
         const selectsHtml = selects.map(s => `
           <div class="control-group ${selects.length === 1 ? 'ctrl-full' : ''}">
@@ -299,8 +310,15 @@
             const k = slider.dataset.paramKey;
             const v = Number(slider.value);
             currentParams[k] = v;
+            const patch = { [k]: v };
+            if (safeType === 'fbd' && k === 'mu') {
+              currentParams.muStatic = v;
+              currentParams.muKinetic = Number((v * 0.75).toFixed(2));
+              patch.muStatic = currentParams.muStatic;
+              patch.muKinetic = currentParams.muKinetic;
+            }
             document.getElementById(`pv-${k}`).textContent = v;
-            previewSim?.setParams({ [k]: v });
+            previewSim?.setParams(patch);
           });
         });
       }
@@ -329,6 +347,8 @@
           btn.addEventListener('click', () => {
             const item = sims.find(x => x.id === btn.dataset.editSim);
             if (!item) return;
+            form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+            form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
             editingSimId = item.id;
             document.getElementById('sim-form-title').textContent = `⚙️ Chỉnh sửa: ${item.title}`;
             document.getElementById('sim-id').value = item.id;
@@ -373,6 +393,8 @@
 
       function clearForm() {
         form.reset();
+        form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
         editingSimId = '';
         document.getElementById('sim-id').value = '';
         document.getElementById('sim-form-title').textContent = '⚙️ Tạo kịch bản mô phỏng mới';

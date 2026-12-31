@@ -250,29 +250,26 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, getCurrentUser, getSystemConfig, getInitials, getTopicBadge, escapeHtml, isSafeHexColor, formatPhysicsHtml, formatDate, showToast, updateUnreadNotificationBadge } from '../js/main.js';
+    import { initApp, getCurrentUser, getSystemConfig, getInitials, getTopicBadge, isQuestionCorrect, escapeHtml, isSafeHexColor, formatPhysicsHtml, formatDate, showToast, updateUnreadNotificationBadge } from '../js/main.js';
     import { api } from '../js/api.js';
 
-    const NOTES_STORAGE_KEY = 'physicssim_teacher_notes';
+    function getTeacherNotesKey() {
+      const uid = getCurrentUser()?.id || 'default';
+      return `physicssim_teacher_notes_${uid}`;
+    }
     function loadTeacherNotes() {
-      try { return JSON.parse(localStorage.getItem(NOTES_STORAGE_KEY) || '{}') || {}; } catch { return {}; }
+      try {
+        const key = getTeacherNotesKey();
+        const raw = localStorage.getItem(key) ?? localStorage.getItem('physicssim_teacher_notes');
+        return JSON.parse(raw || '{}') || {};
+      } catch { return {}; }
     }
     function saveTeacherNote(uid, text) {
-      const notes = loadTeacherNotes();
-      notes[uid] = text;
-      localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
-    }
-
-    function isQuestionCorrect(q, picked) {
-      if (q.type === 'numeric') {
-        if (picked === undefined || picked === '') return false;
-        const userVal = Number(picked);
-        const expected = Number(q.numericAnswer);
-        if (!Number.isFinite(userVal) || !Number.isFinite(expected)) return false;
-        const tol = Math.max(1e-6, Math.abs(expected) * ((q.tolerancePct || 3) / 100));
-        return Math.abs(userVal - expected) <= tol;
-      }
-      return picked !== undefined && picked !== '' && Number(picked) === Number(q.correctIndex);
+      try {
+        const notes = loadTeacherNotes();
+        notes[uid] = text;
+        localStorage.setItem(getTeacherNotesKey(), JSON.stringify(notes));
+      } catch {}
     }
 
     function computeBalancedPercentages(counts) {
@@ -843,25 +840,35 @@
         }
         const score = res.value;
         const feedback = document.getElementById('qg-feedback').value.trim();
-        await api.update('submissions', sub.id, { score, feedback, status: 'graded' });
-        sub.score = score;
-        sub.feedback = feedback;
-        sub.status = 'graded';
-        const created = await api.create('notifications', {
-          userId: sub.userId,
-          title: 'Giảng viên đã chấm bài & phản hồi',
-          message: `${asgMap[sub.assignmentId]?.title || 'Bài kiểm tra'}: ${score}/10 — ${feedback || 'Đã cập nhật điểm.'}`,
-          type: 'success',
-          read: false,
-          senderRole: 'teacher'
-        });
-        notifications.push(created);
-        renderNotices();
-        await updateUnreadNotificationBadge();
-        qgModal.classList.remove('open');
-        showToast('Đã lưu điểm & nhận xét!', 'success');
-        renderGradingTab();
-        renderClassTab();
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          await api.update('submissions', sub.id, { score, feedback, status: 'graded' });
+          sub.score = score;
+          sub.feedback = feedback;
+          sub.status = 'graded';
+          const created = await api.create('notifications', {
+            userId: sub.userId,
+            title: 'Giảng viên đã chấm bài & phản hồi',
+            message: `${asgMap[sub.assignmentId]?.title || 'Bài kiểm tra'}: ${score}/10 — ${feedback || 'Đã cập nhật điểm.'}`,
+            type: 'success',
+            read: false,
+            senderRole: 'teacher'
+          });
+          notifications.push(created);
+          await api.logActivity(teacherUser?.name || 'Giảng viên', `Chấm bài ${sub.id} (${score}/10)`, 'exam').catch(() => {});
+          renderNotices();
+          await updateUnreadNotificationBadge();
+          qgModal.classList.remove('open');
+          showToast('Đã lưu điểm & nhận xét!', 'success');
+          renderGradingTab();
+          renderClassTab();
+        } catch (err) {
+          console.error('[class-stats qg save]', err);
+          showToast('Không thể lưu điểm. Vui lòng thử lại.', 'error');
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
       });
 
       document.getElementById('btn-close-qg-modal').addEventListener('click', () => qgModal.classList.remove('open'));
@@ -949,24 +956,34 @@
           return;
         }
         const matchedCourse = courses.find(c => c.topicId === topicId) || courses[0];
-        const created = await api.create('lessons', {
-          title,
-          topicId,
-          courseId: matchedCourse?.id || '',
-          simId: '',
-          durationMin: 25,
-          status: 'published',
-          summary,
-          formulas: [],
-          content: `<h3>Nội dung chính</h3><p>${escapeHtml(summary)}</p>`,
-          isSupplement: true,
-          authorId: teacherUser?.id || 'u-gv-1'
-        });
-        lessons.push(created);
-        e.target.reset();
-        showToast('Đã thêm bài bổ sung vào lộ trình!', 'success');
-        renderMaterialsTab();
-        renderClassTab();
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          const created = await api.create('lessons', {
+            title,
+            topicId,
+            courseId: matchedCourse?.id || '',
+            simId: '',
+            durationMin: 25,
+            status: 'published',
+            summary,
+            formulas: [],
+            content: `<h3>Nội dung chính</h3><p>${escapeHtml(summary)}</p>`,
+            isSupplement: true,
+            authorId: teacherUser?.id || 'u-gv-1'
+          });
+          lessons.push(created);
+          await api.logActivity(teacherUser?.name || 'Giảng viên', `Thêm bài bổ sung "${title}"`, 'lesson').catch(() => {});
+          e.target.reset();
+          showToast('Đã thêm bài bổ sung vào lộ trình!', 'success');
+          renderMaterialsTab();
+          renderClassTab();
+        } catch (err) {
+          console.error('[class-stats quick lesson]', err);
+          showToast('Không thể thêm bài bổ sung. Vui lòng thử lại.', 'error');
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
       });
 
       // Render TAB 4: Thông báo (chỉ hiển thị thông báo của giảng viên hoặc admin)
@@ -1022,36 +1039,45 @@
           showToast('Vui lòng nhập nội dung thông báo.', 'warning');
           return;
         }
-        if (target === 'all') {
-          const created = await api.create('notifications', {
-            userId: 'all',
-            title: 'Thông báo từ Giảng viên',
-            message,
-            type: 'info',
-            read: false,
-            senderRole: 'teacher'
-          });
-          notifications.push(created);
-        } else if (target.startsWith('class:')) {
-          const cls = target.slice(6);
-          const targets = allStudents.filter(s => s.department === cls);
-          for (const sv of targets) {
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          if (target === 'all') {
             const created = await api.create('notifications', {
-              userId: sv.id,
-              title: `Thông báo ${formatClassLabel(cls)}`,
+              userId: 'all',
+              title: 'Thông báo từ Giảng viên',
               message,
               type: 'info',
               read: false,
               senderRole: 'teacher'
             });
             notifications.push(created);
+          } else if (target.startsWith('class:')) {
+            const cls = target.slice(6);
+            const targets = allStudents.filter(s => s.department === cls);
+            for (const sv of targets) {
+              const created = await api.create('notifications', {
+                userId: sv.id,
+                title: `Thông báo ${formatClassLabel(cls)}`,
+                message,
+                type: 'info',
+                read: false,
+                senderRole: 'teacher'
+              });
+              notifications.push(created);
+            }
           }
+          await api.logActivity(teacherUser?.name || 'Giảng viên', `Đăng thông báo lớp: "${message.slice(0, 60)}"`, 'system').catch(() => {});
+          document.getElementById('cn-message').value = '';
+          await updateUnreadNotificationBadge();
+          showToast('Đã đăng thông báo lớp thành công!', 'success');
+          renderNotices();
+        } catch (err) {
+          console.error('[class-stats notice]', err);
+          showToast('Không thể đăng thông báo lớp. Vui lòng thử lại.', 'error');
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
         }
-        await api.logActivity(teacherUser?.name || 'Giảng viên', `Đăng thông báo lớp: "${message.slice(0, 60)}"`, 'system');
-        document.getElementById('cn-message').value = '';
-        await updateUnreadNotificationBadge();
-        showToast('Đã đăng thông báo lớp thành công!', 'success');
-        renderNotices();
       });
 
       // Bind search & filter
@@ -1085,11 +1111,12 @@
         });
         const csv = '\uFEFF' + rows.map(r => r.map(safeCsvCell).join(',')).join('\n');
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
+        a.href = blobUrl;
         a.download = 'physicssim-bang-diem-lop.csv';
         a.click();
-        URL.revokeObjectURL(a.href);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
         showToast('Đã xuất tệp bảng điểm CSV!', 'success');
       });
 

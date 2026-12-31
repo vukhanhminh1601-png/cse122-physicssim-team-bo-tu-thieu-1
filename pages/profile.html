@@ -45,11 +45,20 @@
         </div>
       `;
     } else {
-      const [dbUser, submissions, progress] = await Promise.all([
-        api.getById('users', user.id),
-        api.getAll('submissions', { userId: user.id }),
-        api.getAll('progress', { userId: user.id })
-      ]);
+      let dbUser = null;
+      let submissions = [];
+      let progress = [];
+      try {
+        [dbUser, submissions, progress] = await Promise.all([
+          api.getById('users', user.id),
+          api.getAll('submissions', { userId: user.id }),
+          api.getAll('progress', { userId: user.id })
+        ]);
+      } catch (err) {
+        console.error('[profile load]', err);
+        root.innerHTML = `<div class="card" style="text-align:center; padding:32px;"><strong>Không thể tải dữ liệu hồ sơ.</strong><p class="text-secondary text-sm mt-2">Vui lòng thử tải lại trang.</p></div>`;
+        throw err;
+      }
       const activeUser = dbUser || user;
       const statusMap = {
         active: ['Đang hoạt động', 'badge-green'],
@@ -60,7 +69,7 @@
       const [stLabel, stCls] = statusMap[activeUser.status] || [escapeHtml(activeUser.status || 'Không rõ'), 'badge-gray'];
 
       root.innerHTML = `
-        <div class="grid-2" style="grid-template-columns: 1fr 1.6fr; align-items:start;">
+        <div class="grid-profile-split">
           <div class="card" style="text-align:center;">
             <div class="avatar-circle" style="width:76px; height:76px; font-size:1.7rem; margin:0 auto 14px;">${getInitials(activeUser.name)}</div>
             <h2>${escapeHtml(activeUser.name)}</h2>
@@ -134,7 +143,8 @@
           currentPassword: [(v, all) => {
             if (!all.newPassword) return null;
             if (!v) return 'Vui lòng nhập mật khẩu hiện tại để đổi mật khẩu.';
-            return dbUser && v !== dbUser.password ? 'Mật khẩu hiện tại không chính xác.' : null;
+            if (!dbUser) return 'Không thể xác minh tài khoản từ hệ thống. Vui lòng đăng nhập lại.';
+            return v !== dbUser.password ? 'Mật khẩu hiện tại không chính xác.' : null;
           }],
           newPassword: [(v) => (v && v.length < 6 ? 'Mật khẩu mới tối thiểu 6 ký tự.' : null)],
           confirmNewPassword: [(v, all) => (all.newPassword && v !== all.newPassword ? 'Mật khẩu xác nhận không khớp.' : null)]

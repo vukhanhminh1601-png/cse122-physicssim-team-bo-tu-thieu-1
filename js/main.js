@@ -135,9 +135,22 @@ export function sanitizeRichHtml(raw = '') {
           child.removeAttribute(attr.name);
           continue;
         }
+        if ((name === 'href' || name === 'target' || name === 'rel') && tag !== 'a') {
+          child.removeAttribute(attr.name);
+          continue;
+        }
+        if ((name === 'colspan' || name === 'rowspan') && tag !== 'td' && tag !== 'th') {
+          child.removeAttribute(attr.name);
+          continue;
+        }
+        if (name === 'target') {
+          const tv = attr.value.trim().toLowerCase();
+          if (tv !== '_blank' && tv !== '_self') child.removeAttribute('target');
+          else if (tv === '_blank') child.setAttribute('rel', 'noopener noreferrer');
+        }
         if (name === 'href') {
           const val = attr.value.trim();
-          const safe = /^(https?:|mailto:|#|\.\.?\/|\/)/i.test(val);
+          const safe = /^(https?:|mailto:|#|\.\.?\/|\/(?!\/))/i.test(val);
           if (!safe) {
             child.removeAttribute('href');
           } else if (/^https?:/i.test(val)) {
@@ -158,8 +171,8 @@ export function sanitizeRichHtml(raw = '') {
  */
 export function isQuestionCorrect(q, picked) {
   if (!q) return false;
+  if (picked === undefined || picked === null || String(picked).trim() === '') return false;
   if (q.type === 'numeric') {
-    if (picked === undefined || picked === null || String(picked).trim() === '') return false;
     const userVal = Number(picked);
     const expected = Number(q.numericAnswer);
     if (!Number.isFinite(userVal) || !Number.isFinite(expected)) return false;
@@ -167,7 +180,8 @@ export function isQuestionCorrect(q, picked) {
     const tol = Math.max(1e-6, Math.abs(expected) * (Number(pct) / 100));
     return Math.abs(userVal - expected) <= tol;
   }
-  return Number(picked) === Number(q.correctIndex);
+  const idx = Number(picked);
+  return Number.isFinite(idx) && idx === Number(q.correctIndex);
 }
 
 /**
@@ -190,7 +204,7 @@ export function formatPhysicsHtml(str = '') {
  */
 export function formatPhysicsInHtml(html = '') {
   return String(html)
-    .split(/(<[^>]+>)/g)
+    .split(/(<(?:"[^"]*"|'[^']*'|[^>])+>)/g)
     .map((part, idx) => {
       if (idx % 2 === 1) return part;
       return part
@@ -239,7 +253,7 @@ export function getTopicBadge(topicId) {
   const custom = cachedTopicsMap[topicId];
   if (custom) {
     return {
-      label: custom.name || 'Vật lý',
+      label: escapeHtml(custom.name || 'Vật lý'),
       cls: 'badge-blue',
       icon: escapeHtml(custom.icon || '⚛️')
     };
@@ -338,8 +352,12 @@ export async function switchDemoRole(role) {
         window.location.href = resolvePath('pages/class-stats.html');
       } else if (role === 'admin') {
         window.location.href = resolvePath('pages/admin-dashboard.html');
-      } else if (role === 'student' && staffOnly.includes(currentFile)) {
-        window.location.href = resolvePath('pages/my-progress.html');
+      } else if (role === 'student' && (staffOnly.includes(currentFile) || currentFile === '403.html')) {
+        const fromParam = new URLSearchParams(window.location.search).get('from') || '';
+        const allowedStudentTargets = ['exam-taking.html', 'profile.html', 'my-progress.html', 'practice.html', 'lesson-view.html', 'simulation.html', 'courses.html', 'sim-library.html', 'notifications.html'];
+        window.location.href = allowedStudentTargets.includes(fromParam)
+          ? resolvePath(`pages/${fromParam}`)
+          : resolvePath('pages/my-progress.html');
       } else {
         window.location.reload();
       }
@@ -619,27 +637,59 @@ function renderMaintenanceBanner() {
   header.insertAdjacentElement('afterend', banner);
 }
 
+export function getBroadcastState(userId) {
+  if (!userId) return { readIds: [], dismissedIds: [] };
+  try {
+    const raw = localStorage.getItem(`physicssim_broadcast_state_${userId}`);
+    if (!raw) return { readIds: [], dismissedIds: [] };
+    const parsed = JSON.parse(raw);
+    return {
+      readIds: Array.isArray(parsed?.readIds) ? parsed.readIds : [],
+      dismissedIds: Array.isArray(parsed?.dismissedIds) ? parsed.dismissedIds : []
+    };
+  } catch {
+    return { readIds: [], dismissedIds: [] };
+  }
+}
+
+export function saveBroadcastState(userId, state) {
+  if (!userId) return;
+  try {
+    localStorage.setItem(`physicssim_broadcast_state_${userId}`, JSON.stringify({
+      readIds: [...new Set(state?.readIds || [])],
+      dismissedIds: [...new Set(state?.dismissedIds || [])]
+    }));
+  } catch {}
+}
+
 export async function updateUnreadNotificationBadge() {
   const badge = document.getElementById('nav-noti-badge');
+  const link = document.getElementById('nav-noti-link');
   if (!badge) return;
   try {
     const user = getCurrentUser();
+    const bState = getBroadcastState(user?.id);
     const notifications = await api.getAll('notifications');
     const unreadCount = notifications.filter(n => {
+      if (n.userId === 'all') {
+        if (bState.dismissedIds.includes(n.id) || bState.readIds.includes(n.id)) return false;
+        return !n.read;
+      }
       if (n.read) return false;
-      return n.userId === 'all' || (user && String(n.userId) === String(user.id));
+      return Boolean(user && String(n.userId) === String(user.id));
     }).length;
     if (unreadCount > 0) {
       badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
       badge.hidden = false;
-      const link = document.getElementById('nav-noti-link');
       if (link) link.title = `Trung tâm thông báo (${unreadCount} chưa đọc)`;
     } else {
       badge.textContent = '';
       badge.hidden = true;
+      if (link) link.title = 'Trung tâm thông báo';
     }
   } catch {
     badge.hidden = true;
+    if (link) link.title = 'Trung tâm thông báo';
   }
 }
 

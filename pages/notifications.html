@@ -33,7 +33,7 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, getCurrentUser, escapeHtml, formatDate, showToast, updateUnreadNotificationBadge } from '../js/main.js';
+    import { initApp, getCurrentUser, getBroadcastState, saveBroadcastState, escapeHtml, formatDate, showToast, updateUnreadNotificationBadge } from '../js/main.js';
     import { api } from '../js/api.js';
 
     await initApp();
@@ -45,49 +45,75 @@
     let filterMode = 'all';
     let notifications = [];
 
+    function isReadByUser(n) {
+      if (n.userId === 'all') {
+        const bState = getBroadcastState(user?.id);
+        return Boolean(n.read) || bState.readIds.includes(n.id);
+      }
+      return Boolean(n.read);
+    }
+
     async function loadNotifications() {
       const all = await api.getAll('notifications');
-      // Chặn rò rỉ thông báo riêng tư của GV/Admin/SV khác khi chưa đăng nhập
+      const bState = getBroadcastState(user?.id);
+      // Chặn rò rỉ thông báo riêng tư khi chưa đăng nhập & lọc các thông báo chung người dùng đã ẩn
       notifications = user
-        ? all.filter(n => n.userId === 'all' || String(n.userId) === String(user.id))
+        ? all.filter(n => {
+            if (n.userId === 'all') return !bState.dismissedIds.includes(n.id);
+            return String(n.userId) === String(user.id);
+          })
         : all.filter(n => n.userId === 'all');
       render();
       await updateUnreadNotificationBadge();
     }
 
     function render() {
-      const items = filterMode === 'unread' ? notifications.filter(n => !n.read) : notifications;
+      const items = filterMode === 'unread' ? notifications.filter(n => !isReadByUser(n)) : notifications;
       if (!items.length) {
         listEl.innerHTML = `<div class="empty-state">Không có thông báo nào trong mục này.</div>`;
         return;
       }
 
       const typeIcons = { success: '✅', warning: '⚠️', info: '🔔' };
-      listEl.innerHTML = [...items].reverse().map(n => `
-        <article class="card flex-between flex-wrap gap-3" style="${!n.read ? 'border-left:4px solid var(--primary);' : 'opacity:0.84;'}">
-          <div>
-            <div class="flex gap-2 mb-2">
-              <span>${typeIcons[n.type] || '🔔'}</span>
-              <strong>${escapeHtml(n.title)}</strong>
-              ${!n.read ? '<span class="badge badge-blue">Mới</span>' : '<span class="badge badge-gray">Đã đọc</span>'}
+      listEl.innerHTML = [...items].reverse().map(n => {
+        const read = isReadByUser(n);
+        const isBroadcast = n.userId === 'all';
+        const delLabel = isBroadcast && user?.role !== 'admin' ? 'Ẩn' : 'Xóa';
+        return `
+          <article class="card flex-between flex-wrap gap-3" style="${!read ? 'border-left:4px solid var(--primary);' : 'opacity:0.84;'}">
+            <div>
+              <div class="flex gap-2 mb-2">
+                <span>${typeIcons[n.type] || '🔔'}</span>
+                <strong>${escapeHtml(n.title)}</strong>
+                ${!read ? '<span class="badge badge-blue">Mới</span>' : '<span class="badge badge-gray">Đã đọc</span>'}
+                ${isBroadcast ? '<span class="badge badge-purple">Chung</span>' : ''}
+              </div>
+              <p class="text-sm text-secondary">${escapeHtml(n.message)}</p>
+              <div class="text-xs text-muted mt-2">${formatDate(n.createdAt)}</div>
             </div>
-            <p class="text-sm text-secondary">${escapeHtml(n.message)}</p>
-            <div class="text-xs text-muted mt-2">${formatDate(n.createdAt)}</div>
-          </div>
-          ${user ? `
-            <div class="flex gap-2">
-              ${!n.read ? `<button class="btn btn-secondary btn-sm" data-read="${escapeHtml(n.id)}">Đánh dấu đã đọc</button>` : ''}
-              <button class="btn btn-danger btn-sm" data-del="${escapeHtml(n.id)}">Xóa</button>
-            </div>
-          ` : ''}
-        </article>
-      `).join('');
+            ${user ? `
+              <div class="flex gap-2">
+                ${!read ? `<button class="btn btn-secondary btn-sm" data-read="${escapeHtml(n.id)}">Đánh dấu đã đọc</button>` : ''}
+                <button class="btn btn-danger btn-sm" data-del="${escapeHtml(n.id)}">${delLabel}</button>
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
 
       listEl.querySelectorAll('[data-read]').forEach(btn => {
         btn.addEventListener('click', async () => {
+          const target = notifications.find(x => String(x.id) === String(btn.dataset.read));
+          if (!target) return;
           btn.disabled = true;
           try {
-            await api.update('notifications', btn.dataset.read, { read: true });
+            if (target.userId === 'all') {
+              const bState = getBroadcastState(user.id);
+              bState.readIds.push(target.id);
+              saveBroadcastState(user.id, bState);
+            } else {
+              await api.update('notifications', target.id, { read: true });
+            }
             await loadNotifications();
           } catch (err) {
             console.error('[noti read]', err);
@@ -99,11 +125,21 @@
 
       listEl.querySelectorAll('[data-del]').forEach(btn => {
         btn.addEventListener('click', async () => {
-          if (!confirm('Xóa thông báo này?')) return;
+          const target = notifications.find(x => String(x.id) === String(btn.dataset.del));
+          if (!target) return;
+          const globalDel = target.userId !== 'all' || user?.role === 'admin';
+          if (!confirm(globalDel ? 'Xóa thông báo này?' : 'Ẩn thông báo chung này khỏi danh sách của bạn?')) return;
           btn.disabled = true;
           try {
-            await api.remove('notifications', btn.dataset.del);
-            showToast('Đã xóa thông báo.', 'info');
+            if (target.userId === 'all' && user?.role !== 'admin') {
+              const bState = getBroadcastState(user.id);
+              bState.dismissedIds.push(target.id);
+              saveBroadcastState(user.id, bState);
+              showToast('Đã ẩn thông báo khỏi hộp thư của bạn.', 'info');
+            } else {
+              await api.remove('notifications', target.id);
+              showToast('Đã xóa thông báo.', 'info');
+            }
             await loadNotifications();
           } catch (err) {
             console.error('[noti delete]', err);
@@ -126,9 +162,17 @@
     markAllBtn?.addEventListener('click', async () => {
       markAllBtn.disabled = true;
       try {
-        for (const n of notifications.filter(x => !x.read)) {
-          await api.update('notifications', n.id, { read: true });
+        const bState = getBroadcastState(user?.id);
+        let bChanged = false;
+        for (const n of notifications.filter(x => !isReadByUser(x))) {
+          if (n.userId === 'all') {
+            bState.readIds.push(n.id);
+            bChanged = true;
+          } else {
+            await api.update('notifications', n.id, { read: true });
+          }
         }
+        if (bChanged && user?.id) saveBroadcastState(user.id, bState);
         showToast('Đã đánh dấu toàn bộ thông báo là đã đọc.', 'success');
         await loadNotifications();
       } catch (err) {

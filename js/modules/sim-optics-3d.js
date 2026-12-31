@@ -470,7 +470,7 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
         const pEnd = new THREE.Vector3(hit.x + outDir.x * rayLen, BEAM_Y, hit.z + outDir.z * rayLen);
         addBeamSegment(pI2, pEnd, ray.color, params.whiteLight ? 0.034 : 0.046);
 
-        if (outDir.x > 0.05 && Math.abs(pEnd.x - 6.7) < 0.2) {
+        if (outDir.x > 0.05 && Math.abs(pEnd.x - 6.7) < 0.2 && pEnd.z >= -3.2 && pEnd.z <= 4.4) {
           const spot = new THREE.Mesh(
             new THREE.SphereGeometry(params.whiteLight ? 0.09 : 0.13, 12, 12),
             new THREE.MeshBasicMaterial({ color: ray.color })
@@ -503,6 +503,7 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
           i2: isTIR ? 0 : toDeg(i2Rad),
           deviation: isTIR || !hitRightFace ? 0 : params.incidence + toDeg(i2Rad) - params.apexAngle,
           tir: isTIR,
+          hitBottomFace: !hitRightFace,
           criticalAngle: toDeg(Math.asin(Math.min(1, 1 / nGlass))),
           nEff: nGlass
         };
@@ -515,24 +516,28 @@ export function createOpticsSim(container, initialParams = {}, onTelemetry = nul
     const sinHalf = nEff * Math.sin((A_deg * Math.PI) / 360);
     const minDev = sinHalf <= 1 ? (2 * Math.asin(sinHalf) * 180) / Math.PI - A_deg : null;
     const i1MinDev = minDev !== null ? (A_deg + minDev) / 2 : null;
+    const validRightExit = !primaryMetrics.tir && !primaryMetrics.hitBottomFace;
 
     lastTelemetry = {
       i1: params.incidence.toFixed(1),
       r1: primaryMetrics.r1.toFixed(1),
       r2: primaryMetrics.r2.toFixed(1),
       i2: primaryMetrics.tir ? 'Phản xạ toàn phần' : `${primaryMetrics.i2.toFixed(1)}°`,
-      deviation: primaryMetrics.tir ? '—' : `${primaryMetrics.deviation.toFixed(1)}°`,
-      deviationNum: primaryMetrics.tir ? null : primaryMetrics.deviation,
+      deviation: validRightExit ? `${primaryMetrics.deviation.toFixed(1)}°` : '—',
+      deviationNum: validRightExit ? primaryMetrics.deviation : null,
       minDeviation: minDev !== null ? minDev.toFixed(1) : '—',
       i1MinDev: i1MinDev !== null ? i1MinDev.toFixed(1) : '—',
       nEff: Number(nEff.toFixed(4)),
       tir: primaryMetrics.tir,
+      hitBottomFace: Boolean(primaryMetrics.hitBottomFace),
       criticalAngle: primaryMetrics.criticalAngle.toFixed(1),
       status: params.whiteLight
         ? 'Tán sắc ánh sáng trắng (7 màu)'
         : primaryMetrics.tir
           ? 'Xảy ra Phản xạ toàn phần!'
-          : `Khúc xạ đơn sắc (λ = ${params.wavelength} nm, n_eff = ${nEff.toFixed(3)})`
+          : primaryMetrics.hitBottomFace
+            ? 'Khúc xạ qua mặt đáy lăng kính'
+            : `Khúc xạ đơn sắc (λ = ${params.wavelength} nm, n_eff = ${nEff.toFixed(3)})`
     };
 
     if (onTelemetry) onTelemetry(lastTelemetry);

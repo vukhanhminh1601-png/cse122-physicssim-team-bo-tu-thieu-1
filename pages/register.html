@@ -85,11 +85,24 @@
     const form = document.getElementById('register-form');
     const submitBtn = document.getElementById('btn-register-submit');
     const alertBox = document.getElementById('register-status-alert');
-    const cfg = getSystemConfig();
+    if (getSystemConfig().maintenanceMode) {
+      alertBox.className = 'status-alert status-alert-warning';
+      alertBox.textContent = '🛠️ Hệ thống đang trong chế độ bảo trì. Chức năng đăng ký tài khoản mới tạm ngưng.';
+      alertBox.hidden = false;
+      submitBtn.disabled = true;
+    }
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       alertBox.hidden = true;
+      const cfg = getSystemConfig();
+      if (cfg.maintenanceMode) {
+        alertBox.className = 'status-alert status-alert-warning';
+        alertBox.textContent = '🛠️ Hệ thống đang trong chế độ bảo trì. Vui lòng quay lại sau.';
+        alertBox.hidden = false;
+        showToast('Hệ thống đang bảo trì — tạm ngưng đăng ký mới.', 'warning');
+        return;
+      }
       const { valid, data } = validateForm(form, {
         name: [rules.required('Vui lòng nhập họ tên.'), rules.minLength(3)],
         email: [rules.required('Vui lòng nhập email.'), rules.email()],

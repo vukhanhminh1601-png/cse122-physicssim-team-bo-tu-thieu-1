@@ -229,19 +229,21 @@ export function createSimChartWidget(canvasEl) {
 
     const curV = Number(tel.pvPoint?.V ?? tel.V ?? params.volume);
     const curP = Number(tel.pvPoint?.P ?? tel.P ?? 400);
+    let dynVmin = Math.min(3.5, Math.max(0.5, curV * 0.85));
     let dynVmax = Math.max(20.5, curV * 1.08);
     let dynPmax = Math.max(1200, curP * 1.15);
     if (params.process === 'carnot' && tel.carnotVertices) {
       const { tHot, V1, V3 } = tel.carnotVertices;
+      dynVmin = Math.min(dynVmin, Math.max(0.5, V1 * 0.85));
       dynVmax = Math.max(dynVmax, V3 * 1.08);
-      dynPmax = Math.max(dynPmax, ((n * R * tHot) / Math.max(1, V1)) * 1.12);
+      dynPmax = Math.max(dynPmax, ((n * R * tHot) / Math.max(0.5, V1)) * 1.12);
     } else if (params.process === 'isothermal') {
       dynPmax = Math.max(dynPmax, ((n * R * params.temperature) / 4) * 1.1);
     } else if (params.process === 'adiabatic' && tel.adiabaticRef) {
       const tAt4 = tel.adiabaticRef.T * Math.pow(tel.adiabaticRef.V / 4, gamma - 1);
       dynPmax = Math.max(dynPmax, ((n * R * tAt4) / 4) * 1.05);
     }
-    const Vmin = 3.5, Vmax = dynVmax;
+    const Vmin = dynVmin, Vmax = dynVmax;
     const Pmax = dynPmax;
     const mapX = (v) => gx + ((v - Vmin) / (Vmax - Vmin)) * gw;
     const mapY = (p) => gy + gh - Math.min(1, Math.max(0, p / Pmax)) * gh;
@@ -321,7 +323,7 @@ export function createSimChartWidget(canvasEl) {
       ctx.strokeStyle = c.good;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(mapX(4), mapY(450));
+      ctx.moveTo(mapX(Math.min(4, curV)), mapY(450));
       ctx.lineTo(mapX(Math.max(20, curV)), mapY(450));
       ctx.stroke();
     } else if (params.process === 'isochoric') {
@@ -383,7 +385,7 @@ export function createSimChartWidget(canvasEl) {
   function drawCircuit(w, h, c, params, tel) {
     const splitX = Math.round(w * 0.56);
     const gx = 42, gy = 28, gw = splitX - 58, gh = h - 60;
-    const U = params.voltage || 12;
+    const U = Number.isFinite(Number(params.voltage)) ? Number(params.voltage) : 12;
     const Rb = params.bulbResistance || 6;
     const r = Number(params.internalR) || 0;
     const isPar = params.topology === 'parallel';
@@ -575,7 +577,7 @@ export function createSimChartWidget(canvasEl) {
       const unitLabel = isProton ? 'cm' : 'μm';
       const vPerp = (params.speedV || 6) * Math.cos(((params.pitchAngle || 0) * Math.PI) / 180);
       const rAt = (bVal) => ((mass * vPerp * 1e6) / (E_CHARGE * Math.max(0.4, bVal))) * unitScale;
-      const maxR = rAt(0.4) * 1.1;
+      const maxR = Math.max(1e-6, rAt(0.4) * 1.1);
 
       ctx.fillStyle = c.text;
       ctx.font = '700 11px "Be Vietnam Pro", sans-serif';

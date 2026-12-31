@@ -184,7 +184,7 @@
       }
 
       async function changeUserStatus(target, nextStatus, verbLabel, toastType = 'info') {
-        if (target.id === adminUser?.id && nextStatus !== 'active') {
+        if (String(target.id) === String(adminUser?.id) && nextStatus !== 'active') {
           showToast('Không thể tự khóa hoặc từ chối tài khoản đang đăng nhập.', 'warning');
           return;
         }

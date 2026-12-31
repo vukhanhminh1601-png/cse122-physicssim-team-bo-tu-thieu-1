@@ -165,14 +165,19 @@ function drawProjectile2D(p, t, c) {
     let x = 0, y = h0, vx = v0 * Math.cos(rad), vy = v0 * Math.sin(rad);
     const pts = [{ x, y }];
     const tEst = (v0 * Math.sin(rad) + Math.sqrt((v0 * Math.sin(rad)) ** 2 + 2 * g * h0)) / g;
-    const dt = Math.max(0.04, (tEst * 1.15) / 280);
+    const dt = Math.max(0.015, (tEst * 1.15) / 260);
     for (let i = 0; i < 400; i++) {
+      const prevX = x, prevY = y;
       const spd = Math.hypot(vx, vy);
       vx += -dragVal * spd * vx * dt;
       vy += (-g - dragVal * spd * vy) * dt;
       x += vx * dt;
       y += vy * dt;
-      if (y <= 0 && i > 0) { pts.push({ x, y: 0 }); break; }
+      if (y <= 0 && (i > 0 || vy <= 0)) {
+        const frac = Math.max(0, Math.min(1, prevY / Math.max(1e-6, prevY - y)));
+        pts.push({ x: prevX + (x - prevX) * frac, y: 0 });
+        break;
+      }
       pts.push({ x, y });
     }
     return pts;
@@ -187,8 +192,10 @@ function drawProjectile2D(p, t, c) {
   const sy = (y) => 152 - (y / maxY) * 114;
   const toPath = (pts) => pts.map((pt, i) => `${i === 0 ? 'M' : 'L'}${sx(pt.x).toFixed(1)} ${sy(pt.y).toFixed(1)}`).join(' ');
 
-  const bx = sx(Number(t?.x) || 0);
-  const by = sy(Number(t?.y) || h0);
+  const xNum = t?.x !== undefined && Number.isFinite(Number(t.x)) ? Number(t.x) : 0;
+  const yNum = t?.y !== undefined && Number.isFinite(Number(t.y)) ? Number(t.y) : h0;
+  const bx = sx(xNum);
+  const by = sy(yNum);
   const vLen = 24;
   const vxN = Number(t?.vx) || 0;
   const vyN = Number(t?.vy) || 0;
@@ -262,10 +269,19 @@ function drawFbd2D(p, t, c) {
 }
 
 function drawThermo2D(p, t, c) {
-  const V = Math.max(4, Math.min(20, Number(t?.V) || Number(p.volume) || 10));
-  const T = Number(t?.T) || Number(p.temperature) || 300;
+  const rawV = Number.isFinite(Number(t?.V)) ? Number(t.V) : (Number(p.volume) || 10);
+  const T = Number.isFinite(Number(t?.T)) ? Number(t.T) : (Number(p.temperature) || 300);
   const Pval = Number(t?.P) || 0;
-  const frac = (V - 4) / 16;
+  let frac;
+  if (p.process === 'carnot' && t?.carnotVertices?.V3 > 20) {
+    const cv = t.carnotVertices;
+    frac = Math.log(Math.max(cv.V1, rawV) / cv.V1) / Math.max(1e-6, Math.log(cv.V3 / cv.V1));
+  } else {
+    const vMinVis = Math.min(4, rawV);
+    const vMaxVis = Math.max(20, rawV);
+    frac = (rawV - vMinVis) / Math.max(1, vMaxVis - vMinVis);
+  }
+  frac = Math.max(0, Math.min(1, frac));
   const chamberH = 26 + frac * 76;
   const pistonY = 148 - chamberH;
   const tempNorm = Math.max(0, Math.min(1, (T - 120) / 580));
@@ -293,7 +309,7 @@ function drawThermo2D(p, t, c) {
     <line x1="178" y1="${(pistonY - 11).toFixed(1)}" x2="178" y2="14" stroke="${c.ink}" stroke-width="4.5"/>
     <line x1="164" y1="14" x2="192" y2="14" stroke="${c.blue}" stroke-width="5" stroke-linecap="round"/>
     <rect x="116" y="152" width="124" height="10" rx="3" fill="${gasStroke}" stroke="${c.ink}" stroke-width="1.8"/>
-    <text x="252" y="68" font-size="10.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">V = ${V.toFixed(1)} L</text>
+    <text x="252" y="68" font-size="10.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c.ink}">V = ${rawV.toFixed(1)} L</text>
     <text x="252" y="88" font-size="10.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${gasStroke}">T = ${T.toFixed(0)} K</text>
     <text x="252" y="108" font-size="10" font-family="IBM Plex Mono, monospace" fill="${c.muted}">U = ${t?.U ?? 0} kJ</text>
     <text x="252" y="128" font-size="10" font-family="IBM Plex Mono, monospace" fill="${c.muted}">v<tspan dy="2" font-size="7.5">rms</tspan><tspan dy="-2"> = ${t?.vRms ?? 0}</tspan></text>
@@ -312,7 +328,11 @@ function drawMagnetism2D(p, t, c) {
           <circle cx="${x}" cy="${y}" r="1.8" fill="${c.blue}" opacity="0.7"/>`);
       }
     }
-    const rPx = Math.max(28, Math.min(54, (parseFloat(t?.radius) || 2) * 18));
+    const vPerp = (Number(p.speedV) || 6) * Math.cos(((Number(p.pitchAngle) || 0) * Math.PI) / 180);
+    const bVal = Math.max(0.4, Number(p.fieldB) || 1.2);
+    const rPx = isProton
+      ? Math.max(36, Math.min(56, 30 + (vPerp / bVal) * 2.2))
+      : Math.max(22, Math.min(38, 20 + (vPerp / bVal) * 1.4));
     const py = 94 - rPx;
     const vxDir = isProton ? 1 : -1;
     return svgFrame(`
@@ -387,48 +407,80 @@ function drawOptics2D(p, t, c) {
   const incX = Math.max(24, i1x - Math.cos(incAng) * 115);
   const incY = Math.max(20, Math.min(165, i1y - Math.sin(incAng) * 115));
 
-  // Tia khúc xạ r1 bên trong lăng kính
+  // Tia khúc xạ r1 bên trong lăng kính (kiểm tra cắt mặt bên phải hoặc mặt đáy)
   const r1Rad = Math.asin(Math.max(-1, Math.min(1, Math.sin(i1Rad) / nEff)));
   const refAng = n1InAng - r1Rad;
   const rdx = Math.cos(refAng), rdy = Math.sin(refAng);
   const sx = rx - vx, sy = ry - vy;
   const denom = rdx * sy - rdy * sx;
-  const tHit = Math.abs(denom) > 1e-5 ? ((vx - i1x) * sy - (vy - i1y) * sx) / denom : 60;
-  const i2x = Math.max(lx + 4, Math.min(rx, i1x + tHit * rdx));
-  const i2y = Math.max(vy + 4, Math.min(ry, i1y + tHit * rdy));
+  let tHit = Math.abs(denom) > 1e-5 ? ((vx - i1x) * sy - (vy - i1y) * sx) / denom : 60;
+  let hitBottom = false;
+  let i2x = i1x + tHit * rdx;
+  let i2y = i1y + tHit * rdy;
+  if (i2y > ry || tHit <= 0) {
+    hitBottom = true;
+    const tBot = Math.abs(rdy) > 1e-5 ? (ry - i1y) / rdy : 60;
+    i2x = Math.max(lx + 4, Math.min(rx - 2, i1x + tBot * rdx));
+    i2y = ry;
+  }
 
-  // Pháp tuyến mặt phải
-  let n2x = -sy / (Math.hypot(sx, sy) || 1), n2y = sx / (Math.hypot(sx, sy) || 1);
-  if (n2x < 0) { n2x = -n2x; n2y = -n2y; }
+  // Pháp tuyến mặt chạm thứ 2
+  let n2x = 0, n2y = 1;
+  if (!hitBottom) {
+    n2x = -sy / (Math.hypot(sx, sy) || 1);
+    n2y = sx / (Math.hypot(sx, sy) || 1);
+    if (n2x < 0) { n2x = -n2x; n2y = -n2y; }
+  }
   const n2OutAng = Math.atan2(n2y, n2x);
-  const r2Rad = (apexDeg * Math.PI) / 180 - r1Rad;
-  const sinI2 = nEff * Math.sin(r2Rad);
+  const r2Rad = hitBottom ? Math.acos(Math.max(-1, Math.min(1, Math.abs(rdx * n2x + rdy * n2y)))) : ((apexDeg * Math.PI) / 180 - r1Rad);
+  const sinI2 = nEff * Math.sin(Math.abs(r2Rad));
+
+  const clipRayToBox = (ox, oy, dx, dy, maxLen = 200) => {
+    let tBest = maxLen;
+    if (dx > 1e-5) tBest = Math.min(tBest, (328 - ox) / dx);
+    if (dx < -1e-5) tBest = Math.min(tBest, (20 - ox) / dx);
+    if (dy > 1e-5) tBest = Math.min(tBest, (166 - oy) / dy);
+    if (dy < -1e-5) tBest = Math.min(tBest, (34 - oy) / dy);
+    tBest = Math.max(12, tBest);
+    return { x: ox + dx * tBest, y: oy + dy * tBest };
+  };
 
   const incColor = p.whiteLight ? c.ink : c.wire;
   let outBeams = '';
-  if (p.whiteLight) {
+  if (p.whiteLight && !hitBottom) {
     const cols = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7'];
     outBeams = cols.map((col, idx) => {
       const nRay = nEff + (idx - 3) * 0.045;
       const r1R = Math.asin(Math.min(1, Math.sin(i1Rad) / nRay));
       const r2R = (apexDeg * Math.PI) / 180 - r1R;
       const s2 = nRay * Math.sin(r2R);
-      if (Math.abs(s2) > 1) return '';
+      if (Math.abs(s2) > 1) {
+        const dot = rdx * n2x + rdy * n2y;
+        const end = clipRayToBox(i2x, i2y, rdx - 2 * dot * n2x, rdy - 2 * dot * n2y, 60);
+        return `<line x1="${i2x.toFixed(1)}" y1="${i2y.toFixed(1)}" x2="${end.x.toFixed(1)}" y2="${end.y.toFixed(1)}" stroke="${col}" stroke-width="1.6" stroke-dasharray="3 2"/>`;
+      }
       const exitA = n2OutAng + Math.asin(s2);
-      const len = Math.max(40, (328 - i2x) / Math.max(0.2, Math.cos(exitA)));
-      const ey = Math.max(38, Math.min(165, i2y + Math.sin(exitA) * len));
-      return `<line x1="${i2x.toFixed(1)}" y1="${i2y.toFixed(1)}" x2="328" y2="${ey.toFixed(1)}" stroke="${col}" stroke-width="2.0"/>`;
+      const end = clipRayToBox(i2x, i2y, Math.cos(exitA), Math.sin(exitA), 220);
+      return `<line x1="${i2x.toFixed(1)}" y1="${i2y.toFixed(1)}" x2="${end.x.toFixed(1)}" y2="${end.y.toFixed(1)}" stroke="${col}" stroke-width="2.0"/>`;
     }).join('');
   } else if (t?.tir || Math.abs(sinI2) > 1) {
     const dot = rdx * n2x + rdy * n2y;
-    const fx = rdx - 2 * dot * n2x, fy = rdy - 2 * dot * n2y;
-    outBeams = `<line x1="${i2x.toFixed(1)}" y1="${i2y.toFixed(1)}" x2="${(i2x + fx * 64).toFixed(1)}" y2="${Math.min(ry, i2y + fy * 64).toFixed(1)}" stroke="${c.orange}" stroke-width="2.4" marker-end="url(#arw-orange)"/>`;
+    const end = clipRayToBox(i2x, i2y, rdx - 2 * dot * n2x, rdy - 2 * dot * n2y, 64);
+    outBeams = `<line x1="${i2x.toFixed(1)}" y1="${i2y.toFixed(1)}" x2="${end.x.toFixed(1)}" y2="${end.y.toFixed(1)}" stroke="${c.orange}" stroke-width="2.4" marker-end="url(#arw-orange)"/>`;
+  } else if (hitBottom) {
+    const cosIn = rdx * n2x + rdy * n2y;
+    const sinIn = Math.sqrt(Math.max(0, 1 - cosIn * cosIn));
+    const sinOut = Math.min(1, nEff * sinIn);
+    const cosOut = Math.sqrt(Math.max(0, 1 - sinOut * sinOut));
+    const odx = nEff * (rdx - cosIn * n2x) + cosOut * n2x;
+    const ody = nEff * (rdy - cosIn * n2y) + cosOut * n2y;
+    const olen = Math.hypot(odx, ody) || 1;
+    const end = clipRayToBox(i2x, i2y, odx / olen, ody / olen, 46);
+    outBeams = `<line x1="${i2x.toFixed(1)}" y1="${i2y.toFixed(1)}" x2="${end.x.toFixed(1)}" y2="${end.y.toFixed(1)}" stroke="${c.green}" stroke-width="2.5" marker-end="url(#arw-green)"/>`;
   } else {
     const exitA = n2OutAng + Math.asin(sinI2);
-    const len = Math.max(30, Math.min(160, (326 - i2x) / Math.max(0.2, Math.cos(exitA))));
-    const ex = Math.min(326, i2x + Math.cos(exitA) * len);
-    const ey = Math.max(34, Math.min(166, i2y + Math.sin(exitA) * len));
-    outBeams = `<line x1="${i2x.toFixed(1)}" y1="${i2y.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${c.green}" stroke-width="2.5" marker-end="url(#arw-green)"/>`;
+    const end = clipRayToBox(i2x, i2y, Math.cos(exitA), Math.sin(exitA), 160);
+    outBeams = `<line x1="${i2x.toFixed(1)}" y1="${i2y.toFixed(1)}" x2="${end.x.toFixed(1)}" y2="${end.y.toFixed(1)}" stroke="${c.green}" stroke-width="2.5" marker-end="url(#arw-green)"/>`;
   }
 
   return svgFrame(`
@@ -454,9 +506,11 @@ function drawWaves2D(p, t, c) {
       `<circle cx="${s1x.toFixed(1)}" cy="${sy}" r="${r.toFixed(1)}" fill="none" stroke="${c.wire}" stroke-width="1.15" opacity="0.5"/>
        <circle cx="${s2x.toFixed(1)}" cy="${sy}" r="${r.toFixed(1)}" fill="none" stroke="${c.teal}" stroke-width="1.15" opacity="0.5"/>`
     ).join('');
-    // Đồng bộ trục +Z hướng xuống giống góc nhìn từ trên xuống của Three.js
-    const mx = Math.max(36, Math.min(324, 180 + (Number(p.probeX) || 1.2) * 14));
-    const my = Math.max(26, Math.min(154, sy + (Number(p.probeZ) || 2.5) * 11));
+    // Đồng bộ trục +Z hướng xuống giống góc nhìn từ trên xuống của Three.js (không dùng || vì 0 là giá trị hợp lệ!)
+    const pxVal = p.probeX !== undefined && Number.isFinite(Number(p.probeX)) ? Number(p.probeX) : 1.2;
+    const pzVal = p.probeZ !== undefined && Number.isFinite(Number(p.probeZ)) ? Number(p.probeZ) : 2.5;
+    const mx = Math.max(36, Math.min(324, 180 + pxVal * 14));
+    const my = Math.max(26, Math.min(154, sy + pzVal * 11));
     return svgFrame(`
       ${rings}
       <line x1="${s1x.toFixed(1)}" y1="${sy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="${c.amber}" stroke-width="1.8" stroke-dasharray="4 3"/>
@@ -780,7 +834,9 @@ export function renderMathTab(type, p = {}, t = {}) {
     ];
   } else {
     caption = 'So sánh 4 chế độ sóng cơ học:';
-    calcLine = `v = ${t.lambda ?? p.wavelength} m × ${p.frequency} Hz = ${t.v ?? '—'} m/s`;
+    calcLine = p.mode === 'standing'
+      ? `λ = 2L/n = ${t.lambda ?? '—'} m · fₙ = n·f₁ = ${t.fn ?? p.frequency} Hz ⇒ v = λ·fₙ = ${t.v ?? '—'} m/s`
+      : `v = ${t.lambda ?? p.wavelength} m × ${p.frequency} Hz = ${t.v ?? '—'} m/s`;
     headers = ['Chế độ', 'Đặc điểm', 'Công thức'];
     rows = [
       ['Sóng ngang', 'Dao động ⊥', 'v = λ·f', p.mode === 'transverse'],

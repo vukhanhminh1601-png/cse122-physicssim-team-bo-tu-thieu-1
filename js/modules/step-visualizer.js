@@ -326,8 +326,8 @@ export function mountStepVisualizer(container, lesson) {
         ctx.fillText(txt, 24, 30);
       }
     } else if (topic === 't-thermo') {
-      // Xi-lanh & Piston theo đúng thứ tự Carnot: nén nóng -> giãn đẳng nhiệt -> giãn đoạn nhiệt (lớn nhất) -> nén đẳng nhiệt
-      const pistonOffsets = [135, 100, 62, 108];
+      // Xi-lanh & Piston khớp chính xác 4 bước: 1->2 giãn nóng (T1), 2->3 giãn đoạn nhiệt max V, 3->4 nén đẳng nhiệt (T2), 4->1 nén đoạn nhiệt min V
+      const pistonOffsets = [100, 62, 108, 138];
       const py = pistonOffsets[stepIdx];
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;
@@ -337,10 +337,11 @@ export function mountStepVisualizer(container, lesson) {
       ctx.fillRect(264, 25, 12, py - 25);
 
       const speed = Math.sqrt(paramVal / 300) * 1.8;
+      const molColor = stepIdx === 0 || stepIdx === 3 ? '#f97316' : stepIdx === 1 ? '#f59e0b' : '#38bdf8';
       for (let i = 0; i < 16; i++) {
         const mx = 195 + ((i * 37 + Math.sin(tPhase * speed + i) * 65 + 150) % 150);
         const my = py + 24 + ((i * 29 + Math.cos(tPhase * speed + i * 1.3) * 40 + 100) % Math.max(20, 210 - py - 24));
-        ctx.fillStyle = stepIdx <= 1 ? '#f97316' : '#38bdf8';
+        ctx.fillStyle = molColor;
         ctx.beginPath(); ctx.arc(mx, my, 4.5, 0, Math.PI * 2); ctx.fill();
       }
       const eff = ((1 - 300 / paramVal) * 100).toFixed(1);
@@ -352,9 +353,12 @@ export function mountStepVisualizer(container, lesson) {
       ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 4;
       ctx.strokeRect(110, 55, 320, 140);
-      // Nguồn bên trái
+      // Nguồn bên trái (+ trên, − dưới)
       ctx.fillStyle = '#ef4444'; ctx.fillRect(96, 100, 28, 22);
       ctx.fillStyle = '#3b82f6'; ctx.fillRect(96, 122, 28, 22);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 13px monospace';
+      ctx.fillText('+', 106, 116);
+      ctx.fillText('−', 106, 138);
       // Đèn ở cạnh trên
       const brightness = stepIdx >= 3 ? Math.min(1, paramVal / 24) : 0.1;
       ctx.fillStyle = `rgba(250, 204, 21, ${0.2 + brightness * 0.8})`;
@@ -377,7 +381,10 @@ export function mountStepVisualizer(container, lesson) {
       }
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '12px monospace';
-      drawSubText(ctx, `U = ${paramVal} V  |  R_tđ = 14 Ω  |  I = ${(paramVal / 14).toFixed(2)} A`, 24, 28);
+      const curText = stepIdx === 0
+        ? `U = ${paramVal} V  |  R_tđ = 14 Ω  |  I = 0.00 A (Mạch hở)`
+        : `U = ${paramVal} V  |  R_tđ = 14 Ω  |  I = ${(paramVal / 14).toFixed(2)} A`;
+      drawSubText(ctx, curText, 24, 28);
     } else if (topic === 't-waves') {
       // Giao thoa 2 nguồn S1, S2 từng bước
       const s1 = { x: 205, y: 135 }, s2 = { x: 335, y: 135 };

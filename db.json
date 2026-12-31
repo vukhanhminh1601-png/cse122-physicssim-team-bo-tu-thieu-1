@@ -1258,7 +1258,7 @@
       "topicId": "t-thermo",
       "front": "Quá trình đoạn nhiệt (Adiabatic) là gì?",
       "back": "Là quá trình nhiệt động mà hệ không trao đổi nhiệt lượng với môi trường bên ngoài (Q = 0).",
-      "formula": "Q = 0  ⇒  ΔU = A ; p·V^γ = const",
+      "formula": "Q = 0  ⇒  ΔU = A ; p·V^(γ) = const",
       "hint": "Cách nhiệt hoàn toàn"
     },
     {
@@ -1266,7 +1266,7 @@
       "topicId": "t-electric",
       "front": "So sánh chiều dịch chuyển của hạt electron tự do với chiều dòng điện quy ước trong mạch kín?",
       "back": "Electron mang điện tích âm nên chạy từ cực âm (-) sang cực dương (+) ở mạch ngoài — ngược chiều dòng điện quy ước (+ sang -).",
-      "formula": "v_drift ↑↓ I_quy_ước",
+      "formula": "v_drift ↑↓ I (quy ước)",
       "hint": "Electron tích điện âm"
     },
     {

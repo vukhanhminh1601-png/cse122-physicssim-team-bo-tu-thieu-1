@@ -31,9 +31,11 @@
     import { initApp, getCurrentUser, escapeHtml, formatPhysicsHtml, isQuestionCorrect, getTopicBadge, formatDate, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
 
-    if (!(await initApp({ allowedRoles: ['student', 'teacher', 'admin'] }))) {
-      throw new Error('Unauthorized');
+    const ok = await initApp({ allowedRoles: ['student', 'teacher', 'admin'] });
+    if (ok) {
+      await runExamApp();
     }
+    async function runExamApp() {
 
     const root = document.getElementById('exam-root');
     const [assignments, allQuestions] = await Promise.all([
@@ -84,7 +86,7 @@
                 </div>
                 <div class="flex-between" style="padding-top:12px; border-top:1px solid var(--border-color);">
                   <span class="text-xs text-muted">Chấm điểm tự động ngay khi nộp</span>
-                  <button class="btn btn-primary btn-sm" data-start-exam="${a.id}" ${!isOpen ? 'disabled' : ''}>
+                  <button class="btn btn-primary btn-sm" data-start-exam="${escapeHtml(a.id)}" ${!isOpen ? 'disabled' : ''}>
                     ${isOpen ? 'Bắt đầu làm bài →' : 'Đã hết hạn'}
                   </button>
                 </div>
@@ -162,10 +164,10 @@
                       value="${answers[q.id] !== undefined ? escapeHtml(answers[q.id]) : ''}"
                       placeholder="VD: 12.5" style="max-width:220px;" />
                     <span class="badge badge-blue">${escapeHtml(q.unit || 'SI')}</span>
-                    <span class="text-xs text-muted">Sai số cho phép ±${q.tolerancePct || 3}%</span>
+                    <span class="text-xs text-muted">Sai số cho phép ±${q.tolerancePct ?? 3}%</span>
                   </div>
                 </div>
-              ` : q.options.map((opt, idx) => `
+              ` : (q.options || []).map((opt, idx) => `
                 <button type="button" class="option-item ${answers[q.id] === idx ? 'selected' : ''}" data-pick="${idx}" style="width:100%; text-align:left;">
                   <span class="badge badge-gray">${String.fromCharCode(65 + idx)}</span>
                   <span>${formatPhysicsHtml(opt)}</span>
@@ -310,10 +312,10 @@
               const ok = isQuestionCorrect(q, picked);
               const userText = q.type === 'numeric'
                 ? (picked !== undefined && picked !== '' ? `${picked} ${q.unit || ''}` : 'Chưa nhập')
-                : (picked !== undefined ? q.options[picked] : 'Chưa chọn');
+                : (picked !== undefined ? ((q.options || [])[picked] ?? 'Chưa chọn') : 'Chưa chọn');
               const correctText = q.type === 'numeric'
                 ? `${q.numericAnswer} ${q.unit || ''} (±${q.tolerancePct ?? 3}%)`
-                : q.options[q.correctIndex];
+                : ((q.options || [])[q.correctIndex] ?? '');
               return `
                 <div class="card">
                   <div class="flex-between mb-2">
@@ -340,12 +342,25 @@
         showToast('Không thể nộp bài lúc này. Vui lòng thử lại.', 'error');
         if (sBtn) sBtn.disabled = false;
         if (sSide) sSide.disabled = false;
+        if (!isAuto && remainingSec > 0) {
+          clearInterval(timerId);
+          timerId = setInterval(() => {
+            remainingSec--;
+            const clockEl = document.getElementById('exam-timer');
+            if (clockEl) clockEl.textContent = `⏱ ${formatClock(Math.max(0, remainingSec))}`;
+            if (remainingSec <= 0) {
+              clearInterval(timerId);
+              submitExam(true);
+            }
+          }, 1000);
+        }
       } finally {
         isSubmitting = false;
       }
     }
 
     renderExamList();
+    }
   </script>
 </body>
 </html>

@@ -71,103 +71,101 @@
     import { api } from '../js/api.js';
     import { validateForm, rules } from '../js/validation.js';
 
-    if (!(await initApp({ allowedRoles: ['admin'] }))) {
-      throw new Error('Unauthorized');
-    }
-
-    if (getCurrentRole() === 'admin') {
-      const adminLink = document.getElementById('admin-config-link');
-      if (adminLink) adminLink.hidden = false;
-    }
-
-    const themeBtns = document.querySelectorAll('[data-set-theme]');
-    function syncThemeButtons() {
-      const active = getTheme();
-      themeBtns.forEach(btn => {
-        const isActive = btn.dataset.setTheme === active;
-        btn.classList.toggle('btn-primary', isActive);
-        btn.classList.toggle('btn-secondary', !isActive);
-        btn.setAttribute('aria-pressed', String(isActive));
-      });
-    }
-    syncThemeButtons();
-    window.addEventListener('physicssim:theme', syncThemeButtons);
-
-    themeBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        applyTheme(btn.dataset.setTheme);
-        syncThemeButtons();
-    window.addEventListener('physicssim:theme', syncThemeButtons);
-        showToast(`Đã chuyển sang giao diện ${btn.dataset.setTheme === 'dark' ? 'Tối' : 'Sáng'}.`, 'success');
-      });
-    });
-
-    const fontSelect = document.getElementById('font-size-select');
-    const savedFont = localStorage.getItem('physicssim_fontsize') || '16px';
-    fontSelect.value = savedFont;
-    document.documentElement.style.fontSize = savedFont;
-
-    fontSelect.addEventListener('change', () => {
-      localStorage.setItem('physicssim_fontsize', fontSelect.value);
-      document.documentElement.style.fontSize = fontSelect.value;
-      showToast('Đã cập nhật kích cỡ chữ hiển thị.', 'success');
-    });
-
-    document.getElementById('current-api-mode').textContent =
-      api.getMode() === 'json-server' ? 'JSON Server (Live)' : 'LocalStorage (Chế độ tĩnh)';
-
-    const urlInput = document.getElementById('api-url-input');
-    urlInput.value = localStorage.getItem('physicssim_api_url') || 'http://localhost:3001';
-
-    const apiForm = document.getElementById('api-url-form');
-    apiForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const { valid, data } = validateForm(apiForm, {
-        apiUrl: [
-          rules.required('Vui lòng nhập URL.'),
-          (v) => {
-            try {
-              const u = new URL(String(v).trim());
-              return (u.protocol === 'http:' || u.protocol === 'https:') ? null : 'URL phải dùng giao thức http:// hoặc https://';
-            } catch {
-              return 'URL không hợp lệ (VD: http://localhost:3001).';
-            }
-          }
-        ]
-      });
-      if (!valid) return;
-      const cleanUrl = data.apiUrl.replace(/\/+$/, '');
-      localStorage.setItem('physicssim_api_url', cleanUrl);
-      urlInput.value = cleanUrl;
-      const actor = getCurrentUser()?.name || 'Admin';
-      await api.logActivity(actor, `Cập nhật địa chỉ Mock API: ${cleanUrl}`, 'system').catch(() => {});
-      showToast('Đã lưu địa chỉ Mock API. Tải lại trang để áp dụng.', 'success');
-    });
-
-    const resetBtn = document.getElementById('btn-reset-local-db');
-    resetBtn.addEventListener('click', async () => {
-      if (!confirm('Khôi phục toàn bộ dữ liệu mẫu từ db.json về trạng thái ban đầu?')) return;
-      const originalText = resetBtn.textContent;
-      resetBtn.disabled = true;
-      resetBtn.textContent = 'Đang khôi phục...';
-      try {
-        const res = await api.resetDatabase();
-        if (res && res.mode === 'json-server' && !res.reset) {
-          showToast('Đang chạy JSON Server trực tiếp: hãy khôi phục file db.json trên máy chủ và khởi động lại json-server.', 'warning', 4800);
-          return;
-        }
-        document.getElementById('current-api-mode').textContent = 'LocalStorage (Chế độ tĩnh)';
-        const actor = getCurrentUser()?.name || 'Admin';
-        await api.logActivity(actor, 'Khôi phục dữ liệu mẫu từ db.json', 'system').catch(() => {});
-        showToast('Đã khôi phục dữ liệu mẫu db.json thành công!', 'success');
-      } catch (err) {
-        console.error('[settings reset]', err);
-        showToast('Không thể khôi phục dữ liệu mẫu.', 'error');
-      } finally {
-        resetBtn.disabled = false;
-        resetBtn.textContent = originalText;
+    const ok = await initApp({ allowedRoles: ['admin'] });
+    if (ok) {
+      if (getCurrentRole() === 'admin') {
+        const adminLink = document.getElementById('admin-config-link');
+        if (adminLink) adminLink.hidden = false;
       }
-    });
+
+      const themeBtns = document.querySelectorAll('[data-set-theme]');
+      function syncThemeButtons() {
+        const active = getTheme();
+        themeBtns.forEach(btn => {
+          const isActive = btn.dataset.setTheme === active;
+          btn.classList.toggle('btn-primary', isActive);
+          btn.classList.toggle('btn-secondary', !isActive);
+          btn.setAttribute('aria-pressed', String(isActive));
+        });
+      }
+      syncThemeButtons();
+      window.addEventListener('physicssim:theme', syncThemeButtons);
+
+      themeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyTheme(btn.dataset.setTheme);
+          syncThemeButtons();
+          showToast(`Đã chuyển sang giao diện ${btn.dataset.setTheme === 'dark' ? 'Tối' : 'Sáng'}.`, 'success');
+        });
+      });
+
+      const fontSelect = document.getElementById('font-size-select');
+      const savedFont = localStorage.getItem('physicssim_fontsize') || '16px';
+      fontSelect.value = savedFont;
+      document.documentElement.style.fontSize = savedFont;
+
+      fontSelect.addEventListener('change', () => {
+        localStorage.setItem('physicssim_fontsize', fontSelect.value);
+        document.documentElement.style.fontSize = fontSelect.value;
+        showToast('Đã cập nhật kích cỡ chữ hiển thị.', 'success');
+      });
+
+      document.getElementById('current-api-mode').textContent =
+        api.getMode() === 'json-server' ? 'JSON Server (Live)' : 'LocalStorage (Chế độ tĩnh)';
+
+      const urlInput = document.getElementById('api-url-input');
+      urlInput.value = localStorage.getItem('physicssim_api_url') || 'http://localhost:3001';
+
+      const apiForm = document.getElementById('api-url-form');
+      apiForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { valid, data } = validateForm(apiForm, {
+          apiUrl: [
+            rules.required('Vui lòng nhập URL.'),
+            (v) => {
+              try {
+                const u = new URL(String(v).trim());
+                return (u.protocol === 'http:' || u.protocol === 'https:') ? null : 'URL phải dùng giao thức http:// hoặc https://';
+              } catch {
+                return 'URL không hợp lệ (VD: http://localhost:3001).';
+              }
+            }
+          ]
+        });
+        if (!valid) return;
+        const cleanUrl = data.apiUrl.replace(/\/+$/, '');
+        localStorage.setItem('physicssim_api_url', cleanUrl);
+        urlInput.value = cleanUrl;
+        const actor = getCurrentUser()?.name || 'Admin';
+        await api.logActivity(actor, `Cập nhật địa chỉ Mock API: ${cleanUrl}`, 'system').catch(() => {});
+        showToast('Đã lưu địa chỉ Mock API. Tải lại trang để áp dụng.', 'success');
+      });
+
+      const resetBtn = document.getElementById('btn-reset-local-db');
+      resetBtn.addEventListener('click', async () => {
+        if (!confirm('Khôi phục toàn bộ dữ liệu mẫu từ db.json về trạng thái ban đầu?')) return;
+        const originalText = resetBtn.textContent;
+        resetBtn.disabled = true;
+        resetBtn.textContent = 'Đang khôi phục...';
+        try {
+          const res = await api.resetDatabase();
+          if (res && res.mode === 'json-server' && !res.reset) {
+            showToast('Đang chạy JSON Server trực tiếp: hãy khôi phục file db.json trên máy chủ và khởi động lại json-server.', 'warning', 4800);
+            return;
+          }
+          document.getElementById('current-api-mode').textContent = 'LocalStorage (Chế độ tĩnh)';
+          const actor = getCurrentUser()?.name || 'Admin';
+          await api.logActivity(actor, 'Khôi phục dữ liệu mẫu từ db.json', 'system').catch(() => {});
+          showToast('Đã khôi phục dữ liệu mẫu db.json thành công!', 'success');
+        } catch (err) {
+          console.error('[settings reset]', err);
+          showToast('Không thể khôi phục dữ liệu mẫu.', 'error');
+        } finally {
+          resetBtn.disabled = false;
+          resetBtn.textContent = originalText;
+        }
+      });
+    }
   </script>
 </body>
 </html>

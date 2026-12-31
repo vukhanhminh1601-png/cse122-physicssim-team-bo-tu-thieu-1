@@ -190,7 +190,8 @@ export function mountPhysicsToolkit() {
   drawer.querySelector('#cv-c').addEventListener('input', () => {
     const c = readVal('cv-c');
     if (c === null) return;
-    set('cv-k', fmt(Math.max(0, c + 273.15), 2));
+    if (c < -273.15) { showToast('Nhiệt độ không thể thấp hơn độ không tuyệt đối (−273.15 °C).', 'warning', 1800); return; }
+    set('cv-k', fmt(c + 273.15, 2));
     set('cv-f', fmt(c * 9 / 5 + 32, 2));
   });
   drawer.querySelector('#cv-k').addEventListener('input', () => {
@@ -203,9 +204,10 @@ export function mountPhysicsToolkit() {
   drawer.querySelector('#cv-f').addEventListener('input', () => {
     const f = readVal('cv-f');
     if (f === null) return;
+    if (f < -459.67) { showToast('Nhiệt độ không thể thấp hơn độ không tuyệt đối (−459.67 °F).', 'warning', 1800); return; }
     const c = (f - 32) * 5 / 9;
     set('cv-c', fmt(c, 2));
-    set('cv-k', fmt(Math.max(0, c + 273.15), 2));
+    set('cv-k', fmt(c + 273.15, 2));
   });
 
   drawer.querySelector('#cv-kpa').addEventListener('input', () => {

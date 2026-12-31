@@ -13,7 +13,22 @@ function getMasteredKey() {
 
 function getMasteredSet() {
   try {
-    return new Set(JSON.parse(localStorage.getItem(getMasteredKey()) || '[]'));
+    const key = getMasteredKey();
+    const scoped = localStorage.getItem(key);
+    if (scoped !== null) {
+      const arr = JSON.parse(scoped);
+      return new Set(Array.isArray(arr) ? arr : []);
+    }
+    // Di trú dữ liệu cũ một lần nếu có
+    const legacy = localStorage.getItem('physicssim_mastered_cards');
+    if (legacy) {
+      const arr = JSON.parse(legacy);
+      if (Array.isArray(arr)) {
+        localStorage.setItem(key, JSON.stringify(arr));
+        return new Set(arr);
+      }
+    }
+    return new Set();
   } catch {
     return new Set();
   }
@@ -51,12 +66,13 @@ export function initFlashcardsWidget(container, allCards = []) {
   }
 
   function render() {
-    const list = getFiltered();
+    const topicPool = activeTopic === 'all' ? cards : cards.filter(c => c.topicId === activeTopic);
+    const list = onlyUnmastered ? topicPool.filter(c => !mastered.has(c.id)) : topicPool;
     if (currentIndex >= list.length) currentIndex = 0;
 
     const card = list[currentIndex];
-    const masteredCount = list.filter(c => mastered.has(c.id)).length;
-    const pct = list.length ? Math.round((masteredCount / list.length) * 100) : 0;
+    const masteredCount = topicPool.filter(c => mastered.has(c.id)).length;
+    const pct = topicPool.length ? Math.round((masteredCount / topicPool.length) * 100) : 0;
 
     const topicTabs = [
       { id: 'all', label: 'Tất cả' },
@@ -82,7 +98,7 @@ export function initFlashcardsWidget(container, allCards = []) {
             ${onlyUnmastered ? '📌 Đang lọc thẻ chưa thuộc' : '📌 Chỉ ôn thẻ chưa thuộc'}
           </button>
           <span class="text-sm text-secondary">
-            Đã thuộc: <strong>${masteredCount}/${list.length}</strong> thẻ (${pct}%)
+            Đã thuộc: <strong>${masteredCount}/${topicPool.length}</strong> thẻ (${pct}%)
           </span>
         </div>
       </div>
@@ -91,7 +107,7 @@ export function initFlashcardsWidget(container, allCards = []) {
         <div class="progress-fill" style="width:${pct}%"></div>
       </div>
 
-      ${!card ? `<div class="empty-state">Chưa có thẻ ghi nhớ cho chuyên đề này.</div>` : (() => {
+      ${!card ? `<div class="empty-state">${onlyUnmastered && topicPool.length > 0 ? '🎉 Bạn đã thuộc toàn bộ thẻ trong chuyên đề này!' : 'Chưa có thẻ ghi nhớ cho chuyên đề này.'}</div>` : (() => {
         const badge = getTopicBadge(card.topicId);
         const isDone = mastered.has(card.id);
         return `

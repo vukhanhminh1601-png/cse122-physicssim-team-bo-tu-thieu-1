@@ -389,7 +389,7 @@
           return;
         }
 
-        logsTbody.innerHTML = filtered.slice(0, 15).map(l => `
+        logsTbody.innerHTML = shownLogs.map(l => `
           <tr>
             <td><strong>${escapeHtml(l.actor)}</strong></td>
             <td>${escapeHtml(l.action)}</td>
@@ -496,6 +496,10 @@
 
       // Export JSON bundle
       document.getElementById('btn-dash-export').addEventListener('click', () => {
+        if (!latestBundle || !latestBundle.exportedAt) {
+          showToast('Dữ liệu chưa sẵn sàng để xuất.', 'warning');
+          return;
+        }
         const blob = new Blob([JSON.stringify(latestBundle, null, 2)], { type: 'application/json;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');

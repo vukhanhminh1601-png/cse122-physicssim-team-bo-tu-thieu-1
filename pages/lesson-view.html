@@ -49,7 +49,8 @@
     let progressList = allProgress.filter(p => p.userId === userId);
 
     const urlParams = new URLSearchParams(window.location.search);
-    let activeLessonId = urlParams.get('lesson') || lessons[0]?.id;
+    const reqLessonId = urlParams.get('lesson');
+    let activeLessonId = lessons.some(l => l.id === reqLessonId) ? reqLessonId : lessons[0]?.id;
 
     const sidebarEl = document.getElementById('lesson-sidebar');
     const detailEl = document.getElementById('lesson-detail-area');
@@ -69,7 +70,7 @@
         const done = isCompleted(l.id);
         const active = l.id === activeLessonId;
         return `
-          <button type="button" class="btn ${active ? 'btn-primary' : 'btn-secondary'}" data-select-lesson="${l.id}"
+          <button type="button" class="btn ${active ? 'btn-primary' : 'btn-secondary'}" data-select-lesson="${escapeHtml(l.id)}"
             style="justify-content:space-between; text-align:left; white-space:normal; padding:8px 10px; font-size:0.82rem;">
             <span>${badge.icon} ${escapeHtml(l.title)}</span>
             <span>${done ? '✅' : ''}</span>

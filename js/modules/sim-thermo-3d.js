@@ -310,14 +310,21 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
     }
 
     // Chuyển đổi thể tích V sang chiều cao piston hiển thị [1.05..4.8]
-    const vVisualMax = params.process === 'carnot' ? Math.max(20, getCarnotVertices().V3) : 20;
-    const volRatio = Math.max(0, Math.min(1, (activeV - 4) / Math.max(1, vVisualMax - 4)));
+    // Ở Carnot khi tỉ số thể tích lớn (T1/T2 cao), dùng thang logarit để cả 4 kỳ chuyển động rõ ràng
+    let volRatio;
+    if (params.process === 'carnot') {
+      const cv = getCarnotVertices();
+      volRatio = Math.log(Math.max(cv.V1, activeV) / cv.V1) / Math.max(1e-6, Math.log(cv.V3 / cv.V1));
+    } else {
+      volRatio = (activeV - 4) / 16;
+    }
+    volRatio = Math.max(0, Math.min(1, volRatio));
     const chamberHeight = 1.05 + volRatio * 3.75;
     pistonY = BASE_TOP_Y + chamberHeight;
     pistonGroup.position.y = pistonY + 0.14;
 
     // Phương trình trạng thái khí lý tưởng: p (kPa) = n * R * T / V(L)
-    const pressureKpa = (params.moles * R_GAS * activeT) / Math.max(1, activeV);
+    const pressureKpa = (params.moles * R_GAS * activeT) / Math.max(0.5, activeV);
     // Nội năng khí lý tưởng: U = (i / 2) * n * R * T  (i = 5 cho N2 lưỡng nguyên tử, i = 3 cho He đơn nguyên tử)
     const internalEnergyKj = ((gas.dof / 2) * params.moles * R_GAS * activeT) / 1000;
     const vRms = Math.sqrt((3 * R_GAS * activeT) / gas.molarMass);
@@ -378,7 +385,9 @@ export function createThermoSim(container, initialParams = {}, onTelemetry = nul
     animId = requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
 
-    syncThermodynamics(dt);
+    if (isPlaying && params.process === 'carnot') {
+      syncThermodynamics(dt);
+    }
 
     if (isPlaying) {
       // Tốc độ phân tử 3D tỷ lệ với √(T/M) nên khí He (M=4) chuyển động nhanh hơn rõ rệt so với N₂ (M=28)

@@ -195,17 +195,17 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
   ], false, 'catmullrom', 0.14);
   addInsulatedWire(scene, greenWireLeft, 0x15803d);
 
-  // Nhánh dây song song chuẩn: nối hai thanh bus trái (-3.9) & phải (+3.9) tại z = -0.35 (tránh cắt qua pin và thân biến trở)
+  // Nhánh dây song song chuẩn: vòng qua cực (+) phía trên pin (tránh cắt thân pin và trùng nhánh bên phải)
   const parallelGroup = new THREE.Group();
   const parWireLeft = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-3.9, 0.36, -1.8),
-    new THREE.Vector3(-3.9, 0.36, -0.35),
-    new THREE.Vector3(-1.45, 0.36, -0.35)
-  ]);
+    new THREE.Vector3(-3.9, 0.36, -1.95),
+    new THREE.Vector3(-2.35, 0.36, -1.95),
+    new THREE.Vector3(-2.35, 0.36, -0.35),
+    new THREE.Vector3(-1.05, 0.36, -0.35)
+  ], false, 'catmullrom', 0.08);
   const parWireRight = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(1.45, 0.36, -0.35),
-    new THREE.Vector3(3.9, 0.36, -0.35),
-    new THREE.Vector3(3.9, 0.36, -1.8)
+    new THREE.Vector3(1.05, 0.36, -0.35),
+    new THREE.Vector3(3.9, 0.36, -0.35)
   ]);
   const parWireRightDown = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0.95, 0.36, -2.9),
@@ -217,12 +217,15 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
   addInsulatedWire(parallelGroup, parWireRightDown, 0xf59e0b, 0.088);
   const parLoopCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-3.9, 0.36, 2.5),
-    new THREE.Vector3(-3.9, 0.36, -0.35),
+    new THREE.Vector3(-3.9, 0.36, 0),
+    new THREE.Vector3(-3.9, 0.36, -1.95),
+    new THREE.Vector3(-2.35, 0.36, -1.95),
+    new THREE.Vector3(-2.35, 0.36, -0.35),
     new THREE.Vector3(0, 0.36, -0.35),
     new THREE.Vector3(3.9, 0.36, -0.35),
     new THREE.Vector3(3.9, 0.36, 2.5),
     new THREE.Vector3(0, 0.36, 2.5)
-  ], true, 'catmullrom', 0.14);
+  ], true, 'catmullrom', 0.1);
   scene.add(parallelGroup);
   parallelGroup.visible = false;
 
@@ -483,6 +486,13 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
   window.addEventListener('physicssim:theme', onPageTheme);
 
   // 10. Tính toán vật lý mạch điện (giữ nguyên chuẩn Ohm nối tiếp / song song + r)
+  const tagPos = {
+    battery: new THREE.Vector3(-3.9, 1.85, 0),
+    bulb: new THREE.Vector3(0, 2.55, -2.9),
+    resistor: new THREE.Vector3(3.9, 1.85, 0),
+    sw: new THREE.Vector3(0, 1.25, 2.5),
+    readout: new THREE.Vector3(2.2, 0.9, -2.9)
+  };
   let isPlaying = true;
   let timeScale = 1;
   let circuitState = { I: 0, Ibulb: 0, Ires: 0, Rtotal: 14, Uout: 12, Uinternal: 0, Pbulb: 0, Ubulb: 0, Ures: 0 };
@@ -572,14 +582,6 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
 
   updateCircuitPhysics();
 
-  const tagPos = {
-    battery: new THREE.Vector3(-3.9, 1.85, 0),
-    bulb: new THREE.Vector3(0, 2.55, -2.9),
-    resistor: new THREE.Vector3(3.9, 1.85, 0),
-    sw: new THREE.Vector3(0, 1.25, 2.5),
-    readout: new THREE.Vector3(2.2, 0.9, -2.9)
-  };
-
   const clock = new THREE.Clock();
   let animId = null;
 
@@ -644,6 +646,7 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       Ibulb: circuitState.Ibulb.toFixed(2),
       Ires: circuitState.Ires.toFixed(2),
       Rtotal: circuitState.Rtotal.toFixed(2),
+      Rext: (circuitState.Rext ?? circuitState.Rtotal).toFixed(2),
       Uout: circuitState.Uout.toFixed(2),
       Uinternal: circuitState.Uinternal.toFixed(2),
       Pbulb: circuitState.Pbulb.toFixed(2),
@@ -651,7 +654,10 @@ export function createCircuitSim(container, initialParams = {}, onTelemetry = nu
       Ures: circuitState.Ures.toFixed(2),
       brightness: Math.round(Math.min(1, circuitState.Pbulb / 24) * 100),
       topology: params.topology,
-      internalR: (Number(params.internalR) || 0).toFixed(1)
+      internalR: (Number(params.internalR) || 0).toFixed(1),
+      status: params.switchClosed
+        ? `${params.topology === 'parallel' ? 'Mạch song song' : 'Mạch nối tiếp'} (Đang dẫn điện)`
+        : 'Mạch hở (Công tắc ngắt)'
     }),
     setTimeScale: (scale) => { timeScale = Math.max(0.1, Number(scale) || 1); },
     step: (dtSec = 0.05) => {

@@ -76,7 +76,11 @@ function readLocalDb() {
  * Lưu toàn bộ database vào localStorage.
  */
 function writeLocalDb(db) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  } catch (err) {
+    throw new Error(`Không thể lưu dữ liệu vào LocalStorage (có thể đầy dung lượng): ${err?.message || err}`);
+  }
 }
 
 /**
@@ -294,10 +298,10 @@ export async function logActivity(actor, action, type = 'system') {
  * Ở chế độ json-server, server đang giữ dữ liệu db.json trên đĩa nên trả về thông báo rõ ràng.
  */
 export async function resetDatabase() {
+  await initApi();
   if (apiMode === 'json-server') {
     return { mode: 'json-server', reset: false };
   }
-  localStorage.removeItem(STORAGE_KEY);
   const res = await fetch(SEED_URL);
   if (!res.ok) throw new Error('Không thể đọc db.json để khôi phục');
   const seed = await res.json();

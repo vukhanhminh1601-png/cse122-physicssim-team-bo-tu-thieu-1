@@ -412,6 +412,8 @@
 
       function resetForm() {
         form.reset();
+        form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
         setEditorMode(false);
         document.getElementById('field-id').value = '';
         setFormulaRows([]);
@@ -424,6 +426,8 @@
 
       function fillForm(lesson) {
         if (!lesson) return;
+        form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
         setEditorMode(false);
         heading.textContent = `✏️ Chỉnh sửa: ${lesson.title}`;
         document.getElementById('field-id').value = lesson.id;

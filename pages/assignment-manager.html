@@ -24,7 +24,7 @@
 
     <!-- Tab 1: Quản lý đề -->
     <section id="panel-manage">
-      <div class="grid-2" style="grid-template-columns: 1.25fr 1fr; align-items:start;">
+      <div class="grid-asg-split">
         <section class="card">
           <h3 class="mb-3">📋 Danh sách bài tập & đề kiểm tra</h3>
           <div class="table-wrap">
@@ -270,7 +270,7 @@
           </div>
 
           <div id="q-numeric-fields" style="display:none;">
-            <div class="form-row" style="grid-template-columns:1fr 1fr 1fr;">
+            <div class="form-row-3">
               <div class="form-group"><label class="form-label">Đáp án số</label><input class="form-control mono" type="number" step="any" id="q-num-ans" placeholder="VD: 9.81" /></div>
               <div class="form-group"><label class="form-label">Đơn vị</label><input class="form-control" id="q-num-unit" placeholder="VD: m/s², N, W" /></div>
               <div class="form-group"><label class="form-label">Sai số (%)</label><input class="form-control mono" type="number" step="0.5" min="0.5" max="20" id="q-num-tol" value="3" /></div>
@@ -453,6 +453,8 @@
           btn.addEventListener('click', () => {
             const item = assignments.find(x => x.id === btn.dataset.edit);
             if (!item) return;
+            form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+            form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
             heading.textContent = `📝 Sửa: ${item.title}`;
             document.getElementById('asg-id').value = item.id;
             document.getElementById('asg-title').value = item.title;
@@ -626,7 +628,8 @@
             if (q.type === 'numeric') {
               ansHtml = `<div class="text-xs mt-1">SV nhập: <strong class="mono">${stuVal !== undefined && stuVal !== '' ? escapeHtml(stuVal) : 'Bỏ trống'}</strong> • Đáp án: <strong class="mono">${q.numericAnswer} ${escapeHtml(q.unit || '')}</strong></div>`;
             } else {
-              const stuLetter = stuVal !== undefined ? String.fromCharCode(65 + Number(stuVal)) : 'Chưa chọn';
+              const hasStuPick = stuVal !== undefined && stuVal !== null && String(stuVal).trim() !== '' && Number.isFinite(Number(stuVal));
+              const stuLetter = hasStuPick ? String.fromCharCode(65 + Number(stuVal)) : 'Chưa chọn';
               const okLetter = String.fromCharCode(65 + Number(q.correctIndex));
               ansHtml = `<div class="text-xs mt-1">SV chọn: <strong>${stuLetter}</strong> • Đáp án đúng: <strong>${okLetter}</strong> (${escapeHtml((q.options || [])[q.correctIndex] || '')})</div>`;
             }
@@ -665,39 +668,49 @@
 
       gradeForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const goNext = saveAndNextMode || e.submitter?.id === 'btn-save-grade-next';
+        saveAndNextMode = false;
         const { valid, data } = validateForm(gradeForm, {
           score: [rules.required(), rules.numberRange(0, 10, 'Điểm phải từ 0 đến 10.')],
           feedback: [rules.required('Vui lòng nhập nhận xét phản hồi cho sinh viên.')]
         });
         if (!valid) return;
 
-        const targetSub = submissions.find(x => x.id === data.id);
-        await api.update('submissions', data.id, {
-          score: Number(data.score),
-          status: data.status,
-          feedback: data.feedback
-        });
-
-        if (targetSub) {
-          await api.create('notifications', {
-            userId: targetSub.userId,
-            title: 'Giảng viên đã chấm & phản hồi bài làm',
-            message: `${user?.name || 'Giảng viên'} chấm ${data.score}/10 điểm: "${data.feedback}"`,
-            type: 'success',
-            read: false
+        const saveBtns = gradeForm.querySelectorAll('button[type="submit"], #btn-save-grade-next');
+        saveBtns.forEach(b => { b.disabled = true; });
+        try {
+          const targetSub = submissions.find(x => x.id === data.id);
+          await api.update('submissions', data.id, {
+            score: Number(data.score),
+            status: data.status,
+            feedback: data.feedback
           });
-        }
-        await api.logActivity(user?.name || 'Giảng viên', `Chấm bài nộp ${data.id} (${data.score}/10)`, 'exam');
 
-        gradeModal.classList.remove('open');
-        showToast('Đã lưu điểm, nhận xét và gửi thông báo tới sinh viên!', 'success');
-        const goNext = saveAndNextMode;
-        saveAndNextMode = false;
-        await loadData();
-        if (goNext) {
-          const nextSub = [...submissions].reverse().find(s => s.id !== data.id && (s.status || 'graded') === 'pending');
-          if (nextSub) openGradeModal(nextSub);
-          else showToast('Đã chấm hết toàn bộ bài chờ chấm!', 'info');
+          if (targetSub) {
+            await api.create('notifications', {
+              userId: targetSub.userId,
+              title: 'Giảng viên đã chấm & phản hồi bài làm',
+              message: `${user?.name || 'Giảng viên'} chấm ${data.score}/10 điểm: "${data.feedback}"`,
+              type: 'success',
+              read: false,
+              senderRole: 'teacher'
+            });
+          }
+          await api.logActivity(user?.name || 'Giảng viên', `Chấm bài nộp ${data.id} (${data.score}/10)`, 'exam').catch(() => {});
+
+          gradeModal.classList.remove('open');
+          showToast('Đã lưu điểm, nhận xét và gửi thông báo tới sinh viên!', 'success');
+          await loadData();
+          if (goNext) {
+            const nextSub = [...submissions].reverse().find(s => s.id !== data.id && (s.status || 'graded') === 'pending');
+            if (nextSub) openGradeModal(nextSub);
+            else showToast('Đã chấm hết toàn bộ bài chờ chấm!', 'info');
+          }
+        } catch (err) {
+          console.error('[assignment grade]', err);
+          showToast('Không thể lưu điểm lúc này. Vui lòng thử lại.', 'error');
+        } finally {
+          saveBtns.forEach(b => { b.disabled = false; });
         }
       });
 
@@ -708,6 +721,8 @@
 
       function resetForm() {
         form.reset();
+        form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        form.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
         document.getElementById('asg-id').value = '';
         heading.textContent = '📝 Tạo đề kiểm tra mới';
         renderQuestionPicker(['q-1', 'q-2', 'q-3', 'q-4']);

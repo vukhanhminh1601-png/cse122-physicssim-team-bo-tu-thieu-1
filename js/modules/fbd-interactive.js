@@ -14,7 +14,25 @@ function getFbdScoresKey() {
 }
 
 function loadFbdScores() {
-  try { return JSON.parse(localStorage.getItem(getFbdScoresKey()) || '{}'); } catch { return {}; }
+  try {
+    const key = getFbdScoresKey();
+    const scoped = localStorage.getItem(key);
+    if (scoped !== null) {
+      const parsed = JSON.parse(scoped);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    }
+    const legacy = localStorage.getItem('physicssim_fbd_scores_v1');
+    if (legacy) {
+      const parsed = JSON.parse(legacy);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        localStorage.setItem(key, JSON.stringify(parsed));
+        return parsed;
+      }
+    }
+    return {};
+  } catch {
+    return {};
+  }
 }
 function saveFbdScores(map) {
   try { localStorage.setItem(getFbdScoresKey(), JSON.stringify(map)); } catch {}
@@ -192,7 +210,7 @@ export function initFbdExerciseWidget(container) {
           <button type="button" class="btn btn-success" id="fbd-check-btn" style="width:100%;">✅ Kiểm tra & Chấm điểm</button>
 
           ${gradeResult ? `
-            <div class="mt-4" style="border-top:1px solid var(--border-color); padding-top:14px;">
+            <div id="fbd-grade-panel" class="mt-4" style="border-top:1px solid var(--border-color); padding-top:14px;">
               <div class="flex-between mb-2">
                 <strong>Kết quả chấm tự động</strong>
                 <span class="badge ${gradeResult.score >= 8 ? 'badge-green' : gradeResult.score >= 5 ? 'badge-yellow' : 'badge-red'} mono">
@@ -377,6 +395,7 @@ export function initFbdExerciseWidget(container) {
       canvas.setPointerCapture(e.pointerId);
       isDragging = true;
       gradeResult = null;
+      container.querySelector('#fbd-grade-panel')?.remove();
       const pt = getCanvasPos(e);
       dragPreview = computeDragVector(pt);
       angleHud.textContent = `Góc kéo (${activeTool}): ${Math.round(dragPreview.angleDeg)}°`;
@@ -513,7 +532,7 @@ export function initFbdExerciseWidget(container) {
         saveFbdScores(bestScores);
       }
       if (score >= 8) {
-        api.logActivity?.('Sinh viên', `Hoàn thành vẽ FBD "${ex.title}" (${score}/10)`, 'practice').catch(() => {});
+        api.logActivity?.(getCurrentUser()?.name || 'Sinh viên', `Hoàn thành vẽ FBD "${ex.title}" (${score}/10)`, 'practice').catch(() => {});
       }
 
       showToast(score >= 8 ? `Tuyệt vời! Bạn đạt ${score}/10 điểm FBD.` : `Điểm biểu đồ lực: ${score}/10. Xem đối chiếu nét đứt màu xanh.`, score >= 8 ? 'success' : 'warning');

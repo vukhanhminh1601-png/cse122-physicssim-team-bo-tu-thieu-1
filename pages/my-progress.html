@@ -141,15 +141,18 @@
     ]);
 
     const completedIds = new Set(progress.filter(p => p.completed).map(p => p.lessonId));
-    const bestScoreVal = submissions.length
-      ? Math.max(...submissions.map(s => Number(s.score || 0)))
+    const validSubs = submissions.filter(s => s.status !== 'disabled');
+    const bestScoreVal = validSubs.length
+      ? Math.max(...validSubs.map(s => Number(s.score || 0)))
       : 0;
-    const bestScoreText = submissions.length ? bestScoreVal.toFixed(1) : '0';
+    const bestScoreText = validSubs.length ? bestScoreVal.toFixed(1) : '0';
 
     let masteredCards = 0;
     try {
-      const scoped = localStorage.getItem(`physicssim_mastered_cards_${targetUserId}`);
-      masteredCards = JSON.parse(scoped || '[]').length;
+      const scopedKey = `physicssim_mastered_cards_${targetUserId}`;
+      const raw = localStorage.getItem(scopedKey) ?? localStorage.getItem('physicssim_mastered_cards');
+      const parsed = JSON.parse(raw || '[]');
+      masteredCards = Array.isArray(parsed) ? parsed.length : 0;
     } catch {}
 
     const completionPct = lessons.length ? Math.round((completedIds.size / lessons.length) * 100) : 0;
@@ -197,10 +200,10 @@
       `;
     }).join('');
 
-    // 6 Achievements (3x2) — kiểm chứng thật từ hoạt động thực tế
+    // 6 Achievements (3x2) — kiểm chứng thật từ hoạt động thực tế của đúng tài khoản
     let visitedLab = false;
     try {
-      visitedLab = Boolean(localStorage.getItem('physicssim_lab3d_visited'));
+      visitedLab = Boolean(localStorage.getItem(`physicssim_lab3d_visited_${targetUserId}`)) || Boolean(localStorage.getItem('physicssim_lab3d_visited'));
     } catch {}
 
     const achievements = [
@@ -231,7 +234,7 @@
       dayBuckets.push({ key, label: vnWeekdays[d.getDay()], count: 0 });
     }
     const bucketMap = Object.fromEntries(dayBuckets.map(b => [b.key, b]));
-    [...progress, ...submissions].forEach(item => {
+    [...progress, ...validSubs].forEach(item => {
       const ts = item.completedAt || item.submittedAt || item.updatedAt;
       if (!ts) return;
       const d = new Date(ts);

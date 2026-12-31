@@ -152,7 +152,7 @@
   <footer id="app-footer"></footer>
 
   <script type="module">
-    import { initApp, escapeHtml, formatPhysicsHtml, showToast } from '../js/main.js';
+    import { initApp, getCurrentUser, escapeHtml, formatPhysicsHtml, showToast } from '../js/main.js';
     import { api } from '../js/api.js';
     import { createProjectileSim } from '../js/modules/sim-projectile-3d.js';
     import { createFbdSim } from '../js/modules/sim-fbd-3d.js';
@@ -363,7 +363,7 @@
     function renderNavigation() {
       // Collapsed icon rail
       railIconsEl.innerHTML = topics.map(t => `
-        <button type="button" class="studio-rail-icon-btn ${t.id === activeTopicId ? 'active' : ''}" data-rail-topic="${t.id}" title="${escapeHtml(t.name)}" aria-label="${escapeHtml(t.name)}">${t.icon}</button>
+        <button type="button" class="studio-rail-icon-btn ${t.id === activeTopicId ? 'active' : ''}" data-rail-topic="${escapeHtml(t.id)}" title="${escapeHtml(t.name)}" aria-label="${escapeHtml(t.name)}">${escapeHtml(t.icon)}</button>
       `).join('');
       railIconsEl.querySelectorAll('[data-rail-topic]').forEach(btn => {
         btn.addEventListener('click', () => selectChapter(btn.dataset.railTopic));
@@ -380,8 +380,8 @@
         const isOpen = Boolean(q) || t.id === activeTopicId;
         return `
           <div class="studio-chapter-group">
-            <button type="button" class="studio-chapter-btn ${isOpen ? 'active' : ''}" data-chapter-tab="${t.id}">
-              <span>${t.icon} ${escapeHtml(t.name)}</span>
+            <button type="button" class="studio-chapter-btn ${isOpen ? 'active' : ''}" data-chapter-tab="${escapeHtml(t.id)}">
+              <span>${escapeHtml(t.icon)} ${escapeHtml(t.name)}</span>
               <span class="badge badge-gray" style="font-size:0.66rem; padding:2px 6px;">${filtered.length}</span>
             </button>
             ${isOpen ? `
@@ -827,7 +827,7 @@
             <input type="range" id="ctrl-amplitude" min="0.3" max="2.2" step="0.1" value="${initP.amplitude}" />
           </div>
           <div class="control-group">
-            <div class="control-label-row"><label>Tần số (f)</label><span class="control-val" id="val-frequency">${initP.frequency} Hz</span></div>
+            <div class="control-label-row"><label for="ctrl-frequency">${m === 'standing' ? 'Tần số cơ bản (f₁)' : 'Tần số (f)'}</label><span class="control-val" id="val-frequency">${initP.frequency} Hz</span></div>
             <input type="range" id="ctrl-frequency" min="0.4" max="3.0" step="0.1" value="${initP.frequency}" />
           </div>
           ${m !== 'standing' ? `
@@ -881,7 +881,10 @@
       activeType = type;
       activeExampleObj = exampleObj;
       lastSchematicSvg = '';
-      try { localStorage.setItem('physicssim_lab3d_visited', '1'); } catch {}
+      try {
+        const uid = getCurrentUser()?.id || 'guest-local';
+        localStorage.setItem(`physicssim_lab3d_visited_${uid}`, '1');
+      } catch {}
 
       const meta = SIM_META[type] || SIM_META.projectile;
       titleEl.textContent = exampleObj ? exampleObj.title : meta.title;

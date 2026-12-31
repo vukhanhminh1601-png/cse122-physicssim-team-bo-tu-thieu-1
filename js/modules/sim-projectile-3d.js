@@ -203,8 +203,8 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
         peak = ny;
         xAtPeak = nx;
       }
-      if (ny <= 0 && nt > 0.02) {
-        const frac = y / Math.max(1e-6, y - ny);
+      if (ny <= 0 && (t > 0 || vy <= 0)) {
+        const frac = Math.max(0, Math.min(1, y / Math.max(1e-6, y - ny)));
         samples.push({
           t: t + dt * frac,
           x: x + (nx - x) * frac,
@@ -291,12 +291,11 @@ export function createProjectileSim(container, initialParams = {}, onTelemetry =
   function updateBallAtTime(tNow) {
     if (!trajectorySamples.length) return;
     const clampedT = Math.max(0, Math.min(tNow, totalFlightTime));
-    const fIdx = (clampedT / Math.max(0.001, totalFlightTime)) * (trajectorySamples.length - 1);
-    const i0 = Math.min(trajectorySamples.length - 1, Math.floor(fIdx));
+    const i0 = Math.max(0, Math.min(trajectorySamples.length - 2, Math.floor(clampedT / 0.01)));
     const i1 = Math.min(trajectorySamples.length - 1, i0 + 1);
-    const alpha = fIdx - i0;
     const a = trajectorySamples[i0];
     const b = trajectorySamples[i1];
+    const alpha = Math.max(0, Math.min(1, (clampedT - a.t) / Math.max(1e-6, b.t - a.t)));
     const s = {
       t: a.t + (b.t - a.t) * alpha,
       x: a.x + (b.x - a.x) * alpha,

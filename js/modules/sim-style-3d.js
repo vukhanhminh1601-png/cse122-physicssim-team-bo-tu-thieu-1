@@ -302,13 +302,13 @@ export function createCalloutLayer(container) {
       if (dirty || !sizeCache.has(item.id)) dirtyIds.push(item.id);
     }
 
-    // Bước 2: chỉ đọc layout khi nội dung/class thay đổi (tránh 60 FPS layout thrashing)
+    // Bước 2: chỉ đọc layout khi nội dung/class thay đổi và phần tử thực sự đang hiển thị
     for (const id of dirtyIds) {
       const el = els.get(id);
-      if (el) {
+      if (el && el.offsetWidth > 0 && el.offsetHeight > 0) {
         sizeCache.set(id, {
-          halfW: (el.offsetWidth || 80) / 2,
-          pillH: el.offsetHeight || 24
+          halfW: el.offsetWidth / 2,
+          pillH: el.offsetHeight
         });
       }
     }

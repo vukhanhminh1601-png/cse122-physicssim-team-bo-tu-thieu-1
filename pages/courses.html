@@ -91,9 +91,12 @@
       topicSelect.appendChild(opt);
     });
 
-    // Đọc query ?topic= nếu điều hướng từ Trang chủ
+    // Đọc query ?topic= hợp lệ nếu điều hướng từ Trang chủ
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('topic')) topicSelect.value = urlParams.get('topic');
+    const qTopic = urlParams.get('topic');
+    if (qTopic && Array.from(topicSelect.options).some(o => o.value === qTopic)) {
+      topicSelect.value = qTopic;
+    }
 
     const searchInput = document.getElementById('course-search');
     const semesterSelect = document.getElementById('course-semester-filter');

@@ -426,11 +426,15 @@ export function createWavesSim(container, initialParams = {}, onTelemetry = null
       statusText = `Giao thoa • d=${params.sourceDist}m • ${nodeType} tại M`;
     }
 
+    const nHarmonic = Math.max(1, Math.min(5, Math.round(params.harmonic)));
+    const f1Standing = Math.max(0.2, Number(params.frequency) || 1.0);
+    const fnStanding = nHarmonic * f1Standing;
     lastTelemetry = {
       v: waveSpeed.toFixed(2),
-      T: (params.mode === 'standing' ? 1 / (Math.max(1, Math.round(params.harmonic)) * Math.max(0.1, params.frequency)) : period).toFixed(2),
+      T: (params.mode === 'standing' ? 1 / fnStanding : period).toFixed(2),
       lambda: lambdaEff.toFixed(2),
-      omega: (params.mode === 'standing' ? 2 * Math.PI * Math.max(1, Math.round(params.harmonic)) * params.frequency : omega).toFixed(2),
+      fn: (params.mode === 'standing' ? fnStanding : params.frequency).toFixed(2),
+      omega: (params.mode === 'standing' ? 2 * Math.PI * fnStanding : omega).toFixed(2),
       simTime: t,
       detail,
       probeInfo,
